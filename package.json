@@ -1,0 +1,46 @@
+{
+  "name": "digimon-card-battle",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "bun run src/index.ts",
+    "server": "bun --hot src/server/index.ts",
+    "client1": "bun src/client1.ts",
+    "client2": "bun src/client2.ts",
+    "cli-client1": "bun src/cli-client/cli-client1.tsx",
+    "cli-client2": "bun src/cli-client/cli-client2.tsx",
+    "db:generate": "bunx drizzle-kit generate",
+    "db:push": "bunx drizzle-kit push",
+    "db:migrate-master-cards": "bun src/db/migrate-master-cards-final.ts",
+    "db:export-master-cards": "bun src/db/export-master-cards.ts",
+    "db:seed": "bun src/db/seed.ts",
+    "test:effect": "bun run test-effect.ts",
+    "test:custom-effect": "bun run test-custom-effect.ts",
+    "test:card-scripts": "bun run sample-card-scripts.ts",
+    "test:card-movement": "bun run test-card-movement.ts"
+  },
+  "dependencies": {
+    "@elysiajs/cors": "^1.4.0",
+    "@elysiajs/static": "^1.4.7",
+    "@mishieck/ink-titled-box": "^0.3.0",
+    "drizzle-orm": "^0.45.1",
+    "elysia": "^1.4.19",
+    "ink": "^6.6.0",
+    "react": "^19.2.3",
+    "react-dom": "^18.2.0"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/react": "^18.2.0",
+    "autoprefixer": "^10.4.23",
+    "better-sqlite3": "^12.5.0",
+    "bun-plugin-tailwind": "^0.1.2",
+    "drizzle-kit": "^0.31.8",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.18"
+  }
+}

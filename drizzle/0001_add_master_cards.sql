@@ -1,0 +1,22 @@
+CREATE TABLE `master_cards` (
+	`number` text PRIMARY KEY NOT NULL,
+	`type` text NOT NULL,
+	`name` text NOT NULL,
+	`level` text DEFAULT '' NOT NULL,
+	`specialty` text DEFAULT '' NOT NULL,
+	`hp` integer DEFAULT 0 NOT NULL,
+	`dp` integer DEFAULT 0 NOT NULL,
+	`pp` integer DEFAULT 0 NOT NULL,
+	`c_attack` text DEFAULT '' NOT NULL,
+	`c_pow` integer DEFAULT 0 NOT NULL,
+	`t_attack` text DEFAULT '' NOT NULL,
+	`t_pow` integer DEFAULT 0 NOT NULL,
+	`x_attack` text DEFAULT '' NOT NULL,
+	`x_pow` integer DEFAULT 0 NOT NULL,
+	`x_effect` text DEFAULT '' NOT NULL,
+	`x_effect_speed` integer DEFAULT 0 NOT NULL,
+	`support` text DEFAULT '' NOT NULL,
+	`support_speed` integer DEFAULT 0 NOT NULL,
+	`is_partner` integer DEFAULT false NOT NULL,
+	`img_src` text DEFAULT '' NOT NULL
+);

@@ -1,0 +1,54 @@
+> now that we have 2 players data we finnaly can create the battle sequence
+> lets create new class BattleArena, which consist of two player, each selected a deck to battle.
+
+pre batle phase:
+randomly select which player is having first turn
+
+Each player has the following:
+5 Card slot for hands
+Deck Card pile
+Trash Card Pile
+1 Card Slot Active Digimon
+8 Card Slot Digivolve Point
+1 Card Slot Support
+
+Turn Phase:
+Draw until Hand is full (5 card), or player can discard current hand to draw another 5 cards
+
+Select Digimon Phase:
+If no digimon is in Acive Digimon slot, select a digimon as Active Digimon, if active digimon is partner may digivolve to one of its armor form
+
+Digivolve Phase:
+Select A Card to put into DP slot, may be skiped
+
+if hand has option card for digivolution, may use it, may be skiped
+
+IF DP is acqudated, may select a new digimon card from hand to digivolve, may be skiped
+
+---
+
+If oponent has no active digimon turn will be switched to him. same step follow
+
+---
+
+If it is First round, the turn will be returned to the original player
+
+---
+
+If both player has active digimon, enter Battle Phase
+
+Battle Phase:
+Both player select circle, triangle, or cross attack
+
+Support Phase:
+May select 1 card from hand or deck pile to use as support card
+
+All Attack Effect and Support Effect calculated
+
+Whopever has turn, attack first, if oponent HP > 0, he will attack back
+
+All Attack is calculated
+
+if Digimon HP is drop to 0, the oponent got 1 point
+
+otherwise, next player got the turn.

@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Digimon Battle Arena Layout</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background-color: #e0e0e0;
+        font-family: Arial, sans-serif;
+        padding: 20px;
+      }
+
+      .battle-arena {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        align-items: center;
+      }
+
+      .top-section {
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .top-info-bar {
+        height: 40px;
+        display: flex;
+        gap: 10px;
+      }
+
+      .top-info-left {
+        flex: 0 0 40%;
+        background-color: #999;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding-left: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .top-info-right {
+        flex: 0 0 calc(60% - 10px);
+        display: flex;
+        gap: 10px;
+      }
+
+      .deck-name {
+        flex: 1;
+        background-color: #999;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding-left: 15px;
+        font-size: 16px;
+        color: white;
+      }
+
+      .turn-info {
+        width: 100px;
+        flex: 0 0 100px;
+        background-color: #999;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .top-cards {
+        display: flex;
+        gap: 10px;
+      }
+
+      .top-block {
+        flex: 1;
+        background-color: #999;
+        border-radius: 8px;
+      }
+
+      .top-block-stacked {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .top-sub-block {
+        flex: 1;
+        background-color: #999;
+        border-radius: 8px;
+        transition: background-color 0.3s;
+      }
+
+      .top-sub-block.active {
+        background-color: #4caf50;
+        box-shadow: 0 0 12px #4caf50;
+      }
+
+      .top-block-grid {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .top-grid-row {
+        flex: 1;
+        display: flex;
+        gap: 8px;
+      }
+
+      .top-grid-cell {
+        flex: 1;
+        background-color: #999;
+        border-radius: 8px;
+      }
+
+      /* Win blocks */
+      #p1-win-1,
+      #p1-win-2,
+      #p1-win-3,
+      #p2-win-1,
+      #p2-win-2,
+      #p2-win-3 {
+        width: 100px;
+        height: 60px;
+      }
+
+      /* Hand cards - square */
+      #p1-hand-1,
+      #p1-hand-2,
+      #p1-hand-3,
+      #p1-hand-4,
+      #p2-hand-1,
+      #p2-hand-2,
+      #p2-hand-3,
+      #p2-hand-4 {
+        width: 160px;
+        height: 160px;
+        flex: 0 0 160px;
+      }
+
+      /* Deck and trash grid cells - square */
+      #p1-deck-pile,
+      #p1-deck-count,
+      #p1-trash-pile,
+      #p1-trash-count,
+      #p2-deck-pile,
+      #p2-deck-count,
+      #p2-trash-pile,
+      #p2-trash-count {
+        width: 76px;
+        height: 76px;
+      }
+
+      /* Format count cells */
+      #p1-deck-count,
+      #p1-trash-count,
+      #p2-deck-count,
+      #p2-trash-count {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .middle-section {
+        width: 1200px;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: row;
+        gap: 15px;
+        justify-content: center;
+      }
+
+      .middle-left {
+        flex: 0 0 600px;
+        width: 600px;
+        background-color: transparent;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: row;
+        gap: 10px;
+        padding: 10px;
+        justify-content: flex-end;
+        transition: all 0.3s ease-in-out;
+      }
+
+      .middle-right {
+        flex: 0 0 600px;
+        width: 600px;
+        background-color: transparent;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: row;
+        gap: 10px;
+        padding: 10px;
+        justify-content: flex-start;
+        transition: all 0.3s ease-in-out;
+      }
+
+      .battle-row {
+        flex: 1;
+        background-color: #888;
+        border-radius: 8px;
+      }
+
+      #p1-battle-support-container,
+      #p2-battle-support-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: transparent;
+        flex: 0 0 auto;
+        overflow: hidden;
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        max-width: 180px;
+      }
+
+      #p1-battle-support-container {
+        transform-origin: left center;
+      }
+
+      #p2-battle-support-container {
+        transform-origin: right center;
+      }
+
+      #p1-battle-support-container.hidden {
+        max-width: 0;
+        opacity: 0;
+        transform: translateX(-50px) scaleX(0.8);
+        margin-right: -10px;
+      }
+
+      #p2-battle-support-container.hidden {
+        max-width: 0;
+        opacity: 0;
+        transform: translateX(50px) scaleX(0.8);
+        margin-left: -10px;
+      }
+
+      #p1-battle-active-container,
+      #p2-battle-active-container {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: transparent;
+      }
+
+      .active-header {
+        flex: 0 0 auto;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        background-color: #777;
+        border-radius: 8px;
+      }
+
+      .active-content {
+        display: flex;
+        gap: 10px;
+      }
+
+      .active-card {
+        width: 160px;
+        height: 160px;
+        background-color: #777;
+        border-radius: 8px;
+        flex: 0 0 auto;
+        position: relative;
+      }
+
+      .active-card-hp {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 30px;
+        background-color: #555;
+        border-radius: 0 0 8px 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: bold;
+      }
+
+      .active-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .active-stat-cell {
+        height: 40px;
+        background-color: transparent;
+        border-radius: 8px;
+        display: flex;
+        gap: 8px;
+      }
+
+      .stat-label {
+        width: 120px;
+        height: 40px;
+        background-color: #777;
+        border-radius: 8px;
+        flex: 0 0 120px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .stat-value {
+        width: 40px;
+        height: 40px;
+        background-color: #777;
+        border-radius: 8px;
+        flex: 0 0 40px;
+      }
+
+      .active-stat-cell.single-block {
+        width: 168px;
+        background-color: #777;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: bold;
+        color: white;
+      }
+
+      #p1-battle-dp-container,
+      #p2-battle-dp-container {
+        flex: 0 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background-color: transparent;
+      }
+
+      .dp-header {
+        flex: 0 0 auto;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        background-color: #777;
+        border-radius: 8px;
+      }
+
+      .dp-block {
+        flex: 1;
+        background-color: #777;
+        border-radius: 8px;
+      }
+
+      #p1-dp-total,
+      #p1-dp-card,
+      #p2-dp-total,
+      #p2-dp-card {
+        width: 76px;
+        height: 76px;
+        flex: 0 0 76px;
+      }
+
+      #p1-dp-total,
+      #p2-dp-total {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        color: white;
+      }
+
+      #p1-dp-pile,
+      #p2-dp-pile {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+        gap: 4px;
+        width: 76px;
+        height: auto;
+        flex: 0 0 auto;
+        background-color: transparent;
+      }
+
+      .dp-pile-cell {
+        width: 100%;
+        height: 16px;
+        background-color: #555;
+        border-radius: 2px;
+        transition: background-color 0.3s;
+      }
+
+      .dp-pile-cell.active {
+        background-color: #ffd700;
+        box-shadow: 0 0 8px #ffd700;
+      }
+
+      .support-block {
+        flex: 1;
+        background-color: #777;
+        border-radius: 8px;
+      }
+
+      #p1-support-header,
+      #p2-support-header {
+        flex: 0 0 auto;
+        width: 160px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        color: white;
+        margin-top: 30px;
+      }
+
+      #p1-support-slot,
+      #p2-support-slot {
+        flex: 0 0 auto;
+        width: 160px;
+        height: 160px;
+      }
+
+      .bottom-section {
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .bottom-info-bar {
+        height: 40px;
+        display: flex;
+        gap: 10px;
+      }
+
+      .bottom-info-left {
+        flex: 0 0 40%;
+        background-color: #999;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding-left: 15px;
+        font-size: 18px;
+        font-weight: bold;
+        color: white;
+      }
+
+      .bottom-info-right {
+        flex: 0 0 calc(60% - 10px);
+        display: flex;
+        gap: 10px;
+      }
+
+      .bottom-cards {
+        display: flex;
+        gap: 10px;
+      }
+
+      /* Toggle Button */
+      .toggle-controls {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        z-index: 1000;
+      }
+
+      .toggle-btn {
+        padding: 10px 20px;
+        background-color: #2196f3;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .toggle-btn:hover {
+        background-color: #1976d2;
+      }
+
+      .toggle-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* Experimental Card Animation - Disabled */
+      .card {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Toggle Controls -->
+    <div class="toggle-controls">
+      <button class="toggle-btn" onclick="toggleSupport('p1')">Toggle P1 Support</button>
+      <button class="toggle-btn" onclick="toggleSupport('p2')">Toggle P2 Support</button>
+    </div>
+
+    <div class="battle-arena">
+      <div class="top-section">
+        <div class="top-info-bar">
+          <div class="top-info-left" id="p2-player-name">Mameo</div>
+          <div class="top-info-right">
+            <div class="deck-name" id="p2-player-deck">Amazing Deck</div>
+            <div class="turn-info" id="p2-turn-info">1st Attack</div>
+          </div>
+        </div>
+        <div class="top-cards">
+          <div class="top-block-stacked">
+            <div class="top-sub-block active" id="p2-win-1"></div>
+            <div class="top-sub-block" id="p2-win-2"></div>
+            <div class="top-sub-block" id="p2-win-3"></div>
+          </div>
+          <div class="top-block" id="p2-hand-1"></div>
+          <div class="top-block" id="p2-hand-2"></div>
+          <div class="top-block" id="p2-hand-3"></div>
+          <div class="top-block" id="p2-hand-4"></div>
+          <div class="top-block-grid">
+            <div class="top-grid-row">
+              <div class="top-grid-cell" id="p2-deck-pile"></div>
+              <div class="top-grid-cell" id="p2-deck-count">7</div>
+            </div>
+            <div class="top-grid-row">
+              <div class="top-grid-cell" id="p2-trash-pile"></div>
+              <div class="top-grid-cell" id="p2-trash-count">16</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="middle-section">
+        <div class="middle-left" id="p1-battle-container">
+          <div class="battle-row" id="p1-battle-dp-container">
+            <div class="dp-header" id="p1-dp-header">DP</div>
+            <div class="dp-block" id="p1-dp-total">40</div>
+            <div class="dp-block" id="p1-dp-card"></div>
+            <div class="dp-block" id="p1-dp-pile">
+              <div class="dp-pile-cell active" id="p1-dp-pile-cell-1"></div>
+              <div class="dp-pile-cell active" id="p1-dp-pile-cell-2"></div>
+              <div class="dp-pile-cell active" id="p1-dp-pile-cell-3"></div>
+              <div class="dp-pile-cell active" id="p1-dp-pile-cell-4"></div>
+              <div class="dp-pile-cell" id="p1-dp-pile-cell-5"></div>
+              <div class="dp-pile-cell" id="p1-dp-pile-cell-6"></div>
+              <div class="dp-pile-cell" id="p1-dp-pile-cell-7"></div>
+              <div class="dp-pile-cell" id="p1-dp-pile-cell-9"></div>
+            </div>
+          </div>
+          <div class="battle-row" id="p1-battle-active-container">
+            <div class="active-header">Gabumon</div>
+            <div class="active-content">
+              <div class="active-stats">
+                <div class="active-stat-cell">
+                  <div class="stat-value" id="p1-attack-circle-icon"></div>
+                  <div class="stat-label" id="p1-attack-circle">500</div>
+                </div>
+                <div class="active-stat-cell">
+                  <div class="stat-value" id="p1-attack-triangle-icon"></div>
+                  <div class="stat-label" id="p1-attack-triangle">400</div>
+                </div>
+                <div class="active-stat-cell">
+                  <div class="stat-value" id="p1-attack-cross-icon"></div>
+                  <div class="stat-label" id="p1-attack-cross">300</div>
+                </div>
+                <div
+                  class="active-stat-cell single-block"
+                  id="p1-attack-cross-effect"
+                >Circle to 0</div>
+              </div>
+              <div class="active-card" id="p1-active-card">
+                <div class="active-card-hp" id="p1-active-hp">HP: 100</div>
+              </div>
+            </div>
+          </div>
+          <div class="battle-row" id="p1-battle-support-container">
+            <div class="support-block" id="p1-support-header">Support</div>
+            <div class="support-block" id="p1-support-slot"></div>
+          </div>
+        </div>
+        <div class="middle-right">
+          <div class="battle-row" id="p2-battle-support-container">
+            <div class="support-block" id="p2-support-header">Support</div>
+            <div class="support-block" id="p2-support-slot"></div>
+          </div>
+          <div class="battle-row" id="p2-battle-active-container">
+            <div class="active-header">Agumon</div>
+            <div class="active-content">
+              <div class="active-card" id="p2-active-card">
+                <div class="active-card-hp" id="p2-active-hp">HP: 100</div>
+              </div>
+              <div class="active-stats">
+                <div class="active-stat-cell">
+                  <div class="stat-label" id="p2-attack-circle">600</div>
+                  <div class="stat-value" id="p2-attack-circle-icon"></div>
+                </div>
+                <div class="active-stat-cell">
+                  <div class="stat-label" id="p2-attack-triangle">450</div>
+                  <div class="stat-value" id="p2-attack-triangle-icon"></div>
+                </div>
+                <div class="active-stat-cell">
+                  <div class="stat-label" id="p2-attack-cross">350</div>
+                  <div class="stat-value" id="p2-attack-cross-icon"></div>
+                </div>
+                <div
+                  class="active-stat-cell single-block"
+                  id="p2-attack-cross-effect"
+                >Cross Counter</div>
+              </div>
+            </div>
+          </div>
+          <div class="battle-row" id="p2-battle-dp-container">
+            <div class="dp-header" id="p2-dp-header">DP</div>
+            <div class="dp-block" id="p2-dp-total">40</div>
+            <div class="dp-block" id="p2-dp-card"></div>
+            <div class="dp-block" id="p2-dp-pile">
+              <div class="dp-pile-cell active" id="p2-dp-pile-cell-1"></div>
+              <div class="dp-pile-cell active" id="p2-dp-pile-cell-2"></div>
+              <div class="dp-pile-cell active" id="p2-dp-pile-cell-3"></div>
+              <div class="dp-pile-cell" id="p2-dp-pile-cell-4"></div>
+              <div class="dp-pile-cell" id="p2-dp-pile-cell-5"></div>
+              <div class="dp-pile-cell" id="p2-dp-pile-cell-6"></div>
+              <div class="dp-pile-cell" id="p2-dp-pile-cell-7"></div>
+              <div class="dp-pile-cell" id="p2-dp-pile-cell-9"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-section">
+        <div class="bottom-cards">
+          <div class="top-block-grid">
+            <div class="top-grid-row">
+              <div class="top-grid-cell" id="p1-deck-count">20</div>
+              <div class="top-grid-cell" id="p1-deck-pile"></div>
+            </div>
+            <div class="top-grid-row">
+              <div class="top-grid-cell" id="p1-trash-count">8</div>
+              <div class="top-grid-cell" id="p1-trash-pile"></div>
+            </div>
+          </div>
+          <div class="top-block" id="p1-hand-1"></div>
+          <div class="top-block" id="p1-hand-2"></div>
+          <div class="top-block" id="p1-hand-3"></div>
+          <div class="top-block" id="p1-hand-4"></div>
+          <div class="top-block-stacked">
+            <div class="top-sub-block active" id="p1-win-1"></div>
+            <div class="top-sub-block active" id="p1-win-2"></div>
+            <div class="top-sub-block" id="p1-win-3"></div>
+          </div>
+        </div>
+        <div class="bottom-info-bar">
+          <div class="bottom-info-left" id="p1-player-name">Taichi</div>
+          <div class="bottom-info-right">
+            <div class="deck-name" id="p1-player-deck">Brave Deck</div>
+            <div class="turn-info" id="p1-turn-info">2nd Attack</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Toggle support section visibility with smooth drawer animation
+      function toggleSupport(player) {
+        const supportContainer = document.getElementById(`${player}-battle-support-container`);
+        const battleContainer = player === 'p1'
+          ? document.querySelector('.middle-left')
+          : document.querySelector('.middle-right');
+
+        if (supportContainer && battleContainer) {
+          const isHidden = supportContainer.classList.contains('hidden');
+
+          if (isHidden) {
+            // Show support with drawer animation
+            supportContainer.classList.remove('hidden');
+            // Delay justify-content change to sync with animation
+            setTimeout(() => {
+              if (player === 'p1') {
+                battleContainer.style.justifyContent = 'flex-start';
+              } else {
+                battleContainer.style.justifyContent = 'flex-end';
+              }
+            }, 50);
+          } else {
+            // Hide support with drawer animation
+            // Change justify-content first for smooth collapse
+            if (player === 'p1') {
+              battleContainer.style.justifyContent = 'flex-end';
+            } else {
+              battleContainer.style.justifyContent = 'flex-start';
+            }
+            // Small delay before starting collapse
+            setTimeout(() => {
+              supportContainer.classList.add('hidden');
+            }, 50);
+          }
+        }
+      }
+
+      // Initialize support containers as hidden
+      document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('p1-battle-support-container').classList.add('hidden');
+        document.getElementById('p2-battle-support-container').classList.add('hidden');
+      });
+    </script>
+  </body>
+</html>
