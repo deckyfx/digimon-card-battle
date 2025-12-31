@@ -6,7 +6,7 @@ import React from "react";
 import { render } from "ink";
 import { App } from "./App";
 
-const WS_URL = "ws://localhost:10020/ws/new-battle-system";
+const WS_URL = "ws://localhost:10020/ws/battle";
 const BATTLE_ID = "test-battle-1";
 const PLAYER_ID = "b3fc638b-8eb2-46be-8289-2ac90c85e476"; // Taichi's UUID
 

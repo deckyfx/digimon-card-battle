@@ -6,7 +6,7 @@ import React from "react";
 import { render } from "ink";
 import { App } from "./App";
 
-const WS_URL = "ws://localhost:10020/ws/new-battle-system";
+const WS_URL = "ws://localhost:10020/ws/battle";
 const BATTLE_ID = "test-battle-1";
 const PLAYER_ID = "187b0844-6200-43cf-8208-a7383eaf427d"; // Mameo's UUID
 

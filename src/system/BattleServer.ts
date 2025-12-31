@@ -1,6 +1,6 @@
 import { EventEmitter } from "events";
 import type { masterCards, playerPartners } from "../db/schema";
-import type { Specialty } from "./Card";
+import type { Specialty } from "./types";
 import {
   isDigivolveOptionCard,
   isPartnerCard,

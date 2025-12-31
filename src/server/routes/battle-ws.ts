@@ -1,23 +1,20 @@
 import { Elysia } from "elysia";
-import { db, battleLobbies, players } from "../../db";
-import { eq } from "drizzle-orm";
 import {
-  BattleState,
-  createBattle,
-  getBattle,
-  removeBattle,
-  type BattleStateData,
-  type ServerMessage,
-  type ClientMessage,
-} from "../battle/BattleState";
+  db,
+  players,
+  playerDecks,
+  deckCards,
+  masterCards,
+  playerPartners,
+} from "../../db";
+import { eq } from "drizzle-orm";
+import { BattleServer, type PlayerData } from "../../system/BattleServer";
 
 /**
- * WebSocket connection data stored per client
+ * Track active BattleServer instances
+ * Map<battleId, BattleServer>
  */
-interface WSClientData {
-  battleId: string | null;
-  playerId: string | null;
-}
+const activeBattles = new Map<string, BattleServer>();
 
 /**
  * Track connected clients per battle
@@ -28,26 +25,55 @@ const battleConnections = new Map<string, Map<string, any>>();
 /**
  * Broadcast message to all clients in a battle
  */
-function broadcastToBattle(battleId: string, message: ServerMessage, excludePlayerId?: string) {
+function broadcastToBattle(battleId: string, message: object) {
   const clients = battleConnections.get(battleId);
   if (!clients) return;
 
   const messageStr = JSON.stringify(message);
-  for (const [playerId, ws] of clients) {
-    if (playerId !== excludePlayerId) {
-      try {
-        ws.send(messageStr);
-      } catch (err) {
-        console.error(`[Battle ${battleId}] Failed to send to player ${playerId}:`, err);
-      }
+  for (const [_, ws] of clients) {
+    try {
+      ws.send(messageStr);
+    } catch (err) {
+      console.error(`[NewBattleWS] Failed to send message:`, err);
     }
   }
 }
 
 /**
- * Send message to a specific client in a battle
+ * Disband battle and kick all connected clients
  */
-function sendToClient(battleId: string, playerId: string, message: ServerMessage) {
+function disbandBattle(battleId: string, reason: string = "Battle disbanded") {
+  console.log(`[NewBattleWS] Disbanding battle ${battleId}: ${reason}`);
+
+  // Notify all clients
+  broadcastToBattle(battleId, {
+    type: "disbanded",
+    reason,
+  });
+
+  // Close all connections
+  const clients = battleConnections.get(battleId);
+  if (clients) {
+    for (const [playerId, ws] of clients) {
+      try {
+        console.log(`[NewBattleWS] Kicking player ${playerId}`);
+        ws.close();
+      } catch (err) {
+        console.error(`[NewBattleWS] Failed to close connection:`, err);
+      }
+    }
+  }
+
+  // Clean up
+  activeBattles.delete(battleId);
+  battleConnections.delete(battleId);
+  console.log(`[NewBattleWS] Battle ${battleId} cleaned up`);
+}
+
+/**
+ * Send message to specific player
+ */
+function sendToPlayer(battleId: string, playerId: string, message: object) {
   const clients = battleConnections.get(battleId);
   if (!clients) return;
 
@@ -56,362 +82,245 @@ function sendToClient(battleId: string, playerId: string, message: ServerMessage
     try {
       ws.send(JSON.stringify(message));
     } catch (err) {
-      console.error(`[Battle ${battleId}] Failed to send to player ${playerId}:`, err);
+      console.error(`[NewBattleWS] Failed to send to player ${playerId}:`, err);
     }
   }
 }
 
 /**
- * Get lobby info for battle initialization
+ * Load full player data for battle
  */
-async function getLobbyForBattle(battleId: string) {
-  const lobby = await db.query.battleLobbies.findFirst({
-    where: eq(battleLobbies.battleId, battleId),
-    with: {
-      host: true,
-      guest: true,
-    },
+async function loadPlayerData(playerId: string): Promise<PlayerData | null> {
+  const player = await db.query.players.findFirst({
+    where: eq(players.id, playerId),
   });
 
-  return lobby;
+  if (!player || !player.activeDeckId) return null;
+
+  // Load deck
+  const deck = await db.query.playerDecks.findFirst({
+    where: eq(playerDecks.id, player.activeDeckId),
+  });
+
+  if (!deck) return null;
+
+  // Load deck cards
+  const cards = await db
+    .select()
+    .from(deckCards)
+    .where(eq(deckCards.deckId, deck.id))
+    .orderBy(deckCards.position);
+
+  // Load partners
+  const partners = await db
+    .select()
+    .from(playerPartners)
+    .where(eq(playerPartners.playerId, playerId));
+
+  // Get card details
+  const allCards = await db.select().from(masterCards);
+  const cardMap = new Map(allCards.map((c) => [c.number, c]));
+
+  // Build deck cards array - use actual card data from master cards
+  const deck_cards = cards
+    .map((dc) => cardMap.get(dc.cardId))
+    .filter((card): card is NonNullable<typeof card> => card !== undefined);
+
+  // Build armors array from partners' active armor IDs
+  const armorIds = partners
+    .map((p) => p.activeArmorId)
+    .filter((id): id is string => id !== null);
+
+  const armors = armorIds
+    .map((armorId) => cardMap.get(armorId))
+    .filter((card): card is NonNullable<typeof card> => card !== undefined);
+
+  // Build player data
+  return {
+    id: player.id,
+    name: player.name,
+    deck_name: deck.name,
+    deck_cards,
+    partners,
+    armors,
+  };
 }
 
 /**
- * Battle WebSocket routes
+ * Battle System WebSocket Endpoint
+ * Gateway layer - forwards commands to BattleServer
  */
 export const battleWsRoutes = new Elysia().ws("/ws/battle", {
   open(ws) {
-    // Initialize client data
+    console.log("[NewBattleWS] Client connected");
     (ws.data as any).clientData = {
       battleId: null,
       playerId: null,
-    } as WSClientData;
+    };
   },
 
   async message(ws, message: any) {
-    const clientData = (ws.data as any).clientData as WSClientData;
+    const clientData = (ws.data as any).clientData;
+    const msg = typeof message === "string" ? JSON.parse(message) : message;
 
-    try {
-      const msg: ClientMessage =
-        typeof message === "string" ? JSON.parse(message) : message;
+    console.log("[NewBattleWS] Received message:", msg);
 
-      switch (msg.type) {
-        case "join_battle": {
-          const { battleId, playerId } = msg;
+    switch (msg.type) {
+      case "join": {
+        const { battleId, playerId } = msg;
+        clientData.battleId = battleId;
+        clientData.playerId = playerId;
 
-          console.log(`[Battle WS] Player ${playerId} joining battle ${battleId}`);
+        // Load player data from database
+        const player = await db.query.players.findFirst({
+          where: eq(players.id, playerId),
+        });
 
-          // Verify the lobby/battle exists
-          const lobby = await getLobbyForBattle(battleId);
+        if (!player) {
+          ws.send(
+            JSON.stringify({ type: "error", message: "Player not found" })
+          );
+          return;
+        }
 
-          if (!lobby) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
+        // Add to battle connections
+        if (!battleConnections.has(battleId)) {
+          battleConnections.set(battleId, new Map());
+        }
+        battleConnections.get(battleId)!.set(playerId, ws);
+
+        console.log(`[NewBattleWS] ${player.name} joined battle ${battleId}`);
+
+        ws.send(
+          JSON.stringify({
+            type: "connected",
+            battleId,
+            playerId,
+            playerName: player.name,
+          })
+        );
+
+        // Check if both players are now connected
+        const clients = battleConnections.get(battleId)!;
+        if (clients.size === 2 && !activeBattles.has(battleId)) {
+          console.log(
+            `[NewBattleWS] Both players connected to battle ${battleId}, initializing BattleServer...`
+          );
+
+          // Get both player IDs
+          const playerIds = Array.from(clients.keys());
+          const p1Id = playerIds[0]!;
+          const p2Id = playerIds[1]!;
+
+          // Load full player data
+          const p1Data = await loadPlayerData(p1Id);
+          const p2Data = await loadPlayerData(p2Id);
+
+          if (!p1Data || !p2Data) {
+            console.error("[NewBattleWS] Failed to load player data");
+            broadcastToBattle(battleId, {
+              type: "error",
+              message: "Failed to load player data",
+            });
             return;
           }
 
-          if (lobby.hostPlayerId !== playerId && lobby.guestPlayerId !== playerId) {
-            ws.send(JSON.stringify({ type: "error", message: "You are not in this battle" }));
-            return;
-          }
+          // Create BattleServer instance
+          const battle = new BattleServer(battleId, p1Data, p2Data);
 
-          // Store client data
-          clientData.battleId = battleId;
-          clientData.playerId = playerId;
+          // Setup event listeners
+          battle.on("battleBegin", (data) => {
+            console.log("[NewBattleWS] Battle begin event:", data);
+            broadcastToBattle(battleId, { type: "battleBegin", data });
+          });
 
-          // Add to battle connections
-          if (!battleConnections.has(battleId)) {
-            battleConnections.set(battleId, new Map());
-          }
-          battleConnections.get(battleId)!.set(playerId, ws);
+          battle.on("serverCommand", (data) => {
+            console.log("[NewBattleWS] Server command:", data);
+            sendToPlayer(battleId, data.playerId, {
+              type: "serverCommand",
+              command: data.command,
+            });
+          });
 
-          console.log(`[Battle WS] Player ${playerId} connected to battle ${battleId}`);
-
-          // Check if battle already exists
-          let battle = getBattle(battleId);
-
-          // If both players are connected and battle doesn't exist, create it
-          const clients = battleConnections.get(battleId)!;
-          if (!battle && clients.size === 2) {
-            console.log(`[Battle WS] Both players connected, initializing battle ${battleId}`);
-
-            try {
-              battle = await createBattle(
-                battleId,
-                lobby.hostPlayerId,
-                lobby.host.name,
-                lobby.guestPlayerId!,
-                lobby.guest!.name,
-                {
-                  onStateChange: (state: BattleStateData) => {
-                    // Broadcast full state to all clients
-                    broadcastToBattle(battleId, { type: "battle_state", state });
-                  },
-                  onMessage: (targetPlayerId: string, message: ServerMessage) => {
-                    // Send message to specific player
-                    sendToClient(battleId, targetPlayerId, message);
-                  },
-                  onBroadcast: (message: ServerMessage) => {
-                    // Broadcast to all players
-                    broadcastToBattle(battleId, message);
-                  },
-                }
-              );
-            } catch (err) {
-              console.error(`[Battle WS] Failed to initialize battle:`, err);
-              ws.send(
-                JSON.stringify({
-                  type: "error",
-                  message: err instanceof Error ? err.message : "Failed to initialize battle",
-                })
-              );
-              return;
-            }
-          } else if (battle) {
-            // Battle already exists, send current state to reconnecting player
-            ws.send(JSON.stringify({ type: "battle_state", state: battle.getState() }));
-          } else {
-            // Waiting for other player
-            ws.send(
-              JSON.stringify({
-                type: "battle_state",
-                state: {
-                  battleId,
-                  phase: "waiting",
-                  currentTurn: 1,
-                  turnCount: 0,
-                  player1: {
-                    playerId: lobby.hostPlayerId,
-                    playerName: lobby.host.name,
-                    deck: [],
-                    hand: [],
-                    dpPile: [],
-                    trash: [],
-                    activeDigimon: [],
-                    support: null,
-                    dpTotal: 0,
-                  },
-                  player2: {
-                    playerId: lobby.guestPlayerId,
-                    playerName: lobby.guest?.name || "Opponent",
-                    deck: [],
-                    hand: [],
-                    dpPile: [],
-                    trash: [],
-                    activeDigimon: [],
-                    support: null,
-                    dpTotal: 0,
-                  },
-                  winner: null,
-                  winReason: null,
-                },
-              })
+          // Listen for disband signal from BattleServer
+          battle.on("disband", (data) => {
+            console.log("[NewBattleWS] Disband event from BattleServer:", data);
+            disbandBattle(
+              battleId,
+              data.reason || "BattleServer requested disband"
             );
-          }
-          break;
+          });
+
+          // Store battle instance
+          activeBattles.set(battleId, battle);
+
+          // Start the battle
+          battle.begin();
         }
-
-        case "ready": {
-          // Player is ready to start
-          // For now, just acknowledge - battle starts automatically when both connect
-          break;
-        }
-
-        case "mulligan_decision": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} mulligan decision: ${msg.keepHand ? "keep" : "redraw"}`
-          );
-
-          battle.handleMulliganDecision(clientData.playerId, msg.keepHand);
-          break;
-        }
-
-        case "select_active": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} selected active: ${msg.cardId}`
-          );
-
-          battle.handleSelectActive(clientData.playerId, msg.cardId);
-          break;
-        }
-
-        case "armor_digivolve_decision": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} armor digivolve decision: ${msg.accept ? "yes" : "no"}`
-          );
-
-          battle.handleArmorDigivolveDecision(clientData.playerId, msg.accept);
-          break;
-        }
-
-        case "select_dp_card": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} selected DP card: ${msg.cardId || "skip"}`
-          );
-
-          battle.handleSelectDPCard(clientData.playerId, msg.cardId);
-          break;
-        }
-
-        case "digivolve_decision": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} digivolve decision: ${msg.cardId || "skip"}`
-          );
-
-          battle.handleDigivolveDecision(clientData.playerId, msg.cardId);
-          break;
-        }
-
-        case "end_preparation_decision": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} end preparation decision: ${msg.confirm ? "confirm" : "cancel"}`
-          );
-
-          battle.handleEndPreparationDecision(clientData.playerId, msg.confirm);
-          break;
-        }
-
-        case "select_support_card": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} selected support card: ${msg.cardId || "skip"} from ${msg.cardId ? msg.source : "none"}`
-          );
-
-          battle.handleSelectSupportCard(clientData.playerId, msg.cardId, msg.source);
-          break;
-        }
-
-        case "confirm_support_decision": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} support confirmation: ${msg.confirm ? "confirm" : "cancel"}`
-          );
-
-          battle.handleConfirmSupport(clientData.playerId, msg.confirm);
-          break;
-        }
-
-        case "select_attack": {
-          if (!clientData.battleId || !clientData.playerId) return;
-
-          const battle = getBattle(clientData.battleId);
-          if (!battle) {
-            ws.send(JSON.stringify({ type: "error", message: "Battle not found" }));
-            return;
-          }
-
-          console.log(
-            `[Battle ${clientData.battleId}] Player ${clientData.playerId} selected attack: ${msg.attack}`
-          );
-
-          battle.handleSelectAttack(clientData.playerId, msg.attack);
-          break;
-        }
-
-        default:
-          ws.send(JSON.stringify({ type: "error", message: "Unknown message type" }));
+        break;
       }
-    } catch (err) {
-      console.error("[Battle WS] Message error:", err);
-      ws.send(JSON.stringify({ type: "error", message: "Invalid message format" }));
+
+      case "leave": {
+        if (clientData.battleId) {
+          console.log(
+            `[NewBattleWS] Player ${clientData.playerId} leaving battle ${clientData.battleId}`
+          );
+          disbandBattle(
+            clientData.battleId,
+            `Player ${clientData.playerId} left the battle`
+          );
+        }
+        break;
+      }
+
+      case "ping": {
+        ws.send(JSON.stringify({ type: "pong" }));
+        break;
+      }
+
+      default: {
+        // Route all other messages to BattleServer's input() method
+        const battle = activeBattles.get(clientData.battleId);
+        if (battle) {
+          battle.input(clientData.playerId, msg);
+        } else {
+          ws.send(
+            JSON.stringify({
+              type: "error",
+              message:
+                "Battle not started yet. Wait for both players to connect.",
+            })
+          );
+        }
+        break;
+      }
     }
   },
 
-  async close(ws) {
-    const clientData = (ws.data as any).clientData as WSClientData;
+  close(ws) {
+    const clientData = (ws.data as any).clientData;
+    console.log("[NewBattleWS] Client disconnected:", clientData);
 
     if (clientData.battleId && clientData.playerId) {
-      console.log(
-        `[Battle WS] Player ${clientData.playerId} disconnected from battle ${clientData.battleId}`
-      );
-
-      // Remove from connections
-      const clients = battleConnections.get(clientData.battleId);
-      if (clients) {
-        clients.delete(clientData.playerId);
-
-        // If no clients left, clean up battle and lobby
-        if (clients.size === 0) {
-          console.log(`[Battle WS] All players disconnected from battle ${clientData.battleId}`);
-
-          // Clean up the battle state
-          removeBattle(clientData.battleId);
-
-          // Clean up the lobby - mark as finished
-          try {
-            const now = new Date().toISOString();
-            await db
-              .update(battleLobbies)
-              .set({ status: "finished", updatedAt: now })
-              .where(eq(battleLobbies.battleId, clientData.battleId));
-            console.log(`[Battle WS] Lobby for battle ${clientData.battleId} marked as finished`);
-          } catch (err) {
-            console.error(`[Battle WS] Failed to clean up lobby:`, err);
+      // Check if battle exists
+      const battle = activeBattles.get(clientData.battleId);
+      if (battle) {
+        // Player disconnected during active battle - disband it
+        console.log(
+          `[NewBattleWS] Player ${clientData.playerId} disconnected from active battle`
+        );
+        disbandBattle(
+          clientData.battleId,
+          `Player ${clientData.playerId} disconnected`
+        );
+      } else {
+        // Battle not started yet, just clean up connection
+        const clients = battleConnections.get(clientData.battleId);
+        if (clients) {
+          clients.delete(clientData.playerId);
+          if (clients.size === 0) {
+            battleConnections.delete(clientData.battleId);
           }
-
-          // Remove from connections map
-          battleConnections.delete(clientData.battleId);
         }
       }
     }

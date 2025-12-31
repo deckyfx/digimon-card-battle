@@ -46,13 +46,13 @@ bun run db:seed                  # 3. Add initial player/game data
 - **Framework**: React 19 with TypeScript
 - **Pages**: Component-based routing in `src/web/pages/`
 - **API Layer**: Centralized in `src/web/api.ts`
-- **WebSocket Hooks**: `useLobbySocket.ts` and `useBattleSocket.ts` for real-time updates
+- **WebSocket Hooks**: `useLobbySocket.ts` for lobby management (battle WebSocket integration pending rewrite)
 
 ### Game System Architecture
 Core game logic classes in `src/system/`:
 
 - **Card System**:
-  - `Card.ts` - Base card model
+  - `types.ts` - Shared type definitions (Specialty, DigimonLevel, CardType)
   - `MasterCards.ts` - Card data registry
   - `PlayerCard.ts` - Player-owned card instances with statistics
 
@@ -65,24 +65,24 @@ Core game logic classes in `src/system/`:
   - `PartnerConfig.ts` - Partner-specific configuration
 
 - **Battle System**:
-  - `BattleArena.ts` - Client-side battle logic (original implementation)
-  - `src/server/battle/BattleState.ts` - **Server-authoritative battle manager**
+  - `BattleServer.ts` - **Server-authoritative battle manager with effect execution**
 
-**IMPORTANT**: The active battle implementation is `BattleState.ts` in `src/server/battle/`. This manages all game state server-side. Clients only receive state updates and send action requests. The original `BattleArena.ts` in `src/system/` is legacy code.
+**IMPORTANT**: All battle logic executes server-side in `BattleServer.ts`. This manages game state, effect execution, and WebSocket communication. Clients only receive state updates and send action requests.
 
 ### Battle System Flow
 
-Server-side state machine (`BattleState.ts`):
+Server-side state machine (`BattleServer.ts`):
 1. **Setup Phase**: Draw → Mulligan → Select Active Digimon
 2. **Preparation Phase**: Armor Digivolution → DP Build → Digivolution
-3. **Battle Phase**: Attack Selection → Support → Resolution
+3. **Battle Phase**: Attack Selection → Support → Effect Execution → Damage Resolution
 4. **Turn Management**: Server determines turn order and enforces rules
 
 Key concepts:
-- All game state lives in `BattleState` class
+- All game state lives in `BattleServer` class
 - Phase transitions enforced server-side
+- Effect execution via JavaScript scripts with EffectRunner
 - Client actions validated before application
-- WebSocket messages typed via `ServerMessage` and `ClientMessage` unions
+- WebSocket messages for real-time state updates
 
 ### Database Schema Structure
 

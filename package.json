@@ -6,19 +6,13 @@
   "scripts": {
     "dev": "bun run src/index.ts",
     "server": "bun --hot src/server/index.ts",
-    "client1": "bun src/client1.ts",
-    "client2": "bun src/client2.ts",
     "cli-client1": "bun src/cli-client/cli-client1.tsx",
     "cli-client2": "bun src/cli-client/cli-client2.tsx",
     "db:generate": "bunx drizzle-kit generate",
     "db:push": "bunx drizzle-kit push",
     "db:migrate-master-cards": "bun src/db/migrate-master-cards-final.ts",
     "db:export-master-cards": "bun src/db/export-master-cards.ts",
-    "db:seed": "bun src/db/seed.ts",
-    "test:effect": "bun run test-effect.ts",
-    "test:custom-effect": "bun run test-custom-effect.ts",
-    "test:card-scripts": "bun run sample-card-scripts.ts",
-    "test:card-movement": "bun run test-card-movement.ts"
+    "db:seed": "bun src/db/seed.ts"
   },
   "dependencies": {
     "@elysiajs/cors": "^1.4.0",

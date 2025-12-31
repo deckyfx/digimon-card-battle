@@ -4,12 +4,10 @@ import { staticPlugin } from "@elysiajs/static";
 import { playersRoutes } from "./routes/players";
 import { cardsRoutes } from "./routes/cards";
 import { decksRoutes } from "./routes/decks";
-import { battleRoutes } from "./routes/battle";
 import { partnersRoutes } from "./routes/partners";
 import { lobbiesRoutes } from "./routes/lobbies";
 import { lobbyWsRoutes } from "./routes/lobby-ws";
 import { battleWsRoutes } from "./routes/battle-ws";
-import { newBattleWsRoutes } from "./routes/new-battle-ws";
 
 const PORT = Number(process.env.PORT) || 10020;
 
@@ -70,7 +68,6 @@ const app = new Elysia()
       players: "/api/players",
       cards: "/api/cards",
       decks: "/api/decks",
-      battle: "/api/battle",
       partners: "/api/partners",
       lobbies: "/api/lobbies",
       websocket: {
@@ -82,12 +79,10 @@ const app = new Elysia()
   .use(playersRoutes)
   .use(cardsRoutes)
   .use(decksRoutes)
-  .use(battleRoutes)
   .use(partnersRoutes)
   .use(lobbiesRoutes)
   .use(lobbyWsRoutes)
   .use(battleWsRoutes)
-  .use(newBattleWsRoutes)
   .listen(PORT);
 
 console.log(
