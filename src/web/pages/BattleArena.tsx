@@ -25,16 +25,14 @@ export function BattleArena({ battleId, playerId }: Props) {
   const [connected, setConnected] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
   const [battleState, setBattleState] = useState<IBattleState | null>(null);
+  const [stateVersion, setStateVersion] = useState(0);
   const [pendingPrompt, setPendingPrompt] = useState<any>(null);
   const [selectedCardSlot, setSelectedCardSlot] = useState<number | undefined>(
     undefined
   );
   const [error, setError] = useState<string | null>(null);
   const [client, setClient] = useState<ClientSDK | null>(null);
-
-  // Determine which player is "me" (p1 or p2)
-  // TODO: In a real implementation, this should be determined by server response
-  const myPlayerKey: "p1" | "p2" = "p1";
+  const [myPlayerKey, setMyPlayerKey] = useState<"p1" | "p2" | null>(null);
 
   useEffect(() => {
     const wsUrl = `ws://localhost:10020/ws/battle`;
@@ -45,6 +43,11 @@ export function BattleArena({ battleId, playerId }: Props) {
       console.log("Connected to battle:", data);
       setConnected(true);
       setError(null);
+
+      // Set player key from server
+      if (data.playerKey) {
+        setMyPlayerKey(data.playerKey);
+      }
     };
 
     newClient.onServerCommand = (command: string) => {
@@ -69,6 +72,7 @@ export function BattleArena({ battleId, playerId }: Props) {
                   p1: state.p1,
                   p2: state.p2,
                 });
+                setStateVersion((v) => v + 1);
               } catch (err) {
                 console.error("Failed to deserialize MessagePack battle state:", err);
               }
@@ -79,6 +83,7 @@ export function BattleArena({ battleId, playerId }: Props) {
               const jsonData = parts.slice(4).join("|") || "{}";
               const data = JSON.parse(jsonData);
               setBattleState(data);
+              setStateVersion((v) => v + 1);
             } catch (err) {
               console.error("Failed to parse battle state:", err);
             }
@@ -224,7 +229,7 @@ export function BattleArena({ battleId, playerId }: Props) {
   }
 
   // Waiting for opponent
-  if (!battleStarted || !battleState) {
+  if (!battleStarted || !battleState || !myPlayerKey) {
     return (
       <div className="battle-screen waiting-screen">
         <div className="status-box">
@@ -271,7 +276,9 @@ export function BattleArena({ battleId, playerId }: Props) {
             isMyHand={false}
             deckCount={opponentPlayer.deckCount}
             trashCount={opponentPlayer.trashCount}
+            trashTopCardId={opponentPlayer.trashTopCardId}
             winCount={opponentPlayer.winCount}
+            stateVersion={stateVersion}
           />
         </div>
 
@@ -285,9 +292,11 @@ export function BattleArena({ battleId, playerId }: Props) {
             cardId={myPlayer.activeDigimon.cardId}
             dpTotal={myPlayer.dpTotal}
             dpCount={myPlayer.dpCount}
+            dpTopCardId={myPlayer.dpTopCardId}
             supportCardId={myPlayer.supportCard.cardId}
             supportCardName={myPlayer.supportCard.cardName}
             supportEffect={myPlayer.supportCard.effect}
+            stateVersion={stateVersion}
           />
 
           <div className="vs-divider">
@@ -302,9 +311,11 @@ export function BattleArena({ battleId, playerId }: Props) {
             cardId={opponentPlayer.activeDigimon.cardId}
             dpTotal={opponentPlayer.dpTotal}
             dpCount={opponentPlayer.dpCount}
+            dpTopCardId={opponentPlayer.dpTopCardId}
             supportCardId={opponentPlayer.supportCard.cardId}
             supportCardName={opponentPlayer.supportCard.cardName}
             supportEffect={opponentPlayer.supportCard.effect}
+            stateVersion={stateVersion}
           />
         </div>
 
@@ -318,7 +329,9 @@ export function BattleArena({ battleId, playerId }: Props) {
             selectedSlot={selectedCardSlot}
             deckCount={myPlayer.deckCount}
             trashCount={myPlayer.trashCount}
+            trashTopCardId={myPlayer.trashTopCardId}
             winCount={myPlayer.winCount}
+            stateVersion={stateVersion}
           />
           <div className="player-header">
             <h3 className="player-name">{myPlayer.name}</h3>

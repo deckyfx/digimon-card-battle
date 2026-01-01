@@ -2,6 +2,7 @@
 .hand-area-compact {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   padding: 12px 16px;
   background: rgba(17, 24, 39, 0.6);
@@ -17,26 +18,81 @@
   border-color: rgba(239, 68, 68, 0.4);
 }
 
-/* Info Boxes Compact */
+/* Info Boxes Compact - Small square blocks */
 .info-compact {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-width: 50px;
+  width: 70px;
+  height: 70px;
+  background: linear-gradient(to bottom, #1f2937 0%, #111827 100%);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 4px;
+  position: relative;
+  transition: all 0.2s ease;
 }
 
-.info-value {
-  font-size: 20px;
-  font-weight: bold;
-  color: #fbbf24;
+.info-compact.hoverable {
+  cursor: pointer;
+}
+
+.info-compact.hoverable:hover {
+  transform: scale(1.05);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.info-compact::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 4px;
+  z-index: 1;
 }
 
 .info-label {
-  font-size: 10px;
-  color: #9ca3af;
+  font-size: 9px;
+  font-weight: bold;
+  color: white;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.3px;
+  background: rgba(55, 65, 81, 0.9);
+  width: 100%;
+  text-align: center;
+  padding: 2px 4px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  position: relative;
+  z-index: 2;
+}
+
+.info-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: white;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  z-index: 2;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000,
+     2px 2px 4px rgba(0, 0, 0, 0.8);
+  -webkit-text-stroke: 1px black;
 }
 
 /* Card Slots Compact */
@@ -45,22 +101,38 @@
   gap: 8px;
 }
 
+/* Pile Stack - Vertical stack for deck/trash */
+.pile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 70px;
+}
+
 /* Win Indicator Compact */
 .win-indicator-compact {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 30px;
+  gap: 8px;
+  min-width: 100px;
   align-items: center;
 }
 
-.win-star {
-  font-size: 18px;
-  color: #6b7280;
+.win-lamp {
+  width: 100px;
+  height: 30px;
+  border-radius: 20px;
+  background: #374151;
+  border: 2px solid #4b5563;
   transition: all 0.3s ease;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
-.win-star.active {
-  color: #fbbf24;
-  filter: drop-shadow(0 0 4px #fbbf24);
+.win-lamp.active {
+  background: radial-gradient(ellipse at center, #4ade80 0%, #22c55e 70%, #16a34a 100%);
+  border-color: #22c55e;
+  box-shadow:
+    0 0 8px rgba(34, 197, 94, 0.6),
+    0 0 12px rgba(34, 197, 94, 0.4),
+    inset 0 2px 4px rgba(255, 255, 255, 0.3);
 }

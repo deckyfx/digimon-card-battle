@@ -191,17 +191,22 @@ export const battleWsRoutes = new Elysia().ws("/ws/battle", {
 
         console.log(`[NewBattleWS] ${player.name} joined battle ${battleId}`);
 
+        // Determine player key based on connection order
+        const clients = battleConnections.get(battleId)!;
+        const playerIds = Array.from(clients.keys());
+        const playerKey = playerIds.indexOf(playerId) === 0 ? "p1" : "p2";
+
         ws.send(
           JSON.stringify({
             type: "connected",
             battleId,
             playerId,
             playerName: player.name,
+            playerKey, // Send which player they are (p1 or p2)
           })
         );
 
         // Check if both players are now connected
-        const clients = battleConnections.get(battleId)!;
         if (clients.size === 2 && !activeBattles.has(battleId)) {
           console.log(
             `[NewBattleWS] Both players connected to battle ${battleId}, initializing BattleServer...`

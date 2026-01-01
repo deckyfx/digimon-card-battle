@@ -11,14 +11,13 @@ const BATTLE_ID = "test-battle-1";
 const PLAYER_ID = "187b0844-6200-43cf-8208-a7383eaf427d"; // Mameo's UUID
 
 console.clear();
-console.log("🎮 CLI Client 1 (Mameo/P1) - Visual Mode\n");
+console.log("🎮 CLI Client 1 (Mameo) - Visual Mode\n");
 
 render(
   <App
     playerId={PLAYER_ID}
     wsUrl={WS_URL}
     battleId={BATTLE_ID}
-    playerName="Mameo (P1)"
-    playerKey="p1"
+    playerName="Mameo"
   />
 );

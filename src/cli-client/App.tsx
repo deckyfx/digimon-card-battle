@@ -5,14 +5,13 @@ import React, { useState, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
 import { BattleArena } from "./BattleArena";
 import { ClientSDK } from "../ClientSDK";
-import { log, clearLog } from "./logger";
 
 interface AppProps {
   playerId: string;
   wsUrl: string;
   battleId: string;
   playerName: string;
-  playerKey: "p1" | "p2";
+  playerKey?: "p1" | "p2"; // Optional - will be determined by server
 }
 
 export const App: React.FC<AppProps> = ({
@@ -20,24 +19,25 @@ export const App: React.FC<AppProps> = ({
   wsUrl,
   battleId,
   playerName,
-  playerKey,
+  playerKey: initialPlayerKey,
 }) => {
   const [connected, setConnected] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
   const [battleState, setBattleState] = useState<any>(null);
   const [phase, setPhase] = useState("");
   const [pendingPrompt, setPendingPrompt] = useState<any>(null);
+  const [playerKey, setPlayerKey] = useState<"p1" | "p2" | null>(initialPlayerKey || null);
   const [client] = useState(() => new ClientSDK(playerId, wsUrl, battleId));
 
   useEffect(() => {
-    // Clear log on start
-    clearLog();
-    log("CLI Client started", { playerId, battleId, playerKey });
-
     // Setup client event handlers
     client.onConnected = (data) => {
       setConnected(true);
-      log("Connected to battle", data);
+
+      // Set player key from server (overrides initial prop if provided)
+      if (data.playerKey) {
+        setPlayerKey(data.playerKey);
+      }
     };
 
     client.onServerCommand = (command: string) => {
@@ -55,14 +55,16 @@ export const App: React.FC<AppProps> = ({
                 if (!base64Data) {
                   return;
                 }
-                const { BattleStateClient } = await import("../system/battle-state");
+                const { BattleStateClient } = await import(
+                  "../system/battle-state"
+                );
                 const state = BattleStateClient.deserialize(base64Data);
                 setBattleState({
                   p1: state.p1,
                   p2: state.p2,
                 });
               } catch (err) {
-                log("Failed to deserialize battle state", err);
+                console.error(err);
               }
             })();
           } else if (subtype === "set-value") {
@@ -72,7 +74,7 @@ export const App: React.FC<AppProps> = ({
               const data = JSON.parse(jsonData);
               setBattleState(data);
             } catch (err) {
-              log("Failed to parse battle state", err);
+              console.error(err);
             }
           }
           break;
@@ -91,7 +93,13 @@ export const App: React.FC<AppProps> = ({
           const question = parts[3];
           const skipable = parts[4] === "1";
           const sources = parts.slice(5);
-          setPendingPrompt({ commandId, question, options: sources, skipable, type: "pick" });
+          setPendingPrompt({
+            commandId,
+            question,
+            options: sources,
+            skipable,
+            type: "pick",
+          });
           break;
         }
 
@@ -129,37 +137,49 @@ export const App: React.FC<AppProps> = ({
   }, [client]);
 
   // Handle keyboard input for prompts
-  useInput((input) => {
-    if (!pendingPrompt) return;
+  useInput(
+    (input) => {
+      if (!pendingPrompt) return;
 
-    if (pendingPrompt.type === "pick") {
-      const num = parseInt(input);
-      if (pendingPrompt.skipable && num === 0) {
-        // Skip
-        client.send({ type: "report", data: `report:${pendingPrompt.commandId}:` });
-        setPendingPrompt(null);
-      } else if (num >= 1 && num <= pendingPrompt.options.length) {
-        const selected = pendingPrompt.options[num - 1];
-        client.send({ type: "report", data: `report:${pendingPrompt.commandId}:${selected}` });
-        setPendingPrompt(null);
+      if (pendingPrompt.type === "pick") {
+        const num = parseInt(input);
+        if (pendingPrompt.skipable && num === 0) {
+          // Skip
+          client.send({
+            type: "report",
+            data: `report:${pendingPrompt.commandId}:`,
+          });
+          setPendingPrompt(null);
+        } else if (num >= 1 && num <= pendingPrompt.options.length) {
+          const selected = pendingPrompt.options[num - 1];
+          client.send({
+            type: "report",
+            data: `report:${pendingPrompt.commandId}:${selected}`,
+          });
+          setPendingPrompt(null);
+        }
+      } else if (pendingPrompt.type === "attack") {
+        const attack = input.toLowerCase();
+        if (attack === "c" || attack === "t" || attack === "x") {
+          client.send({
+            type: "attack",
+            data: `attack:${pendingPrompt.commandId}:${playerKey}:${attack}`,
+          });
+          setPendingPrompt(null);
+        }
+      } else if (pendingPrompt.buttons) {
+        const num = parseInt(input);
+        if (num >= 1 && num <= pendingPrompt.buttons.length) {
+          client.send({
+            type: "report",
+            data: `report:${pendingPrompt.commandId}:${num}`,
+          });
+          setPendingPrompt(null);
+        }
       }
-    } else if (pendingPrompt.type === "attack") {
-      const attack = input.toLowerCase();
-      if (attack === "c" || attack === "t" || attack === "x") {
-        client.send({
-          type: "attack",
-          data: `attack:${pendingPrompt.commandId}:${playerKey}:${attack}`
-        });
-        setPendingPrompt(null);
-      }
-    } else if (pendingPrompt.buttons) {
-      const num = parseInt(input);
-      if (num >= 1 && num <= pendingPrompt.buttons.length) {
-        client.send({ type: "report", data: `report:${pendingPrompt.commandId}:${num}` });
-        setPendingPrompt(null);
-      }
-    }
-  }, { isActive: !!pendingPrompt });
+    },
+    { isActive: !!pendingPrompt }
+  );
 
   if (!connected) {
     return (
@@ -169,7 +189,7 @@ export const App: React.FC<AppProps> = ({
     );
   }
 
-  if (!battleStarted || !battleState) {
+  if (!battleStarted || !battleState || !playerKey) {
     return (
       <Box padding={1}>
         <Text color="green">Connected! Waiting for battle to start...</Text>
@@ -181,8 +201,8 @@ export const App: React.FC<AppProps> = ({
     <BattleArena
       p1Name={battleState.p1.name || "Player 1"}
       p2Name={battleState.p2.name || "Player 2"}
-      p1DeckName={battleState.p1.deck_name || "Deck 1"}
-      p2DeckName={battleState.p2.deck_name || "Deck 2"}
+      p1DeckName={battleState.p1.deckName || "Deck 1"}
+      p2DeckName={battleState.p2.deckName || "Deck 2"}
       battleState={battleState}
       phase={phase}
       playerKey={playerKey}

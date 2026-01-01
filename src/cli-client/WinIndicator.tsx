@@ -1,5 +1,5 @@
 /**
- * WinIndicator - Shows win progress (0/3, 1/3, 2/3, 3/3)
+ * WinIndicator - Shows win progress with oval green lamps (0/3, 1/3, 2/3, 3/3)
  */
 import React from "react";
 import { Box, Text } from "ink";
@@ -15,16 +15,16 @@ export const WinIndicator: React.FC<WinIndicatorProps> = ({ count }) => {
       {[1, 2, 3].map((win) => (
         <Box
           key={win}
-          borderStyle="single"
+          borderStyle="round"
           borderColor={win <= count ? "green" : "gray"}
-          width={8}
-          height={2}
+          width={6}
+          height={1}
           justifyContent="center"
           alignItems="center"
           marginBottom={1}
         >
           <Text bold color={win <= count ? "green" : "gray"}>
-            {win <= count ? "★" : "☆"}
+            {win <= count ? "●" : "○"}
           </Text>
         </Box>
       ))}

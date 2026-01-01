@@ -1,8 +1,9 @@
 /**
  * Card - Simple Digimon card component with name, image, and badge
  */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { getCardBorderColor } from "../utils/cardColors";
+import { CardPopover } from "./CardPopover";
 import "./Card.css";
 import "./CardAnimations.css";
 
@@ -60,6 +61,9 @@ interface CardProps {
   animation?: CardAnimation;
   onAnimationEnd?: () => void;
   size?: "small" | "medium" | "large";
+  showPopover?: boolean; // Enable popover on hover
+  popoverImageOnly?: boolean; // Show only image in popover (for DP/Trash)
+  onPopoverVisibilityChange?: (visible: boolean) => void; // Notify parent of popover state
 }
 
 const getBadgeImage = (card: CardData): string => {
@@ -103,14 +107,60 @@ export const Card: React.FC<CardProps> = ({
   animation = null,
   onAnimationEnd,
   size = "medium",
+  showPopover = false,
+  popoverImageOnly = false,
+  onPopoverVisibilityChange,
 }) => {
   const [isFlipped, setIsFlipped] = useState(!isHidden);
   const [currentAnimation, setCurrentAnimation] = useState<CardAnimation>(animation);
+  const [showShine, setShowShine] = useState(false);
+  const [isHovering, setIsHovering] = useState(false);
+  const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const handleClick = () => {
     if (isClickable && onClick) {
       onClick();
     }
+  };
+
+  const handleMouseEnter = (e: React.MouseEvent) => {
+    if (!showPopover || !card) return;
+
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (rect) {
+      // Position popover to the right of the card, or left if too close to right edge
+      const spaceOnRight = window.innerWidth - rect.right;
+      const popoverWidth = popoverImageOnly ? 270 : 620;
+
+      let x = rect.right + 10;
+      const popoverHeight = popoverImageOnly ? 370 : 320;
+
+      // Center popover vertically relative to card, then adjust if needed
+      let y = rect.top + (rect.height / 2) - (popoverHeight / 2);
+
+      if (spaceOnRight < popoverWidth) {
+        // Show on left instead
+        x = rect.left - popoverWidth - 10;
+      }
+
+      // Ensure popover stays within viewport bounds
+      if (y < 10) {
+        y = 10;
+      }
+      if (y + popoverHeight > window.innerHeight) {
+        y = window.innerHeight - popoverHeight - 10;
+      }
+
+      setPopoverPosition({ x, y });
+      setIsHovering(true);
+      onPopoverVisibilityChange?.(true);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovering(false);
+    onPopoverVisibilityChange?.(false);
   };
 
   const handleAnimationEnd = () => {
@@ -137,6 +187,26 @@ export const Card: React.FC<CardProps> = ({
 
   const isValidCard = card && card.name;
 
+  // Random shine effect on face-up cards
+  useEffect(() => {
+    if (!isFlipped || isHidden || !isValidCard) return; // Only shine when face-up and valid card
+
+    const triggerShine = () => {
+      setShowShine(true);
+      setTimeout(() => setShowShine(false), 800); // Shine duration
+    };
+
+    // Random interval between 3-8 seconds
+    const scheduleNextShine = () => {
+      const delay = 3000 + Math.random() * 5000;
+      return setTimeout(triggerShine, delay);
+    };
+
+    const timer = scheduleNextShine();
+
+    return () => clearTimeout(timer);
+  }, [isFlipped, isHidden, isValidCard, showShine]); // Re-schedule after each shine
+
   // Get specialty color for border
   const borderColor = card ? getCardBorderColor(
     card.type,
@@ -148,20 +218,25 @@ export const Card: React.FC<CardProps> = ({
   const animationClasses = currentAnimation ? `card-${currentAnimation}` : "";
 
   return (
-    <div
-      className={`card-simple ${size} ${className} ${
-        isClickable ? "clickable" : ""
-      } ${isSelected ? "selected" : ""} ${animationClasses}`}
-      onClick={handleClick}
-      onAnimationEnd={handleAnimationEnd}
-    >
+    <>
+      <div
+        ref={cardRef}
+        className={`card-simple ${size} ${className} ${
+          isClickable ? "clickable" : ""
+        } ${isSelected ? "selected" : ""} ${animationClasses}`}
+        onClick={handleClick}
+        onAnimationEnd={handleAnimationEnd}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
       <div className={`card ${isFlipped ? "flipped" : ""}`}>
         {/* Card Back */}
         <div className="card-face card-back">
-          <div className="card-back-pattern">
-            <div className="card-back-logo">🂠</div>
-            <div className="card-back-text">DIGIMON</div>
-          </div>
+          <img
+            src="/images/cards/back.png"
+            alt="Card Back"
+            className="card-back-image"
+          />
         </div>
 
         {/* Card Front */}
@@ -169,6 +244,9 @@ export const Card: React.FC<CardProps> = ({
           className="card-face card-front"
           style={{ borderColor }}
         >
+          {/* Diagonal shine effect */}
+          {showShine && <div className="card-shine" />}
+
           {isValidCard ? (
             <>
               {/* Card Name Header */}
@@ -209,5 +287,15 @@ export const Card: React.FC<CardProps> = ({
         </div>
       </div>
     </div>
+
+    {/* Popover */}
+    {isHovering && showPopover && card && (
+      <CardPopover
+        card={card}
+        imageOnly={popoverImageOnly}
+        position={popoverPosition}
+      />
+    )}
+  </>
   );
 };

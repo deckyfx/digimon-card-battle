@@ -11,14 +11,13 @@ const BATTLE_ID = "test-battle-1";
 const PLAYER_ID = "b3fc638b-8eb2-46be-8289-2ac90c85e476"; // Taichi's UUID
 
 console.clear();
-console.log("🎮 CLI Client 2 (Taichi/P2) - Visual Mode\n");
+console.log("🎮 CLI Client 2 (Taichi) - Visual Mode\n");
 
 render(
   <App
     playerId={PLAYER_ID}
     wsUrl={WS_URL}
     battleId={BATTLE_ID}
-    playerName="Taichi (P2)"
-    playerKey="p2"
+    playerName="Taichi"
   />
 );

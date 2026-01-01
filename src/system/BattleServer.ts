@@ -51,7 +51,7 @@ interface PlayerData {
  * - Server layer listens to events and forwards to clients
  */
 
-const HALT = false;
+const DEBUG__HALT_AFTER_DRAW_CARD = false;
 
 const P1 = "p1";
 const P2 = "p2";
@@ -607,7 +607,7 @@ class BattleServer extends EventEmitter {
       return;
     }
 
-    if (HALT) {
+    if (DEBUG__HALT_AFTER_DRAW_CARD) {
       // But first, send state update so UI can show the drawn cards
       this.broadcastStateValues();
       console.log(

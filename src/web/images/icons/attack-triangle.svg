@@ -1,0 +1,15 @@
+<svg width="32" height="32" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+  <!-- Green Triangle (PSX △ button style) -->
+  <path d="M 16 6 L 26 24 L 6 24 Z"
+        fill="none"
+        stroke="#22c55e"
+        stroke-width="3.5"
+        stroke-linejoin="miter"/>
+  <!-- Outer glow -->
+  <path d="M 16 6 L 26 24 L 6 24 Z"
+        fill="none"
+        stroke="#22c55e"
+        stroke-width="1"
+        stroke-linejoin="miter"
+        opacity="0.3"/>
+</svg>

@@ -179,8 +179,21 @@ export class BattleStateClient implements IBattleState {
    */
   static deserialize(base64Data: string): BattleStateClient {
     try {
-      // Decode base64 to binary
-      const binary = Buffer.from(base64Data, 'base64');
+      // Decode base64 to binary (cross-platform: Node.js and browser)
+      let binary: Uint8Array;
+
+      if (typeof Buffer !== 'undefined') {
+        // Node.js/Bun environment
+        binary = Buffer.from(base64Data, 'base64');
+      } else {
+        // Browser environment - use atob()
+        const binaryString = atob(base64Data);
+        const bytes = new Uint8Array(binaryString.length);
+        for (let i = 0; i < binaryString.length; i++) {
+          bytes[i] = binaryString.charCodeAt(i);
+        }
+        binary = bytes;
+      }
 
       // Decode MessagePack
       const packed = decode(binary) as IBattleStatePackedFormat;
