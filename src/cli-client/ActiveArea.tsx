@@ -4,6 +4,7 @@
 import React from "react";
 import { Box, Text } from "ink";
 import { TitledBox } from "@mishieck/ink-titled-box";
+import { getSpecialtyTerminalColor } from "../web/utils/cardColors";
 
 interface ActiveAreaProps {
   player: "p1" | "p2";
@@ -36,25 +37,7 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
   supportEffect,
   supportCardName,
 }) => {
-  const getSpecialtyColor = (spec: string | null): string => {
-    if (!spec || spec === "") return "white";
-    switch (spec) {
-      case "Fire":
-        return "red";
-      case "Ice":
-        return "cyan";
-      case "Nature":
-        return "green";
-      case "Darkness":
-        return "magenta";
-      case "Rare":
-        return "yellow";
-      default:
-        return "white";
-    }
-  };
-
-  const specialtyColor = getSpecialtyColor(specialty);
+  const specialtyColor = getSpecialtyTerminalColor(specialty);
   // Only show specialty color if we have a valid name
   const hasActiveDigimon = name && name !== "";
   const borderColor = hasActiveDigimon ? specialtyColor : "white";

@@ -45,10 +45,10 @@
 /* Battle Arena - Main Layout Container */
 .battle-arena {
   width: 100%;
-  max-width: 1600px;
+  max-width: 1400px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 12px;
   position: relative;
   z-index: 1;
 }
@@ -74,10 +74,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 32px;
-  padding: 24px;
+  gap: 20px;
+  padding: 16px;
   background: rgba(17, 24, 39, 0.6);
-  border-radius: 16px;
+  border-radius: 12px;
   border: 2px solid rgba(251, 191, 36, 0.3);
   animation: fadeIn 0.8s ease-out 0.2s backwards;
 }
@@ -98,14 +98,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 24px;
+  padding: 0 16px;
 }
 
 .vs-text {
-  font-size: 48px;
+  font-size: 32px;
   font-weight: bold;
   color: #fbbf24;
-  text-shadow: 0 0 20px rgba(251, 191, 36, 0.6), 0 0 40px rgba(251, 191, 36, 0.4);
+  text-shadow: 0 0 15px rgba(251, 191, 36, 0.6), 0 0 30px rgba(251, 191, 36, 0.4);
   animation: vsGlow 2s ease-in-out infinite;
 }
 
@@ -141,12 +141,12 @@
 .player-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 12px 20px;
+  gap: 12px;
+  padding: 8px 16px;
   background: rgba(17, 24, 39, 0.8);
-  border-radius: 8px;
+  border-radius: 6px;
   border: 2px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .opponent-area .player-header {
@@ -155,19 +155,19 @@
 
 .my-area .player-header {
   border-color: rgba(59, 130, 246, 0.3);
-  margin-top: 12px;
+  margin-top: 8px;
   margin-bottom: 0;
 }
 
 .player-name {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: bold;
   color: white;
   margin: 0;
 }
 
 .deck-name {
-  font-size: 14px;
+  font-size: 12px;
   color: #9ca3af;
   font-style: italic;
 }

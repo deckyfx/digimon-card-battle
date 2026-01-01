@@ -1,8 +1,9 @@
 /**
- * HandArea - Displays 4 hand card slots with card details
+ * HandArea - Compact hand display with 4 card slots
  */
 import React from "react";
-import { Card, CardData } from "./Card";
+import { Card } from "./Card";
+import type { CardData } from "./Card";
 import "./HandArea.css";
 
 interface HandAreaProps {
@@ -33,21 +34,15 @@ export const HandArea: React.FC<HandAreaProps> = ({
   };
 
   return (
-    <div className={`hand-area ${isMyHand ? "my-hand" : "opponent-hand"}`}>
-      {/* Deck and Trash Counts - Left Side */}
-      <div className="hand-info-left">
-        <div className="info-box">
-          <div className="info-label">Deck</div>
-          <div className="info-value">{deckCount}</div>
-        </div>
-        <div className="info-box">
-          <div className="info-label">Trash</div>
-          <div className="info-value">{trashCount}</div>
-        </div>
+    <div className={`hand-area-compact ${isMyHand ? "my-hand" : "opponent-hand"}`}>
+      {/* Left Info - Deck */}
+      <div className="info-compact">
+        <div className="info-value">{deckCount}</div>
+        <div className="info-label">Deck</div>
       </div>
 
       {/* Card Slots */}
-      <div className="card-slots">
+      <div className="card-slots-compact">
         {[1, 2, 3, 4].map((slot) => {
           const card = cards[slot];
           return (
@@ -59,27 +54,25 @@ export const HandArea: React.FC<HandAreaProps> = ({
               isClickable={isMyHand && !!card}
               isSelected={selectedSlot === slot}
               onClick={() => handleCardClick(slot)}
-              className="hand-card"
+              size="medium"
             />
           );
         })}
       </div>
 
-      {/* Win Indicator - Right Side */}
-      <div className="hand-info-right">
-        <div className="win-indicator">
-          <div className="win-label">Wins</div>
-          <div className="win-stars">
-            {[1, 2, 3].map((i) => (
-              <span
-                key={i}
-                className={`win-star ${i <= winCount ? "active" : ""}`}
-              >
-                ★
-              </span>
-            ))}
-          </div>
-        </div>
+      {/* Middle Info - Win Stars */}
+      <div className="win-indicator-compact">
+        {[1, 2, 3].map((i) => (
+          <span key={i} className={`win-star ${i <= winCount ? "active" : ""}`}>
+            ★
+          </span>
+        ))}
+      </div>
+
+      {/* Right Info - Trash */}
+      <div className="info-compact">
+        <div className="info-value">{trashCount}</div>
+        <div className="info-label">Trash</div>
       </div>
     </div>
   );

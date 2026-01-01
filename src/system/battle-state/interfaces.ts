@@ -84,11 +84,11 @@ export interface IPlayerBattleState {
   phase: string | null;
   winCount: number;
 
-  // Active Digimon state
-  active: IActiveDigimonValue;
+  // Active Digimon state (display data)
+  activeDigimon: IActiveDigimonValue;
 
-  // Support card state
-  support: ISupportCardValue;
+  // Support card state (display data)
+  supportCard: ISupportCardValue;
 
   // DP state
   dpTotal: number;

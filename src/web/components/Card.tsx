@@ -1,35 +1,25 @@
 /**
- * Card - Digimon card component with flip animation and comprehensive animation system
- *
- * Animation Types:
- * - flip: Card flip from back to front (automatic based on isHidden)
- * - move: Card movement between zones (deck → hand, hand → active, etc.)
- * - shine: Highlight/shine effect for selection or special states
- * - blink: Flash/blink effect for notifications
- * - attack: Attack animation when card attacks
- * - attacked: Damage taken animation
+ * Card - Simple Digimon card component with name, image, and badge
  */
 import React, { useState, useEffect } from "react";
+import { getCardBorderColor } from "../utils/cardColors";
 import "./Card.css";
 import "./CardAnimations.css";
 
 export interface CardData {
-  number?: string;
+  id: string; // Card no (string)
   type: string;
   name: string;
   level?: string;
   specialty?: string;
   hp?: number;
-  dpr?: number;
-  dpb?: number;
-  cAttack?: string;
   cPow?: number;
-  tAttack?: string;
   tPow?: number;
-  xAttack?: string;
   xPow?: number;
   xEffect?: string;
   support?: string;
+  dpb?: number;
+  dpr?: number;
 }
 
 export type CardAnimation =
@@ -61,7 +51,7 @@ export type CardAnimation =
 
 interface CardProps {
   card?: CardData;
-  slot: number;
+  slot?: number;
   isHidden?: boolean;
   isClickable?: boolean;
   isSelected?: boolean;
@@ -69,23 +59,36 @@ interface CardProps {
   className?: string;
   animation?: CardAnimation;
   onAnimationEnd?: () => void;
+  size?: "small" | "medium" | "large";
 }
 
-const getSpecialtyColor = (specialty?: string): string => {
-  if (!specialty) return "#6b7280"; // gray
-  switch (specialty) {
-    case "Fire":
-      return "#ef4444"; // red
-    case "Ice":
-      return "#06b6d4"; // cyan
-    case "Nature":
-      return "#22c55e"; // green
-    case "Darkness":
-      return "#a855f7"; // magenta/purple
-    case "Rare":
-      return "#eab308"; // yellow
+const getBadgeImage = (card: CardData): string => {
+  if (card.type === "option") {
+    // Check if it's a digivolve option
+    if (card.name.toLowerCase().includes("digivolve")) {
+      return "/images/badges/badge-digivolve.svg";
+    }
+    // Normal options use transparent badge
+    return "/images/badges/badge-option.svg";
+  }
+
+  // Check for Rookie Partner
+  const levelUpper = card.level?.toUpperCase();
+  if (levelUpper === "R" && card.name.toLowerCase().includes("partner")) {
+    return "/images/badges/badge-rp.svg";
+  }
+
+  // Regular digimon levels (server sends C, R, U)
+  switch (levelUpper) {
+    case "R":
+      return "/images/badges/badge-r.svg";
+    case "C":
+      return "/images/badges/badge-c.svg";
+    case "U":
+      return "/images/badges/badge-u.svg";
     default:
-      return "#6b7280"; // gray
+      // Use transparent badge for unknown levels
+      return "/images/badges/badge-option.svg";
   }
 };
 
@@ -99,6 +102,7 @@ export const Card: React.FC<CardProps> = ({
   className = "",
   animation = null,
   onAnimationEnd,
+  size = "medium",
 }) => {
   const [isFlipped, setIsFlipped] = useState(!isHidden);
   const [currentAnimation, setCurrentAnimation] = useState<CardAnimation>(animation);
@@ -132,30 +136,24 @@ export const Card: React.FC<CardProps> = ({
   }, [animation]);
 
   const isValidCard = card && card.name;
-  const isOption = card?.type === "option";
-  const borderColor = isValidCard
-    ? isOption
-      ? "#6b7280"
-      : getSpecialtyColor(card.specialty)
-    : "#374151";
 
-  const cardLevel = card?.level && !isOption ? `[${card.level}] ` : "";
+  // Get specialty color for border
+  const borderColor = card ? getCardBorderColor(
+    card.type,
+    card.specialty,
+    card.name?.toLowerCase().includes("digivolve")
+  ) : "#6b7280";
 
   // Build animation class names
-  const animationClasses = currentAnimation
-    ? `card-${currentAnimation}`
-    : "";
+  const animationClasses = currentAnimation ? `card-${currentAnimation}` : "";
 
   return (
     <div
-      className={`card-container ${className} ${
-        isClickable ? "cursor-pointer hover:scale-105" : ""
-      } ${isSelected ? "ring-4 ring-yellow-400" : ""} ${animationClasses}`}
+      className={`card-simple ${size} ${className} ${
+        isClickable ? "clickable" : ""
+      } ${isSelected ? "selected" : ""} ${animationClasses}`}
       onClick={handleClick}
       onAnimationEnd={handleAnimationEnd}
-      style={{
-        borderColor: borderColor,
-      }}
     >
       <div className={`card ${isFlipped ? "flipped" : ""}`}>
         {/* Card Back */}
@@ -167,87 +165,45 @@ export const Card: React.FC<CardProps> = ({
         </div>
 
         {/* Card Front */}
-        <div className="card-face card-front" style={{ borderColor }}>
+        <div
+          className="card-face card-front"
+          style={{ borderColor }}
+        >
           {isValidCard ? (
             <>
-              {/* Card Header */}
-              <div className="card-header" style={{ backgroundColor: borderColor }}>
-                <span className="card-title">
-                  {cardLevel}
-                  {card.name.substring(0, 20)}
-                </span>
+              {/* Card Name Header */}
+              <div
+                className="card-name"
+                style={{ backgroundColor: borderColor }}
+              >
+                {card.name.substring(0, 15)}
               </div>
 
-              {/* Card Body */}
-              <div className="card-body">
-                {isOption ? (
-                  /* Option Card */
-                  <>
-                    <div className="card-type-label">Option Card</div>
-                    <div className="card-section">
-                      <div className="section-label">Support Effect:</div>
-                      <div className="support-text">
-                        {card.support?.substring(0, 60) || "None"}
-                      </div>
-                    </div>
-                  </>
-                ) : (
-                  /* Digimon Card */
-                  <>
-                    {/* Stats Grid */}
-                    <div className="stats-grid">
-                      <div className="stat-item">
-                        <span className="stat-label">HP:</span>
-                        <span className="stat-value">{card.hp || 0}</span>
-                      </div>
-                      <div className="stat-item">
-                        <span className="attack-icon circle">○</span>
-                        <span className="stat-value">{card.cPow || 0}</span>
-                      </div>
-                      <div className="stat-item">
-                        <span className="attack-icon triangle">△</span>
-                        <span className="stat-value">{card.tPow || 0}</span>
-                      </div>
-                      <div className="stat-item">
-                        <span className="attack-icon cross">✕</span>
-                        <span className="stat-value">{card.xPow || 0}</span>
-                      </div>
-                    </div>
+              {/* Card Image Area */}
+              <div className="card-image">
+                {/* Badge (top-left corner) - always rendered, may be transparent */}
+                <img
+                  src={getBadgeImage(card)}
+                  alt="badge"
+                  className="card-badge"
+                />
 
-                    {/* X Effect */}
-                    {card.xEffect && card.xEffect !== "None" && (
-                      <div className="card-section x-effect">
-                        <div className="section-label">
-                          <span className="attack-icon cross">✕</span> Effect:
-                        </div>
-                        <div className="effect-text">{card.xEffect.substring(0, 40)}</div>
-                      </div>
-                    )}
-
-                    {/* DP Info */}
-                    <div className="card-section dp-info">
-                      <span className="dp-label">DP:</span>
-                      <span className="dp-value">
-                        {card.dpr || 0} (+{card.dpb || 0})
-                      </span>
-                    </div>
-
-                    {/* Support Effect */}
-                    <div className="card-section">
-                      <div className="section-label">Support:</div>
-                      <div className="support-text">
-                        {card.support?.substring(0, 50) || "None"}
-                      </div>
-                    </div>
-                  </>
-                )}
+                {/* Card Illustration */}
+                <img
+                  src={`/images/cards/${card.id}.png`}
+                  alt={card.name}
+                  className="card-illust"
+                  onError={(e) => {
+                    // Fallback to a placeholder if image doesn't exist
+                    e.currentTarget.src = "/images/cards/placeholder.png";
+                  }}
+                />
               </div>
             </>
           ) : (
             /* Empty Slot */
             <div className="card-empty">
-              <div className="empty-text">Slot {slot}</div>
-              <div className="empty-subtext">Empty</div>
+              <div className="empty-text">Slot {slot || "?"}</div>
             </div>
           )}
         </div>

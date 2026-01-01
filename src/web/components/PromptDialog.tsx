@@ -3,7 +3,7 @@
  */
 import React from "react";
 import "./PromptDialog.css";
-import { CardData } from "./Card";
+import type { CardData } from "./Card";
 
 interface PromptDialogProps {
   prompt: {

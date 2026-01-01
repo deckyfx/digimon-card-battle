@@ -20,9 +20,6 @@ import { HandCardValue } from "./value-objects/HandCardValue";
 import type { masterCards } from "../../db/schema";
 
 type CardData = typeof masterCards.$inferSelect;
-type PenaltyFn = (value: number, level: string) => number;
-type GetPenaltyFn = (level: string) => "half" | "quatre" | null;
-type RoundToBase10Fn = (value: number) => number;
 
 /**
  * Server-side player battle state with helper methods
@@ -34,91 +31,128 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
   phase: string | null;
   winCount: number;
 
-  // Active Digimon state
-  active: ActiveDigimonValue;
+  // === PUBLIC card collections (server-side only, NOT sent to client) ===
+  public hand: Map<number, CardData>;
+  public deck: CardData[];
+  public active: CardData[];
+  public support: CardData | null;
+  public armors: Map<string, CardData>;
+  public dp: CardData[];
+  public trash: CardData[];
 
-  // Support card state
-  support: SupportCardValue;
+  // === Display state (sent to client) ===
+  // Active Digimon value object
+  activeDigimon: ActiveDigimonValue;
 
-  // DP state
+  // Support card value object
+  supportCard: SupportCardValue;
+
+  // Hand cards (display data for rendering)
+  handCards: Record<number, IHandCardValue>;
+
+  // === Counts and metadata (sent to client) ===
   dpTotal: number;
   dpCount: number;
-  dpTopCardId: string | null;
-
-  // Deck state
   deckCount: number;
-
-  // Trash state
   trashCount: number;
+
+  // === Card IDs for image rendering (sent to client) ===
+  dpTopCardId: string | null;
   trashTopCardId: string | null;
 
   // Turn state
   isTurn: boolean;
   isIdle: boolean;
 
-  // Hand cards
-  handCards: Record<number, IHandCardValue>;
-
-  // Reference to source card collections (for syncing)
-  private handSource: Map<number, CardData>;
-  private activeSource: CardData[];
-  private supportSource: CardData | null;
-  private dpSource: CardData[];
-  private trashSource: CardData[];
-
   constructor(
     playerName: string,
-    deckName: string,
-    handSource: Map<number, CardData>,
-    activeSource: CardData[],
-    supportSource: CardData | null,
-    dpSource: CardData[],
-    trashSource: CardData[]
+    deckName: string
   ) {
     this.name = playerName;
     this.deckName = deckName;
     this.phase = null;
     this.winCount = 0;
 
-    this.active = ActiveDigimonValue.empty();
-    this.support = SupportCardValue.empty();
+    // Initialize card collections
+    this.hand = new Map();
+    this.deck = [];
+    this.active = [];
+    this.support = null;
+    this.armors = new Map();
+    this.dp = [];
+    this.trash = [];
 
-    this.dpTotal = 0;
-    this.dpCount = 0;
-    this.dpTopCardId = null;
-
-    this.deckCount = 0;
-
-    this.trashCount = 0;
-    this.trashTopCardId = null;
-
-    this.isTurn = false;
-    this.isIdle = false;
-
+    // Initialize display state
+    this.activeDigimon = ActiveDigimonValue.empty();
+    this.supportCard = SupportCardValue.empty();
     this.handCards = {};
 
-    // Store references to source card collections
-    this.handSource = handSource;
-    this.activeSource = activeSource;
-    this.supportSource = supportSource;
-    this.dpSource = dpSource;
-    this.trashSource = trashSource;
+    // Initialize counts
+    this.dpTotal = 0;
+    this.dpCount = 0;
+    this.deckCount = 0;
+    this.trashCount = 0;
+
+    // Initialize card IDs
+    this.dpTopCardId = null;
+    this.trashTopCardId = null;
+
+    // Initialize turn state
+    this.isTurn = false;
+    this.isIdle = false;
   }
+
+  // ==================== Static Utility Methods ====================
+
+  /**
+   * Round value to base 10 (minimum 10)
+   * Used for penalty calculations in the 10-base point system
+   */
+  static roundToBase10(value: number): number {
+    const rounded = Math.floor(value / 10) * 10;
+    return Math.max(10, rounded);
+  }
+
+  /**
+   * Apply penalty modifier based on card level
+   * - C (Champion): Half stats
+   * - U (Ultimate): Quarter stats
+   * - Other levels: No penalty
+   */
+  static applyPenaltyModifier(value: number, level: string): number {
+    if (level === "C") return PlayerBattleStateServer.roundToBase10(value / 2);
+    else if (level === "U") return PlayerBattleStateServer.roundToBase10(value / 4);
+    return value;
+  }
+
+  /**
+   * Get penalty type based on card level
+   */
+  static getPenaltyType(level: string): "half" | "quatre" | null {
+    if (level === "C") return "half";
+    if (level === "U") return "quatre";
+    return null;
+  }
+
+  // ==================== Instance Methods ====================
 
   /**
    * Set active Digimon card with penalty modifiers
    * Replaces 20-line active card assignment blocks
    *
    * @param card - Card to set as active
-   * @param penaltyFn - Function to apply penalty modifier to stats
-   * @param getPenaltyFn - Function to get penalty type based on level
+   * @param customPenaltyFn - Optional custom penalty function (for digivolution with original level)
+   * @param customPenaltyTypeFn - Optional custom penalty type function (for digivolution)
    */
   setActiveCard(
     card: CardData,
-    penaltyFn: PenaltyFn,
-    getPenaltyFn: GetPenaltyFn
+    customPenaltyFn?: (value: number, level: string) => number,
+    customPenaltyTypeFn?: (level: string) => "half" | "quatre" | null
   ): void {
-    this.active = ActiveDigimonValue.fromCardData(card, penaltyFn, getPenaltyFn);
+    const penaltyFn = customPenaltyFn || PlayerBattleStateServer.applyPenaltyModifier;
+    const penaltyTypeFn = customPenaltyTypeFn || PlayerBattleStateServer.getPenaltyType;
+
+    this.activeDigimon = ActiveDigimonValue.fromCardData(card, penaltyFn, penaltyTypeFn);
   }
 
   /**
@@ -130,19 +164,19 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
    */
   setSupportCard(card: CardData, isAllOrNothing: boolean = false): void {
     if (isAllOrNothing) {
-      this.support = SupportCardValue.allOrNothing(card);
+      this.supportCard = SupportCardValue.allOrNothing(card);
     } else {
-      this.support = SupportCardValue.fromCardData(card);
+      this.supportCard = SupportCardValue.fromCardData(card);
     }
   }
 
   /**
-   * Sync hand cards from source to value state
+   * Sync hand cards from hand collection to display state
    * Replaces 20-line hand card serialization loops
    */
   syncHandCards(): void {
     this.handCards = {};
-    for (const [slot, card] of this.handSource.entries()) {
+    for (const [slot, card] of this.hand.entries()) {
       const handCard = HandCardValue.fromCardData(card);
       // Store as plain object
       this.handCards[slot] = {
@@ -164,19 +198,15 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
   }
 
   /**
-   * Sync card IDs from source collections
+   * Sync card IDs from card collections
    * Replaces 4-line card ID assignments
-   *
-   * Note: Active and support card IDs are already set when setActiveCard/setSupportCard are called.
-   * This method only syncs DP and trash card IDs.
    */
   syncCardIds(): void {
     // DP top card ID
-    this.dpTopCardId = this.dpSource[this.dpSource.length - 1]?.number || null;
+    this.dpTopCardId = this.dp[this.dp.length - 1]?.number || null;
 
     // Trash top card ID
-    this.trashTopCardId =
-      this.trashSource[this.trashSource.length - 1]?.number || null;
+    this.trashTopCardId = this.trash[this.trash.length - 1]?.number || null;
   }
 
   /**
@@ -184,8 +214,8 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
    * Replaces 6-line battle flag reset blocks
    */
   resetBattleFlags(): void {
-    this.active = this.active.withResetFlags();
-    this.support = this.support.withVoided(false);
+    this.activeDigimon = this.activeDigimon.withResetFlags();
+    this.supportCard = this.supportCard.withVoided(false);
   }
 
   /**
@@ -193,7 +223,23 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
    * Replaces 5-line base stat snapshot blocks
    */
   snapshotBaseStats(): void {
-    this.active = this.active.withBaseStatsSnapshot();
+    this.activeDigimon = this.activeDigimon.withBaseStatsSnapshot();
+  }
+
+  /**
+   * Reset active Digimon stats to base values
+   * Used when battle effects expire or need to be cleared
+   */
+  resetToBaseStats(): void {
+    if (this.active.length > 0) {
+      this.activeDigimon = this.activeDigimon.withStats({
+        hp: this.activeDigimon.baseHp,
+        cPower: this.activeDigimon.baseCPower,
+        tPower: this.activeDigimon.baseTPower,
+        xPower: this.activeDigimon.baseXPower,
+        specialty: this.activeDigimon.baseSpecialty,
+      });
+    }
   }
 
   /**
@@ -207,7 +253,7 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
     xPower?: number;
     specialty?: string | null;
   }): void {
-    this.active = this.active.withStats(stats as any);
+    this.activeDigimon = this.activeDigimon.withStats(stats as any);
   }
 
   /**
@@ -222,14 +268,14 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
     jamming?: boolean;
     attack?: null | "c" | "t" | "x";
   }): void {
-    this.active = this.active.withFlags(flags);
+    this.activeDigimon = this.activeDigimon.withFlags(flags);
   }
 
   /**
    * Void support effect
    */
   voidSupport(): void {
-    this.support = this.support.withVoided(true);
+    this.supportCard = this.supportCard.withVoided(true);
   }
 
   /**
@@ -237,27 +283,31 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
    * Uses shorter property names to reduce bandwidth by 30-50%
    */
   toPackedFormat(): IPlayerStatePackedFormat {
-    const activePacked = this.active.toPacked();
-    const supportPacked = this.support.toPacked();
+    const activePacked = this.activeDigimon.toPacked();
+    const supportPacked = this.supportCard.toPacked();
 
     // Convert hand cards to packed format
     const handCardsPacked: Record<number, any> = {};
-    for (const [slot, card] of Object.entries(this.handCards)) {
-      handCardsPacked[Number(slot)] = {
-        i: card.id,
-        n: card.name,
-        l: card.level,
-        t: card.type,
-        ...(card.specialty && { s: card.specialty }),
-        ...(card.hp !== undefined && { h: card.hp }),
-        ...(card.cPow !== undefined && { c: card.cPow }),
-        ...(card.tPow !== undefined && { tp: card.tPow }),
-        ...(card.xPow !== undefined && { x: card.xPow }),
-        ...(card.xEffect && { xe: card.xEffect }),
-        ...(card.support && { su: card.support }),
-        ...(card.dpb !== undefined && { db: card.dpb }),
-        ...(card.dpr !== undefined && { dr: card.dpr }),
-      };
+
+    // Safety check: ensure handCards is defined
+    if (this.handCards && typeof this.handCards === 'object') {
+      for (const [slot, card] of Object.entries(this.handCards)) {
+        handCardsPacked[Number(slot)] = {
+          i: card.id,
+          n: card.name,
+          l: card.level,
+          t: card.type,
+          ...(card.specialty && { s: card.specialty }),
+          ...(card.hp !== undefined && { h: card.hp }),
+          ...(card.cPow !== undefined && { c: card.cPow }),
+          ...(card.tPow !== undefined && { tp: card.tPow }),
+          ...(card.xPow !== undefined && { x: card.xPow }),
+          ...(card.xEffect && { xe: card.xEffect }),
+          ...(card.support && { su: card.support }),
+          ...(card.dpb !== undefined && { db: card.dpb }),
+          ...(card.dpr !== undefined && { dr: card.dpr }),
+        };
+      }
     }
 
     return {
@@ -295,8 +345,8 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
       deckName: this.deckName,
       phase: this.phase,
       winCount: this.winCount,
-      active: this.active.toJSON(),
-      support: this.support.toJSON(),
+      activeDigimon: this.activeDigimon.toJSON(),
+      supportCard: this.supportCard.toJSON(),
       dpTotal: this.dpTotal,
       dpCount: this.dpCount,
       dpTopCardId: this.dpTopCardId,

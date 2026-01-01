@@ -1,4 +1,5 @@
 import { EventEmitter } from "events";
+import { encode } from "@msgpack/msgpack";
 import type { masterCards, playerPartners } from "../db/schema";
 import type { Specialty } from "./types";
 import {
@@ -37,90 +38,6 @@ interface PlayerData {
   armors: CardData[];
 }
 
-interface StateCardPlayer {
-  deck: CardData[];
-  hand: Map<number, CardData>;
-  active: CardData[];
-  support: CardData | null;
-  armors: Map<number, CardData>;
-  dp: CardData[];
-  trash: CardData[];
-}
-
-interface StateValuePlayer {
-  name: string;
-  deck_name: string;
-  phase: null | string;
-  win_count: number;
-  a_name: string;
-  a_level: string;
-  a_hp: number;
-  a_c_power: number;
-  a_c_attack: null | string;
-  a_t_power: number;
-  a_t_attack: null | string;
-  a_x_power: number;
-  a_x_attack: null | string;
-  a_x_effect: null | string;
-  a_x_effect_script: string;
-  a_x_effect_speed: number;
-  a_x_effect_is_jamming: boolean;
-  a_x_effect_changes_attack: boolean;
-  a_attack: null | "c" | "t" | "x";
-  a_speciality: null | Specialty;
-  a_penalty: null | "half" | "quatre";
-  // Base attack power snapshot (with penalties, before battle effects)
-  a_base_c_power: number;
-  a_base_t_power: number;
-  a_base_x_power: number;
-  a_base_hp: number;
-  a_base_speciality: null | Specialty;
-  support_effect: null | string;
-  support_effect_script: string;
-  support_effect_speed: number;
-  support_effect_is_jamming: boolean;
-  support_effect_changes_attack: boolean;
-  support_card_name: null | string;
-  a_countering: ("c" | "t" | "x")[];
-  a_reviving: number; // 0 = no revival, >0 = HP to revive to
-  a_first_attack: boolean;
-  a_crashing: boolean;
-  a_absorbing: boolean;
-  a_jamming: boolean; // Voids opponent's support effect
-  support_voided: boolean; // Support effect was voided by opponent jamming
-  dp_total: number;
-  dp_count: number;
-  trash_count: number;
-  deck_count: number;
-  is_turn: boolean;
-  is_idle: boolean;
-  // Hand card display data (sent to client for rendering)
-  // Map of slot number to card data
-  hand_cards: Record<
-    number,
-    {
-      id: string; // Card no (string)
-      name: string;
-      level: string;
-      type: string;
-      specialty?: string;
-      hp?: number;
-      cPow?: number;
-      tPow?: number;
-      xPow?: number;
-      xEffect?: string;
-      support?: string;
-      dpb?: number;
-      dpr?: number;
-    }
-  >;
-  // Card nos for other card locations (for image rendering, string type)
-  a_card_id: string | null; // Active digimon card no
-  support_card_id: string | null; // Support card no
-  dp_top_card_id: string | null; // Top card of DP pile no
-  trash_top_card_id: string | null; // Top card of trash pile no
-}
-
 /**
  * BattleServer - Event-Driven Battle System (System Layer)
  *
@@ -133,6 +50,8 @@ interface StateValuePlayer {
  * - Emits events to notify listeners of changes
  * - Server layer listens to events and forwards to clients
  */
+
+const HALT = false;
 
 const P1 = "p1";
 const P2 = "p2";
@@ -150,17 +69,6 @@ class BattleServer extends EventEmitter {
   effectRunner: EffectRunner;
   debugMode: boolean; // Toggle for step-by-step battle debugging
   state: {
-    cards: {
-      p1: StateCardPlayer;
-      p2: StateCardPlayer;
-    };
-    values: {
-      p1: StateValuePlayer;
-      p2: StateValuePlayer;
-    };
-  };
-  // Helper instances for DRY elimination
-  private stateHelpers: {
     p1: PlayerBattleStateServer;
     p2: PlayerBattleStateServer;
   };
@@ -196,155 +104,10 @@ class BattleServer extends EventEmitter {
     };
     this.effectRunner = new EffectRunner();
     this.debugMode = true; // Set to true to enable step-by-step debugging
-    this.state = {
-      cards: {
-        p1: {
-          deck: [],
-          hand: new Map(),
-          active: [],
-          support: null,
-          armors: new Map(),
-          dp: [],
-          trash: [],
-        },
-        p2: {
-          deck: [],
-          hand: new Map(),
-          active: [],
-          support: null,
-          armors: new Map(),
-          dp: [],
-          trash: [],
-        },
-      },
-      values: {
-        p1: {
-          name: p1Data.name,
-          deck_name: p1Data.deck_name,
-          phase: null,
-          win_count: 0,
-          a_name: "",
-          a_level: "",
-          a_hp: 0,
-          a_c_power: 0,
-          a_c_attack: null,
-          a_t_power: 0,
-          a_t_attack: null,
-          a_x_power: 0,
-          a_x_attack: null,
-          a_x_effect: null,
-          a_x_effect_script: "",
-          a_x_effect_speed: 0,
-          a_x_effect_is_jamming: false,
-          a_x_effect_changes_attack: false,
-          a_attack: null,
-          a_speciality: null,
-          a_penalty: null,
-          a_base_c_power: 0,
-          a_base_t_power: 0,
-          a_base_x_power: 0,
-          a_base_hp: 0,
-          a_base_speciality: null,
-          support_effect: null,
-          support_effect_script: "",
-          support_effect_speed: 0,
-          support_effect_is_jamming: false,
-          support_effect_changes_attack: false,
-          support_card_name: null,
-          a_countering: [],
-          a_reviving: 0,
-          a_first_attack: false,
-          a_crashing: false,
-          a_absorbing: false,
-          a_jamming: false,
-          support_voided: false,
-          dp_total: 0,
-          dp_count: 0,
-          trash_count: 0,
-          deck_count: 30,
-          is_turn: false,
-          is_idle: false,
-          hand_cards: {},
-          a_card_id: null,
-          support_card_id: null,
-          dp_top_card_id: null,
-          trash_top_card_id: null,
-        },
-        p2: {
-          name: p2Data.name,
-          deck_name: p2Data.deck_name,
-          phase: null,
-          win_count: 0,
-          a_name: "",
-          a_level: "",
-          a_hp: 0,
-          a_c_power: 0,
-          a_c_attack: null,
-          a_t_power: 0,
-          a_t_attack: null,
-          a_x_power: 0,
-          a_x_attack: null,
-          a_x_effect: null,
-          a_x_effect_script: "",
-          a_x_effect_speed: 0,
-          a_x_effect_is_jamming: false,
-          a_x_effect_changes_attack: false,
-          a_attack: null,
-          a_speciality: null,
-          a_penalty: null,
-          a_base_c_power: 0,
-          a_base_t_power: 0,
-          a_base_x_power: 0,
-          a_base_hp: 0,
-          a_base_speciality: null,
-          support_effect: null,
-          support_effect_script: "",
-          support_effect_speed: 0,
-          support_effect_is_jamming: false,
-          support_effect_changes_attack: false,
-          support_card_name: null,
-          a_countering: [],
-          a_reviving: 0,
-          a_first_attack: false,
-          a_crashing: false,
-          a_absorbing: false,
-          a_jamming: false,
-          support_voided: false,
-          dp_total: 0,
-          dp_count: 0,
-          trash_count: 0,
-          deck_count: 30,
-          is_turn: false,
-          is_idle: false,
-          hand_cards: {},
-          a_card_id: null,
-          support_card_id: null,
-          dp_top_card_id: null,
-          trash_top_card_id: null,
-        },
-      },
-    };
 
-    // Initialize helper instances for DRY elimination
-    this.stateHelpers = {
-      p1: new PlayerBattleStateServer(
-        p1Data.name,
-        p1Data.deck_name,
-        this.state.cards.p1.hand,
-        this.state.cards.p1.active,
-        this.state.cards.p1.support,
-        this.state.cards.p1.dp,
-        this.state.cards.p1.trash
-      ),
-      p2: new PlayerBattleStateServer(
-        p2Data.name,
-        p2Data.deck_name,
-        this.state.cards.p2.hand,
-        this.state.cards.p2.active,
-        this.state.cards.p2.support,
-        this.state.cards.p2.dp,
-        this.state.cards.p2.trash
-      ),
+    this.state = {
+      p1: new PlayerBattleStateServer(p1Data.name, p1Data.deck_name),
+      p2: new PlayerBattleStateServer(p2Data.name, p2Data.deck_name),
     };
 
     this.currentTurn = null; // Will be set when battle begins
@@ -532,157 +295,15 @@ class BattleServer extends EventEmitter {
   }
 
   /**
-   * Round down to nearest 10-base point with minimum of 10
-   * All numbers in this game follow 10-base point system (10, 20, 30, etc.)
-   * @param value - Value to round
-   * @returns Rounded value (minimum 10)
-   */
-  private roundToBase10(value: number): number {
-    const rounded = Math.floor(value / 10) * 10;
-    return Math.max(10, rounded);
-  }
-
-  /**
-   * Apply penalty modifier to a stat value based on level
-   * Follows 10-base point system: all results rounded down to nearest 10, minimum 10
-   * Examples:
-   * - C level (half): 50→20, 40→20, 30→10, 20→10
-   * - U level (quarter): 100→20, 80→20, 60→10, 50→10, 40→10
-   * @param value - Original stat value
-   * @param level - Card level
-   * @returns Modified stat value
-   */
-  private applyPenaltyModifier(value: number, level: string): number {
-    if (level === "C") {
-      // Champion level: half power
-      return this.roundToBase10(value / 2);
-    } else if (level === "U") {
-      // Ultimate level: quarter power
-      return this.roundToBase10(value / 4);
-    }
-    // R (Rookie) or A (Armor): no penalty
-    return value;
-  }
-
-  /**
-   * Get penalty type based on card level
-   * @param level - Card level
-   * @returns Penalty type or null
-   */
-  private getPenaltyType(level: string): "half" | "quatre" | null {
-    if (level === "C") return "half";
-    if (level === "U") return "quatre";
-    return null;
-  }
-
-  /**
-   * Take a snapshot of base stats (with penalties) before battle effects are applied
-   * This preserves the "clean" stats that should be restored after battle
-   */
-  private snapshotBaseStats() {
-    // Snapshot base stats for both players
-    this.stateHelpers.p1.snapshotBaseStats();
-    this.stateHelpers.p2.snapshotBaseStats();
-    this.syncActiveToValues(P1);
-    this.syncActiveToValues(P2);
-
-    console.log(`[BattleServer ${this.id}] Snapshot taken - P1: ${this.state.values.p1.a_base_c_power}/${this.state.values.p1.a_base_t_power}/${this.state.values.p1.a_base_x_power}, P2: ${this.state.values.p2.a_base_c_power}/${this.state.values.p2.a_base_t_power}/${this.state.values.p2.a_base_x_power}`);
-  }
-
-  /**
-   * Sync active digimon state from helper to legacy state.values structure
-   * @param player - Player key (p1 or p2)
-   */
-  private syncActiveToValues(player: typeof P1 | typeof P2) {
-    const helper = this.stateHelpers[player];
-    const values = this.state.values[player];
-    const active = helper.active;
-
-    values.a_name = active.name;
-    values.a_level = active.level;
-    values.a_hp = active.hp;
-    values.a_c_power = active.cPower;
-    values.a_c_attack = active.cAttack;
-    values.a_t_power = active.tPower;
-    values.a_t_attack = active.tAttack;
-    values.a_x_power = active.xPower;
-    values.a_x_attack = active.xAttack;
-    values.a_x_effect = active.xEffect;
-    values.a_x_effect_script = active.xEffectScript;
-    values.a_x_effect_speed = active.xEffectSpeed;
-    values.a_x_effect_is_jamming = active.xEffectIsJamming;
-    values.a_x_effect_changes_attack = active.xEffectChangesAttack;
-    values.a_attack = active.attack;
-    values.a_speciality = active.specialty;
-    values.a_penalty = active.penalty;
-    values.a_base_c_power = active.baseCPower;
-    values.a_base_t_power = active.baseTPower;
-    values.a_base_x_power = active.baseXPower;
-    values.a_base_hp = active.baseHp;
-    values.a_base_speciality = active.baseSpecialty;
-    values.a_countering = active.countering;
-    values.a_reviving = active.reviving;
-    values.a_first_attack = active.firstAttack;
-    values.a_crashing = active.crashing;
-    values.a_absorbing = active.absorbing;
-    values.a_jamming = active.jamming;
-  }
-
-  /**
-   * Sync support card state from helper objects to legacy state.values structure
-   * Replaces 6-line support card assignment blocks
-   */
-  private syncSupportToValues(player: typeof P1 | typeof P2) {
-    const helper = this.stateHelpers[player];
-    const values = this.state.values[player];
-    const support = helper.support;
-
-    values.support_effect = support.effect;
-    values.support_effect_script = support.effectScript;
-    values.support_effect_speed = support.effectSpeed;
-    values.support_effect_is_jamming = support.effectIsJamming;
-    values.support_effect_changes_attack = support.effectChangesAttack;
-    values.support_card_name = support.cardName;
-    values.support_voided = support.voided;
-  }
-
-  /**
-   * Reset stats to base snapshot after battle effects have resolved
-   * This removes temporary battle effects while preserving penalties
-   */
-  private resetToBaseStats() {
-    // Only reset attack powers and specialty, NOT HP (HP damage persists across turns)
-    if (this.state.cards.p1.active.length > 0) {
-      this.state.values.p1.a_c_power = this.state.values.p1.a_base_c_power;
-      this.state.values.p1.a_t_power = this.state.values.p1.a_base_t_power;
-      this.state.values.p1.a_x_power = this.state.values.p1.a_base_x_power;
-      // HP is NOT reset - damage persists
-      this.state.values.p1.a_speciality = this.state.values.p1.a_base_speciality;
-    }
-
-    if (this.state.cards.p2.active.length > 0) {
-      this.state.values.p2.a_c_power = this.state.values.p2.a_base_c_power;
-      this.state.values.p2.a_t_power = this.state.values.p2.a_base_t_power;
-      this.state.values.p2.a_x_power = this.state.values.p2.a_base_x_power;
-      // HP is NOT reset - damage persists
-      this.state.values.p2.a_speciality = this.state.values.p2.a_base_speciality;
-    }
-
-    console.log(`[BattleServer ${this.id}] Attack powers reset to base - P1: ${this.state.values.p1.a_c_power}/${this.state.values.p1.a_t_power}/${this.state.values.p1.a_x_power}, P2: ${this.state.values.p2.a_c_power}/${this.state.values.p2.a_t_power}/${this.state.values.p2.a_x_power}`);
-  }
-
-  /**
    * Draw a card from deck to hand slot
    * @param player - Target player
    * @param slot - Hand slot number (1-4)
    */
   private drawCardToHand(player: typeof P1 | typeof P2, slot: number) {
-    const handState = this.state.cards[player].hand;
-    const deckState = this.state.cards[player].deck;
-    const playerValues = this.state.values[player];
+    const playerState = this.state[player];
 
     // Pop card from deck
-    const card = deckState.shift();
+    const card = playerState.deck.shift();
 
     if (card) {
       // Send visual move command FIRST (before state update)
@@ -691,10 +312,10 @@ class BattleServer extends EventEmitter {
       );
 
       // Add to hand state
-      handState.set(slot, card);
+      playerState.hand.set(slot, card);
 
       // Update UI values for both players (includes hand_cards sync)
-      playerValues.deck_count = deckState.length;
+      playerState.deckCount = playerState.deck.length;
       this.broadcastStateValues();
     }
   }
@@ -705,12 +326,10 @@ class BattleServer extends EventEmitter {
    * @param slot - Hand slot number (1-4)
    */
   private discardCardFromHand(player: typeof P1 | typeof P2, slot: number) {
-    const handState = this.state.cards[player].hand;
-    const trashState = this.state.cards[player].trash;
-    const playerValues = this.state.values[player];
+    const playerState = this.state[player];
 
     // Get card from hand
-    const card = handState.get(slot);
+    const card = playerState.hand.get(slot);
 
     if (card) {
       // Send visual move FIRST (before removing from hand)
@@ -719,13 +338,13 @@ class BattleServer extends EventEmitter {
       );
 
       // Add to trash pile
-      trashState.push(card);
+      playerState.trash.push(card);
 
       // Remove from hand state
-      handState.delete(slot);
+      playerState.hand.delete(slot);
 
       // Update UI values for both players (includes hand_cards sync)
-      playerValues.trash_count = trashState.length;
+      playerState.trashCount = playerState.trash.length;
       this.broadcastStateValues();
     }
   }
@@ -905,17 +524,17 @@ class BattleServer extends EventEmitter {
     this.idleTurn = this.currentTurn === P1 ? P2 : P1;
 
     // Also set values state
-    this.state.values.p1.is_turn = this.currentTurn === P1;
-    this.state.values.p1.is_idle = this.currentTurn !== P1;
-    this.state.values.p2.is_turn = this.currentTurn === P2;
-    this.state.values.p2.is_idle = this.currentTurn !== P2;
+    this.state.p1.isTurn = this.currentTurn === P1;
+    this.state.p1.isIdle = this.currentTurn !== P1;
+    this.state.p2.isTurn = this.currentTurn === P2;
+    this.state.p2.isIdle = this.currentTurn !== P2;
   }
 
   private async battleDrawingPhase() {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
     const P_TURN_DATA = this.players[turn];
-    const playerValues = this.state.values[turn];
+    const playerValues = this.state[turn];
 
     // Send all values to both player
     playerValues.phase = "Drawing Cards";
@@ -929,9 +548,9 @@ class BattleServer extends EventEmitter {
     );
 
     // Find empty hand slots (1-4) and draw cards
-    const handState = this.state.cards[turn].hand;
-    const deckState = this.state.cards[turn].deck;
-    const activeState = this.state.cards[turn].active;
+    const handState = this.state[turn].hand;
+    const deckState = this.state[turn].deck;
+    const activeState = this.state[turn].active;
 
     for (let slot = 1; slot <= 4; slot++) {
       // Stop if deck is empty
@@ -988,44 +607,46 @@ class BattleServer extends EventEmitter {
       return;
     }
 
-    // TODO: Re-enable mulligan prompt after UI debugging
+    if (HALT) {
+      // But first, send state update so UI can show the drawn cards
+      this.broadcastStateValues();
+      console.log(
+        `[BattleServer ${this.id}] Battle halted after drawing for UI debugging`
+      );
+      return;
+    }
+
     // Send prompt to ask if player wants to redraw
-    // const answerIndex = await this.sendPrompt(
-    //   turn,
-    //   "Are you content with your hand?",
-    //   ["Redraw", "Keep"]
-    // );
+    const answerIndex = await this.sendPrompt(
+      turn,
+      "Are you content with your hand?",
+      ["Redraw", "Keep"]
+    );
 
-    // if (answerIndex === "1") {
-    //   // Redraw - discard hand to trash and draw new cards
-    //   console.log(`[BattleServer ${this.id}] ${turn} chose to redraw`);
+    if (answerIndex === "1") {
+      // Redraw - discard hand to trash and draw new cards
+      console.log(`[BattleServer ${this.id}] ${turn} chose to redraw`);
 
-    //   // Discard all hand cards to trash
-    //   for (const slot of Array.from(handState.keys())) {
-    //     this.discardCardFromHand(turn, slot);
-    //   }
+      // Discard all hand cards to trash
+      for (const slot of Array.from(handState.keys())) {
+        this.discardCardFromHand(turn, slot);
+      }
 
-    //   // Draw again (recursive call)
-    //   await this.battleDrawingPhase();
-    // } else {
-    //   // Keep - proceed to next phase
-    //   console.log(`[BattleServer ${this.id}] ${turn} chose to keep hand`);
-    //   await this.battleSelectDigimonPhase();
-    // }
-
-    // For now, just halt here for UI debugging
-    // But first, send state update so UI can show the drawn cards
-    this.broadcastStateValues();
-    console.log(`[BattleServer ${this.id}] Battle halted after drawing for UI debugging`);
-    // await this.battleSelectDigimonPhase();
+      // Draw again (recursive call)
+      await this.battleDrawingPhase();
+    } else {
+      // Keep - proceed to next phase
+      console.log(`[BattleServer ${this.id}] ${turn} chose to keep hand`);
+      await this.battleSelectDigimonPhase();
+    }
   }
 
   private async battleSelectDigimonPhase() {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
-    const activeState = this.state.cards[turn].active;
-    const handState = this.state.cards[turn].hand;
-    const playerValues = this.state.values[turn];
+    const activeState = this.state[turn].active;
+    const handState = this.state[turn].hand;
+    const playerValues = this.state[turn];
 
     // If already has active digimon, skip to next phase
     if (activeState.length > 0) {
@@ -1081,12 +702,12 @@ class BattleServer extends EventEmitter {
     }
 
     // Check for Armor Digivolution opportunity
-    const armorState = this.state.cards[turn].armors;
+    const armorState = this.state[turn].armors;
     const isPartner = isPartnerCard(selectedCard.number);
 
     // Find the armor assigned to this partner (each partner has at most 1 armor)
     let partnerArmorCard: CardData | null = null;
-    let partnerArmorSlot: number | null = null;
+    let partnerArmorSlot: string | null = null;
 
     if (isPartner) {
       const possibleArmors = getPartnerArmors(selectedCard.number);
@@ -1134,12 +755,7 @@ class BattleServer extends EventEmitter {
         activeState.push(partnerArmorCard);
 
         // Apply stats from armor using helper (Armor level has no penalty)
-        this.stateHelpers[turn].setActiveCard(
-          partnerArmorCard,
-          (v) => v, // No penalty modifier for armor
-          () => null // No penalty type for armor
-        );
-        this.syncActiveToValues(turn);
+        this.state[turn].setActiveCard(partnerArmorCard);
 
         this.broadcastStateValues();
 
@@ -1170,16 +786,10 @@ class BattleServer extends EventEmitter {
       handState.delete(selectedSlot);
 
       // Apply penalty modifiers based on level (C = half, U = quarter) using helper
-      this.stateHelpers[turn].setActiveCard(
-        selectedCard,
-        this.applyPenaltyModifier.bind(this),
-        this.getPenaltyType.bind(this)
-      );
-      this.syncActiveToValues(turn);
+      this.state[turn].setActiveCard(selectedCard);
 
       // Set base snapshot to current values (these are the new base stats with penalties)
-      this.stateHelpers[turn].snapshotBaseStats();
-      this.syncActiveToValues(turn);
+      this.state[turn].snapshotBaseStats();
 
       // Broadcast state values AFTER animation command (hand_cards sync with slot removed)
       this.broadcastStateValues();
@@ -1206,8 +816,7 @@ class BattleServer extends EventEmitter {
         activeState.pop();
 
         // Reset active digimon using helper
-        this.stateHelpers[turn].active = ActiveDigimonValue.empty();
-        this.syncActiveToValues(turn);
+        this.state[turn].activeDigimon = ActiveDigimonValue.empty();
 
         // Broadcast state values (includes hand_cards sync and cleared active stats)
         this.broadcastStateValues();
@@ -1227,12 +836,12 @@ class BattleServer extends EventEmitter {
   private async battleDigivolvePhase() {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
-    const handState = this.state.cards[turn].hand;
-    const dpState = this.state.cards[turn].dp;
-    const activeState = this.state.cards[turn].active;
-    const playerValues = this.state.values[turn];
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
 
-    const totalDp = playerValues.dp_total;
+    const totalDp = playerValues.dpTotal;
 
     // Step 1: Add cards to DP pile if not full (max 8 slots)
     if (dpState.length < 8) {
@@ -1279,11 +888,11 @@ class BattleServer extends EventEmitter {
             handState.delete(dpSlot);
 
             // Update DP values (cap at 90)
-            playerValues.dp_total = Math.min(
-              playerValues.dp_total + dpCard.dpb,
+            playerValues.dpTotal = Math.min(
+              playerValues.dpTotal + dpCard.dpb,
               90
             );
-            playerValues.dp_count = dpState.length;
+            playerValues.dpCount = dpState.length;
 
             // Send updated values (includes hand_cards sync)
             this.broadcastStateValues();
@@ -1380,16 +989,18 @@ class BattleServer extends EventEmitter {
             // The first card in the active stack is the original digimon
             const originalLevel = activeState[0]!.level;
             // Don't update a_penalty - it stays the same as when originally selected
-            this.stateHelpers[turn].setActiveCard(
+            this.state[turn].setActiveCard(
               evolveCard,
-              (value) => this.applyPenaltyModifier(value, originalLevel), // Use original level for penalty
-              () => this.getPenaltyType(originalLevel) // Use original level for penalty type
+              (value) =>
+                PlayerBattleStateServer.applyPenaltyModifier(
+                  value,
+                  originalLevel
+                ), // Use original level for penalty
+              () => PlayerBattleStateServer.getPenaltyType(originalLevel) // Use original level for penalty type
             );
-            this.syncActiveToValues(turn);
 
             // Set base snapshot to current values (these are the new base stats with penalties from original level)
-            this.stateHelpers[turn].snapshotBaseStats();
-            this.syncActiveToValues(turn);
+            this.state[turn].snapshotBaseStats();
 
             // Broadcast state values (includes hand_cards sync and updated active stats)
             this.broadcastStateValues();
@@ -1414,7 +1025,7 @@ class BattleServer extends EventEmitter {
   private async battleEndPreparationPhase() {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
-    const idleActiveState = this.state.cards[idle].active;
+    const idleActiveState = this.state[idle].active;
 
     // Check if idle player has no active digimon
     if (idleActiveState.length === 0) {
@@ -1442,8 +1053,8 @@ class BattleServer extends EventEmitter {
     const idle = this.idleTurn!;
 
     // Update phase for both players
-    this.state.values.p1.phase = "Select Attack";
-    this.state.values.p2.phase = "Select Attack";
+    this.state.p1.phase = "Select Attack";
+    this.state.p2.phase = "Select Attack";
     this.broadcastStateValues();
 
     console.log(`[BattleServer ${this.id}] Both players selecting attacks`);
@@ -1452,8 +1063,8 @@ class BattleServer extends EventEmitter {
     const attacks = await this.sendAttackCommand();
 
     // Store selected attacks in state
-    this.state.values.p1.a_attack = attacks.p1;
-    this.state.values.p2.a_attack = attacks.p2;
+    this.state.p1.updateActiveFlags({ attack: attacks.p1 });
+    this.state.p2.updateActiveFlags({ attack: attacks.p2 });
 
     console.log(
       `[BattleServer ${this.id}] Attacks selected: P1=${attacks.p1}, P2=${attacks.p2}`
@@ -1475,14 +1086,14 @@ class BattleServer extends EventEmitter {
     );
 
     // Turn player selects support first
-    this.state.values[turn].phase = "Select Support";
-    this.state.values[idle].phase = "Wait";
+    this.state[turn].phase = "Select Support";
+    this.state[idle].phase = "Wait";
     this.broadcastStateValues();
 
     let turnConfirmed = false;
     while (!turnConfirmed) {
-      const turnHandState = this.state.cards[turn].hand;
-      const turnDeckState = this.state.cards[turn].deck;
+      const turnHandState = this.state[turn].hand;
+      const turnDeckState = this.state[turn].deck;
       const turnOptionCards: string[] = [];
 
       for (const [slot, card] of turnHandState) {
@@ -1535,19 +1146,17 @@ class BattleServer extends EventEmitter {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${turn}|deck|support`
           );
-          this.state.cards[turn].support = turnSupportCard;
-          this.state.values[turn].deck_count = turnDeckState.length;
+          this.state[turn].support = turnSupportCard;
+          this.state[turn].deckCount = turnDeckState.length;
           // Store actual card data but show as "All Or Nothing" until revealed
-          this.stateHelpers[turn].setSupportCard(turnSupportCard, true);
-          this.syncSupportToValues(turn);
+          this.state[turn].setSupportCard(turnSupportCard, true);
         } else if (turnSupportSlot) {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${turn}|hand-${turnSupportSlot}|support`
           );
-          this.state.cards[turn].support = turnSupportCard;
+          this.state[turn].support = turnSupportCard;
           turnHandState.delete(turnSupportSlot);
-          this.stateHelpers[turn].setSupportCard(turnSupportCard);
-          this.syncSupportToValues(turn);
+          this.state[turn].setSupportCard(turnSupportCard);
         }
       }
 
@@ -1566,13 +1175,12 @@ class BattleServer extends EventEmitter {
           // Reset turn player's support
           if (turnSupportFromDeck) {
             turnDeckState.unshift(turnSupportCard);
-            this.state.values[turn].deck_count = turnDeckState.length;
+            this.state[turn].deckCount = turnDeckState.length;
           } else if (turnSupportSlot) {
             turnHandState.set(turnSupportSlot, turnSupportCard);
           }
-          this.state.cards[turn].support = null;
-          this.stateHelpers[turn].support = SupportCardValue.empty();
-          this.syncSupportToValues(turn);
+          this.state[turn].support = null;
+          this.state[turn].supportCard = SupportCardValue.empty();
           this.broadcastStateValues();
         }
       } else {
@@ -1581,14 +1189,14 @@ class BattleServer extends EventEmitter {
     }
 
     // Idle player selects support second (can see turn player's support)
-    this.state.values[turn].phase = "Wait";
-    this.state.values[idle].phase = "Select Support";
+    this.state[turn].phase = "Wait";
+    this.state[idle].phase = "Select Support";
     this.broadcastStateValues();
 
     let idleConfirmed = false;
     while (!idleConfirmed) {
-      const idleHandState = this.state.cards[idle].hand;
-      const idleDeckState = this.state.cards[idle].deck;
+      const idleHandState = this.state[idle].hand;
+      const idleDeckState = this.state[idle].deck;
       const idleOptionCards: string[] = [];
 
       for (const [slot, card] of idleHandState) {
@@ -1641,19 +1249,17 @@ class BattleServer extends EventEmitter {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${idle}|deck|support`
           );
-          this.state.cards[idle].support = idleSupportCard;
-          this.state.values[idle].deck_count = idleDeckState.length;
+          this.state[idle].support = idleSupportCard;
+          this.state[idle].deckCount = idleDeckState.length;
           // Store actual card data but show as "All Or Nothing" until revealed
-          this.stateHelpers[idle].setSupportCard(idleSupportCard, true);
-          this.syncSupportToValues(idle);
+          this.state[idle].setSupportCard(idleSupportCard, true);
         } else if (idleSupportSlot) {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${idle}|hand-${idleSupportSlot}|support`
           );
-          this.state.cards[idle].support = idleSupportCard;
+          this.state[idle].support = idleSupportCard;
           idleHandState.delete(idleSupportSlot);
-          this.stateHelpers[idle].setSupportCard(idleSupportCard);
-          this.syncSupportToValues(idle);
+          this.state[idle].setSupportCard(idleSupportCard);
         }
       }
 
@@ -1672,13 +1278,12 @@ class BattleServer extends EventEmitter {
           // Reset idle player's support
           if (idleSupportFromDeck) {
             idleDeckState.unshift(idleSupportCard);
-            this.state.values[idle].deck_count = idleDeckState.length;
+            this.state[idle].deckCount = idleDeckState.length;
           } else if (idleSupportSlot) {
             idleHandState.set(idleSupportSlot, idleSupportCard);
           }
-          this.state.cards[idle].support = null;
-          this.stateHelpers[idle].support = SupportCardValue.empty();
-          this.syncSupportToValues(idle);
+          this.state[idle].support = null;
+          this.state[idle].supportCard = SupportCardValue.empty();
           this.broadcastStateValues();
         }
       } else {
@@ -1699,53 +1304,53 @@ class BattleServer extends EventEmitter {
     player: typeof P1 | typeof P2,
     opponent: typeof P1 | typeof P2
   ): EffectContext {
-    const playerValues = this.state.values[player];
-    const opponentValues = this.state.values[opponent];
-    const playerCards = this.state.cards[player];
+    const playerValues = this.state[player];
+    const opponentValues = this.state[opponent];
+    const playerCards = this.state[player];
 
     const ownContext: PlayerContext = {
-      hp: playerValues.a_hp,
-      c_power: playerValues.a_c_power,
-      t_power: playerValues.a_t_power,
-      x_power: playerValues.a_x_power,
-      selected_attack: playerValues.a_attack,
-      specialty: playerValues.a_speciality,
-      level: playerValues.a_level,
-      dp_count: playerValues.dp_count,
-      dp_total: playerValues.dp_total,
+      hp: playerValues.activeDigimon.hp,
+      c_power: playerValues.activeDigimon.cPower,
+      t_power: playerValues.activeDigimon.tPower,
+      x_power: playerValues.activeDigimon.xPower,
+      selected_attack: playerValues.activeDigimon.attack,
+      specialty: playerValues.activeDigimon.specialty,
+      level: playerValues.activeDigimon.level,
+      dp_count: playerValues.dpCount,
+      dp_total: playerValues.dpTotal,
       hand_count: playerCards.hand.size,
-      deck_count: playerValues.deck_count,
-      trash_count: playerValues.trash_count,
-      is_countering: playerValues.a_countering,
-      is_first_attack: playerValues.a_first_attack,
-      is_crashing: playerValues.a_crashing,
-      is_reviving: playerValues.a_reviving,
-      is_absorbing: playerValues.a_absorbing,
-      jamming: playerValues.a_jamming,
-      support_voided: playerValues.support_voided,
+      deck_count: playerValues.deckCount,
+      trash_count: playerValues.trashCount,
+      is_countering: playerValues.activeDigimon.countering,
+      is_first_attack: playerValues.activeDigimon.firstAttack,
+      is_crashing: playerValues.activeDigimon.crashing,
+      is_reviving: playerValues.activeDigimon.reviving,
+      is_absorbing: playerValues.activeDigimon.absorbing,
+      jamming: playerValues.activeDigimon.jamming,
+      support_voided: playerValues.supportCard.voided,
       option_voided: false, // Not implemented yet
     };
 
     const opponentContext: PlayerContext = {
-      hp: opponentValues.a_hp,
-      c_power: opponentValues.a_c_power,
-      t_power: opponentValues.a_t_power,
-      x_power: opponentValues.a_x_power,
-      selected_attack: opponentValues.a_attack,
-      specialty: opponentValues.a_speciality,
-      level: opponentValues.a_level,
-      dp_count: opponentValues.dp_count,
-      dp_total: opponentValues.dp_total,
-      hand_count: this.state.cards[opponent].hand.size,
-      deck_count: opponentValues.deck_count,
-      trash_count: opponentValues.trash_count,
-      is_countering: opponentValues.a_countering,
-      is_first_attack: opponentValues.a_first_attack,
-      is_crashing: opponentValues.a_crashing,
-      is_reviving: opponentValues.a_reviving,
-      is_absorbing: opponentValues.a_absorbing,
-      jamming: opponentValues.a_jamming,
-      support_voided: opponentValues.support_voided,
+      hp: opponentValues.activeDigimon.hp,
+      c_power: opponentValues.activeDigimon.cPower,
+      t_power: opponentValues.activeDigimon.tPower,
+      x_power: opponentValues.activeDigimon.xPower,
+      selected_attack: opponentValues.activeDigimon.attack,
+      specialty: opponentValues.activeDigimon.specialty,
+      level: opponentValues.activeDigimon.level,
+      dp_count: opponentValues.dpCount,
+      dp_total: opponentValues.dpTotal,
+      hand_count: this.state[opponent].hand.size,
+      deck_count: opponentValues.deckCount,
+      trash_count: opponentValues.trashCount,
+      is_countering: opponentValues.activeDigimon.countering,
+      is_first_attack: opponentValues.activeDigimon.firstAttack,
+      is_crashing: opponentValues.activeDigimon.crashing,
+      is_reviving: opponentValues.activeDigimon.reviving,
+      is_absorbing: opponentValues.activeDigimon.absorbing,
+      jamming: opponentValues.activeDigimon.jamming,
+      support_voided: opponentValues.supportCard.voided,
       option_voided: false, // Not implemented yet
     };
 
@@ -1767,38 +1372,54 @@ class BattleServer extends EventEmitter {
     player: typeof P1 | typeof P2,
     opponent: typeof P1 | typeof P2
   ) {
-    const playerValues = this.state.values[player];
-    const opponentValues = this.state.values[opponent];
+    const playerValues = this.state[player];
+    const opponentValues = this.state[opponent];
 
-    // Apply own context changes
-    playerValues.a_hp = context.own.hp;
-    playerValues.a_c_power = context.own.c_power;
-    playerValues.a_t_power = context.own.t_power;
-    playerValues.a_x_power = context.own.x_power;
-    playerValues.a_attack = context.own.selected_attack;
-    playerValues.a_speciality = context.own.specialty as Specialty;
-    playerValues.a_countering = context.own.is_countering;
-    playerValues.a_first_attack = context.own.is_first_attack;
-    playerValues.a_crashing = context.own.is_crashing;
-    playerValues.a_reviving = context.own.is_reviving;
-    playerValues.a_absorbing = context.own.is_absorbing;
-    playerValues.a_jamming = context.own.jamming;
-    playerValues.support_voided = context.own.support_voided;
+    // Apply own context changes using helper methods
+    playerValues.updateActiveStats({
+      hp: context.own.hp,
+      cPower: context.own.c_power,
+      tPower: context.own.t_power,
+      xPower: context.own.x_power,
+      specialty: context.own.specialty as Specialty,
+    });
 
-    // Apply opponent context changes
-    opponentValues.a_hp = context.opponent.hp;
-    opponentValues.a_c_power = context.opponent.c_power;
-    opponentValues.a_t_power = context.opponent.t_power;
-    opponentValues.a_x_power = context.opponent.x_power;
-    opponentValues.a_attack = context.opponent.selected_attack;
-    opponentValues.a_speciality = context.opponent.specialty as Specialty;
-    opponentValues.a_countering = context.opponent.is_countering;
-    opponentValues.a_first_attack = context.opponent.is_first_attack;
-    opponentValues.a_crashing = context.opponent.is_crashing;
-    opponentValues.a_reviving = context.opponent.is_reviving;
-    opponentValues.a_absorbing = context.opponent.is_absorbing;
-    opponentValues.a_jamming = context.opponent.jamming;
-    opponentValues.support_voided = context.opponent.support_voided;
+    playerValues.updateActiveFlags({
+      attack: context.own.selected_attack,
+      countering: context.own.is_countering,
+      firstAttack: context.own.is_first_attack,
+      crashing: context.own.is_crashing,
+      reviving: context.own.is_reviving,
+      absorbing: context.own.is_absorbing,
+      jamming: context.own.jamming,
+    });
+
+    if (context.own.support_voided) {
+      playerValues.voidSupport();
+    }
+
+    // Apply opponent context changes using helper methods
+    opponentValues.updateActiveStats({
+      hp: context.opponent.hp,
+      cPower: context.opponent.c_power,
+      tPower: context.opponent.t_power,
+      xPower: context.opponent.x_power,
+      specialty: context.opponent.specialty as Specialty,
+    });
+
+    opponentValues.updateActiveFlags({
+      attack: context.opponent.selected_attack,
+      countering: context.opponent.is_countering,
+      firstAttack: context.opponent.is_first_attack,
+      crashing: context.opponent.is_crashing,
+      reviving: context.opponent.is_reviving,
+      absorbing: context.opponent.is_absorbing,
+      jamming: context.opponent.jamming,
+    });
+
+    if (context.opponent.support_voided) {
+      opponentValues.voidSupport();
+    }
   }
 
   /**
@@ -1811,31 +1432,41 @@ class BattleServer extends EventEmitter {
   private async executeEffects() {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
-    const p1Values = this.state.values.p1;
-    const p2Values = this.state.values.p2;
+    const p1Values = this.state.p1;
+    const p2Values = this.state.p2;
 
-    console.log(`[BattleServer ${this.id}] Executing effects in priority order`);
+    console.log(
+      `[BattleServer ${this.id}] Executing effects in priority order`
+    );
 
     // STEP 1: Jamming effects - void opponent support effect
     // Turning player has priority if both have jamming
-    const p1HasJamming = p1Values.a_x_effect_is_jamming || p1Values.support_effect_is_jamming;
-    const p2HasJamming = p2Values.a_x_effect_is_jamming || p2Values.support_effect_is_jamming;
+    const p1HasJamming =
+      p1Values.activeDigimon.xEffectIsJamming ||
+      p1Values.supportCard.effectIsJamming;
+    const p2HasJamming =
+      p2Values.activeDigimon.xEffectIsJamming ||
+      p2Values.supportCard.effectIsJamming;
 
     if (p1HasJamming || p2HasJamming) {
       if (p1HasJamming && p2HasJamming) {
         // Both jamming - turning player gets priority
         if (turn === P1) {
-          p2Values.support_effect = null;
-          console.log(`[BattleServer ${this.id}] P1 jammed P2's support (both jamming, P1 turn)`);
+          p2Values.voidSupport();
+          console.log(
+            `[BattleServer ${this.id}] P1 jammed P2's support (both jamming, P1 turn)`
+          );
         } else {
-          p1Values.support_effect = null;
-          console.log(`[BattleServer ${this.id}] P2 jammed P1's support (both jamming, P2 turn)`);
+          p1Values.voidSupport();
+          console.log(
+            `[BattleServer ${this.id}] P2 jammed P1's support (both jamming, P2 turn)`
+          );
         }
       } else if (p1HasJamming) {
-        p2Values.support_effect = null;
+        p2Values.voidSupport();
         console.log(`[BattleServer ${this.id}] P1 jammed P2's support effect`);
       } else {
-        p1Values.support_effect = null;
+        p1Values.voidSupport();
         console.log(`[BattleServer ${this.id}] P2 jammed P1's support effect`);
       }
     }
@@ -1846,18 +1477,28 @@ class BattleServer extends EventEmitter {
 
     // Reveal "All Or Nothing" deck support cards before executing effects
     // (effect data already stored, just need to reveal the display text)
-    if (p1Values.support_effect === "All Or Nothing" && this.state.cards.p1.support) {
-      const actualCard = this.state.cards.p1.support;
-      p1Values.support_effect = actualCard.support;
-      p1Values.support_card_name = actualCard.name;
-      console.log(`[BattleServer ${this.id}] P1 reveals deck support: ${actualCard.name} - ${actualCard.support}`);
+    if (
+      p1Values.supportCard.effect === "All Or Nothing" &&
+      this.state.p1.support
+    ) {
+      const actualCard = this.state.p1.support;
+      // Replace the "All Or Nothing" placeholder with actual card data
+      p1Values.supportCard = SupportCardValue.fromCardData(actualCard);
+      console.log(
+        `[BattleServer ${this.id}] P1 reveals deck support: ${actualCard.name} - ${actualCard.support}`
+      );
     }
 
-    if (p2Values.support_effect === "All Or Nothing" && this.state.cards.p2.support) {
-      const actualCard = this.state.cards.p2.support;
-      p2Values.support_effect = actualCard.support;
-      p2Values.support_card_name = actualCard.name;
-      console.log(`[BattleServer ${this.id}] P2 reveals deck support: ${actualCard.name} - ${actualCard.support}`);
+    if (
+      p2Values.supportCard.effect === "All Or Nothing" &&
+      this.state.p2.support
+    ) {
+      const actualCard = this.state.p2.support;
+      // Replace the "All Or Nothing" placeholder with actual card data
+      p2Values.supportCard = SupportCardValue.fromCardData(actualCard);
+      console.log(
+        `[BattleServer ${this.id}] P2 reveals deck support: ${actualCard.name} - ${actualCard.support}`
+      );
     }
 
     // Broadcast revealed support cards to clients
@@ -1876,46 +1517,60 @@ class BattleServer extends EventEmitter {
     const attackChangingEffects: EffectEntry[] = [];
 
     // P1 X effect (only if X attack selected)
-    if (p1Values.a_attack === "x" && p1Values.a_x_effect_changes_attack && p1Values.a_x_effect) {
+    if (
+      p1Values.activeDigimon.attack === "x" &&
+      p1Values.activeDigimon.xEffectChangesAttack &&
+      p1Values.activeDigimon.xEffect
+    ) {
       attackChangingEffects.push({
         player: P1,
-        speed: p1Values.a_x_effect_speed,
+        speed: p1Values.activeDigimon.xEffectSpeed,
         isXEffect: true,
-        effect: p1Values.a_x_effect,
-        script: p1Values.a_x_effect_script,
+        effect: p1Values.activeDigimon.xEffect,
+        script: p1Values.activeDigimon.xEffectScript,
       });
     }
 
     // P1 support effect
-    if (p1Values.support_effect_changes_attack && p1Values.support_effect) {
+    if (
+      p1Values.supportCard.effectChangesAttack &&
+      p1Values.supportCard.effect
+    ) {
       attackChangingEffects.push({
         player: P1,
-        speed: p1Values.support_effect_speed,
+        speed: p1Values.supportCard.effectSpeed,
         isXEffect: false,
-        effect: p1Values.support_effect,
-        script: p1Values.support_effect_script,
+        effect: p1Values.supportCard.effect,
+        script: p1Values.supportCard.effectScript,
       });
     }
 
     // P2 X effect (only if X attack selected)
-    if (p2Values.a_attack === "x" && p2Values.a_x_effect_changes_attack && p2Values.a_x_effect) {
+    if (
+      p2Values.activeDigimon.attack === "x" &&
+      p2Values.activeDigimon.xEffectChangesAttack &&
+      p2Values.activeDigimon.xEffect
+    ) {
       attackChangingEffects.push({
         player: P2,
-        speed: p2Values.a_x_effect_speed,
+        speed: p2Values.activeDigimon.xEffectSpeed,
         isXEffect: true,
-        effect: p2Values.a_x_effect,
-        script: p2Values.a_x_effect_script,
+        effect: p2Values.activeDigimon.xEffect,
+        script: p2Values.activeDigimon.xEffectScript,
       });
     }
 
     // P2 support effect
-    if (p2Values.support_effect_changes_attack && p2Values.support_effect) {
+    if (
+      p2Values.supportCard.effectChangesAttack &&
+      p2Values.supportCard.effect
+    ) {
       attackChangingEffects.push({
         player: P2,
-        speed: p2Values.support_effect_speed,
+        speed: p2Values.supportCard.effectSpeed,
         isXEffect: false,
-        effect: p2Values.support_effect,
-        script: p2Values.support_effect_script,
+        effect: p2Values.supportCard.effect,
+        script: p2Values.supportCard.effectScript,
       });
     }
 
@@ -1931,9 +1586,13 @@ class BattleServer extends EventEmitter {
       const playerName = entry.player.toUpperCase();
       const effectType = entry.isXEffect ? "X Effect" : "Support Effect";
 
-      await this.debugPrompt(`${playerName} ${effectType}: ${entry.effect} Begin - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} ${effectType}: ${entry.effect} Begin - OK to continue`
+      );
 
-      console.log(`[BattleServer ${this.id}] Executing attack-changing effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`);
+      console.log(
+        `[BattleServer ${this.id}] Executing attack-changing effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`
+      );
 
       if (entry.script) {
         const opponent = entry.player === P1 ? P2 : P1;
@@ -1954,31 +1613,41 @@ class BattleServer extends EventEmitter {
         this.broadcastStateValues();
       }
 
-      await this.debugPrompt(`${playerName} ${effectType}: ${entry.effect} DONE - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} ${effectType}: ${entry.effect} DONE - OK to continue`
+      );
     }
 
     // STEP 3: X effects (only if final attack is X, excluding attack-changing ones)
     const xEffects: EffectEntry[] = [];
 
     // P1 X effect (if X attack and not attack-changing)
-    if (p1Values.a_attack === "x" && !p1Values.a_x_effect_changes_attack && p1Values.a_x_effect) {
+    if (
+      p1Values.activeDigimon.attack === "x" &&
+      !p1Values.activeDigimon.xEffectChangesAttack &&
+      p1Values.activeDigimon.xEffect
+    ) {
       xEffects.push({
         player: P1,
-        speed: p1Values.a_x_effect_speed,
+        speed: p1Values.activeDigimon.xEffectSpeed,
         isXEffect: true,
-        effect: p1Values.a_x_effect,
-        script: p1Values.a_x_effect_script,
+        effect: p1Values.activeDigimon.xEffect,
+        script: p1Values.activeDigimon.xEffectScript,
       });
     }
 
     // P2 X effect (if X attack and not attack-changing)
-    if (p2Values.a_attack === "x" && !p2Values.a_x_effect_changes_attack && p2Values.a_x_effect) {
+    if (
+      p2Values.activeDigimon.attack === "x" &&
+      !p2Values.activeDigimon.xEffectChangesAttack &&
+      p2Values.activeDigimon.xEffect
+    ) {
       xEffects.push({
         player: P2,
-        speed: p2Values.a_x_effect_speed,
+        speed: p2Values.activeDigimon.xEffectSpeed,
         isXEffect: true,
-        effect: p2Values.a_x_effect,
-        script: p2Values.a_x_effect_script,
+        effect: p2Values.activeDigimon.xEffect,
+        script: p2Values.activeDigimon.xEffectScript,
       });
     }
 
@@ -1992,9 +1661,13 @@ class BattleServer extends EventEmitter {
     for (const entry of xEffects) {
       const playerName = entry.player.toUpperCase();
 
-      await this.debugPrompt(`${playerName} X Effect: ${entry.effect} Begin - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} X Effect: ${entry.effect} Begin - OK to continue`
+      );
 
-      console.log(`[BattleServer ${this.id}] Executing X effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`);
+      console.log(
+        `[BattleServer ${this.id}] Executing X effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`
+      );
 
       if (entry.script) {
         const opponent = entry.player === P1 ? P2 : P1;
@@ -2015,7 +1688,9 @@ class BattleServer extends EventEmitter {
         this.broadcastStateValues();
       }
 
-      await this.debugPrompt(`${playerName} X Effect: ${entry.effect} DONE - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} X Effect: ${entry.effect} DONE - OK to continue`
+      );
     }
 
     // STEP 4: Other support effects (excluding jamming and attack-changing)
@@ -2023,31 +1698,31 @@ class BattleServer extends EventEmitter {
 
     // P1 support effect
     if (
-      p1Values.support_effect &&
-      !p1Values.support_effect_is_jamming &&
-      !p1Values.support_effect_changes_attack
+      p1Values.supportCard.effect &&
+      !p1Values.supportCard.effectIsJamming &&
+      !p1Values.supportCard.effectChangesAttack
     ) {
       otherSupportEffects.push({
         player: P1,
-        speed: p1Values.support_effect_speed,
+        speed: p1Values.supportCard.effectSpeed,
         isXEffect: false,
-        effect: p1Values.support_effect,
-        script: p1Values.support_effect_script,
+        effect: p1Values.supportCard.effect,
+        script: p1Values.supportCard.effectScript,
       });
     }
 
     // P2 support effect
     if (
-      p2Values.support_effect &&
-      !p2Values.support_effect_is_jamming &&
-      !p2Values.support_effect_changes_attack
+      p2Values.supportCard.effect &&
+      !p2Values.supportCard.effectIsJamming &&
+      !p2Values.supportCard.effectChangesAttack
     ) {
       otherSupportEffects.push({
         player: P2,
-        speed: p2Values.support_effect_speed,
+        speed: p2Values.supportCard.effectSpeed,
         isXEffect: false,
-        effect: p2Values.support_effect,
-        script: p2Values.support_effect_script,
+        effect: p2Values.supportCard.effect,
+        script: p2Values.supportCard.effectScript,
       });
     }
 
@@ -2061,9 +1736,13 @@ class BattleServer extends EventEmitter {
     for (const entry of otherSupportEffects) {
       const playerName = entry.player.toUpperCase();
 
-      await this.debugPrompt(`${playerName} Support Effect: ${entry.effect} Begin - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} Support Effect: ${entry.effect} Begin - OK to continue`
+      );
 
-      console.log(`[BattleServer ${this.id}] Executing support effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`);
+      console.log(
+        `[BattleServer ${this.id}] Executing support effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`
+      );
 
       if (entry.script) {
         const opponent = entry.player === P1 ? P2 : P1;
@@ -2084,7 +1763,9 @@ class BattleServer extends EventEmitter {
         this.broadcastStateValues();
       }
 
-      await this.debugPrompt(`${playerName} Support Effect: ${entry.effect} DONE - OK to continue`);
+      await this.debugPrompt(
+        `${playerName} Support Effect: ${entry.effect} DONE - OK to continue`
+      );
     }
 
     // Shuffle decks if needed
@@ -2126,8 +1807,8 @@ class BattleServer extends EventEmitter {
       const count = parseInt(parts[2]!);
       const player = resolvePlayer(playerRef);
 
-      const deckState = this.state.cards[player].deck;
-      const handState = this.state.cards[player].hand;
+      const deckState = this.state[player].deck;
+      const handState = this.state[player].hand;
 
       // Find empty hand slots
       const emptySlots: number[] = [];
@@ -2149,13 +1830,15 @@ class BattleServer extends EventEmitter {
         if (card) {
           handState.set(emptySlots[i]!, card);
           this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${player}|deck|hand-${emptySlots[i]}`
+            `ui|${this.generateCommandId()}|move-card|${player}|deck|hand-${
+              emptySlots[i]
+            }`
           );
         }
       }
 
       // Update deck count
-      this.state.values[player].deck_count = deckState.length;
+      this.state[player].deckCount = deckState.length;
       this.broadcastStateValues();
 
       console.log(`[BattleServer ${this.id}] ${player} drew ${count} cards`);
@@ -2171,7 +1854,7 @@ class BattleServer extends EventEmitter {
       const mode = parts[5]; // random, all, top
       const player = resolvePlayer(playerRef);
 
-      const playerCards = this.state.cards[player];
+      const playerCards = this.state[player];
       let deckNeedsShuffle = false;
 
       // Get source zone
@@ -2197,7 +1880,8 @@ class BattleServer extends EventEmitter {
       }
 
       // Validate source has enough cards
-      const sourceSize = sourceZone instanceof Map ? sourceZone.size : sourceZone.length;
+      const sourceSize =
+        sourceZone instanceof Map ? sourceZone.size : sourceZone.length;
       if (sourceSize < count) {
         console.log(
           `[BattleServer ${this.id}] move-card failed: source ${from} has ${sourceSize} cards, need ${count}`
@@ -2255,7 +1939,9 @@ class BattleServer extends EventEmitter {
         movedCards.forEach((card, i) => {
           handMap.set(emptySlots[i]!, card);
           this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${player}|${from}|hand-${emptySlots[i]}`
+            `ui|${this.generateCommandId()}|move-card|${player}|${from}|hand-${
+              emptySlots[i]
+            }`
           );
         });
       } else {
@@ -2273,12 +1959,12 @@ class BattleServer extends EventEmitter {
 
       // Update counts
       if (from === "deck" || to === "deck")
-        this.state.values[player].deck_count = playerCards.deck.length;
+        this.state[player].deckCount = playerCards.deck.length;
       if (from === "trash" || to === "trash")
-        this.state.values[player].trash_count = playerCards.trash.length;
+        this.state[player].trashCount = playerCards.trash.length;
       if (from === "dp" || to === "dp") {
-        this.state.values[player].dp_count = playerCards.dp.length;
-        this.state.values[player].dp_total = playerCards.dp.reduce(
+        this.state[player].dpCount = playerCards.dp.length;
+        this.state[player].dpTotal = playerCards.dp.reduce(
           (sum, card) => sum + card.dpb,
           0
         );
@@ -2286,11 +1972,15 @@ class BattleServer extends EventEmitter {
 
       this.broadcastStateValues();
 
-      console.log(`[BattleServer ${this.id}] Moved ${count} cards from ${from} to ${to}`);
+      console.log(
+        `[BattleServer ${this.id}] Moved ${count} cards from ${from} to ${to}`
+      );
       return { success: true, deckNeedsShuffle };
     }
 
-    console.log(`[BattleServer ${this.id}] Unknown command type: ${commandType}`);
+    console.log(
+      `[BattleServer ${this.id}] Unknown command type: ${commandType}`
+    );
     return { success: false, deckNeedsShuffle: false };
   }
 
@@ -2299,7 +1989,7 @@ class BattleServer extends EventEmitter {
    * @param player - Player whose deck to shuffle
    */
   private shuffleDeck(player: typeof P1 | typeof P2) {
-    const deck = this.state.cards[player].deck;
+    const deck = this.state[player].deck;
 
     // Fisher-Yates shuffle
     for (let i = deck.length - 1; i > 0; i--) {
@@ -2310,7 +2000,9 @@ class BattleServer extends EventEmitter {
     console.log(`[BattleServer ${this.id}] ${player} deck shuffled`);
 
     // Broadcast shuffle event to clients
-    this.broadcastCommand(`ui|${this.generateCommandId()}|shuffle-deck|${player}`);
+    this.broadcastCommand(
+      `ui|${this.generateCommandId()}|shuffle-deck|${player}`
+    );
   }
 
   private async battleCalculation() {
@@ -2318,23 +2010,24 @@ class BattleServer extends EventEmitter {
     const idle = this.idleTurn!;
 
     // Take snapshot of base stats before battle effects are applied
-    this.snapshotBaseStats();
+    this.state.p1.snapshotBaseStats();
+    this.state.p2.snapshotBaseStats();
 
     // Execute all effects in proper priority order
     await this.executeEffects();
 
     // Update phase
-    this.state.values.p1.phase = "Battle!";
-    this.state.values.p2.phase = "Battle!";
+    this.state.p1.phase = "Battle!";
+    this.state.p2.phase = "Battle!";
     this.broadcastStateValues();
 
     console.log(`[BattleServer ${this.id}] Calculating battle results`);
 
     // Get attack selections and battle flags
-    const p1Attack = this.state.values.p1.a_attack!;
-    const p2Attack = this.state.values.p2.a_attack!;
-    const p1Values = this.state.values.p1;
-    const p2Values = this.state.values.p2;
+    const p1Attack = this.state.p1.activeDigimon.attack!;
+    const p2Attack = this.state.p2.activeDigimon.attack!;
+    const p1Values = this.state.p1;
+    const p2Values = this.state.p2;
 
     // Get attack powers (already modified by effects during executeEffects())
     let p1Power = this.getAttackPower(P1, p1Attack);
@@ -2345,26 +2038,40 @@ class BattleServer extends EventEmitter {
     );
 
     // Check for a_crashing flag (replaces attack power with current HP)
-    if (p1Values.a_crashing) {
-      p1Power = p1Values.a_hp;
-      console.log(`[BattleServer ${this.id}] P1 is crashing! Power = ${p1Power} (current HP)`);
+    if (p1Values.activeDigimon.crashing) {
+      p1Power = p1Values.activeDigimon.hp;
+      console.log(
+        `[BattleServer ${this.id}] P1 is crashing! Power = ${p1Power} (current HP)`
+      );
     }
-    if (p2Values.a_crashing) {
-      p2Power = p2Values.a_hp;
-      console.log(`[BattleServer ${this.id}] P2 is crashing! Power = ${p2Power} (current HP)`);
+    if (p2Values.activeDigimon.crashing) {
+      p2Power = p2Values.activeDigimon.hp;
+      console.log(
+        `[BattleServer ${this.id}] P2 is crashing! Power = ${p2Power} (current HP)`
+      );
     }
 
     // Check for a_countering flags - complex logic
-    const p1Countering = p1Values.a_countering.length > 0;
-    const p2Countering = p2Values.a_countering.length > 0;
-    const p1CountersP2 = p1Countering && p1Values.a_countering.includes(p2Attack);
-    const p2CountersP1 = p2Countering && p2Values.a_countering.includes(p1Attack);
+    const p1Countering = p1Values.activeDigimon.countering.length > 0;
+    const p2Countering = p2Values.activeDigimon.countering.length > 0;
+    const p1CountersP2 =
+      p1Countering && p1Values.activeDigimon.countering.includes(p2Attack);
+    const p2CountersP1 =
+      p2Countering && p2Values.activeDigimon.countering.includes(p1Attack);
 
     // If both are countering, both attacks are voided
     if (p1Countering && p2Countering) {
-      console.log(`[BattleServer ${this.id}] Both players countering - both attacks voided!`);
-      this.sendServerCommand(P1, `ui|${this.generateCommandId()}|dialog|p1|System|Both countering! Attacks voided!`);
-      this.sendServerCommand(P2, `ui|${this.generateCommandId()}|dialog|p2|System|Both countering! Attacks voided!`);
+      console.log(
+        `[BattleServer ${this.id}] Both players countering - both attacks voided!`
+      );
+      this.sendServerCommand(
+        P1,
+        `ui|${this.generateCommandId()}|dialog|p1|System|Both countering! Attacks voided!`
+      );
+      this.sendServerCommand(
+        P2,
+        `ui|${this.generateCommandId()}|dialog|p2|System|Both countering! Attacks voided!`
+      );
 
       // Clean up and continue to next turn
       this.discardSupportCards();
@@ -2381,46 +2088,66 @@ class BattleServer extends EventEmitter {
       firstAttacker = P2; // P2 attacks first but takes 0 damage
       secondAttacker = P1; // P1 counters with P2's power
       p1Power = p2Power; // P1 uses P2's power
-      console.log(`[BattleServer ${this.id}] P1 countering P2's attack! P1 will attack with ${p1Power}`);
+      console.log(
+        `[BattleServer ${this.id}] P1 countering P2's attack! P1 will attack with ${p1Power}`
+      );
     } else if (p2CountersP1) {
       firstAttacker = P1; // P1 attacks first but takes 0 damage
       secondAttacker = P2; // P2 counters with P1's power
       p2Power = p1Power; // P2 uses P1's power
-      console.log(`[BattleServer ${this.id}] P2 countering P1's attack! P2 will attack with ${p2Power}`);
+      console.log(
+        `[BattleServer ${this.id}] P2 countering P1's attack! P2 will attack with ${p2Power}`
+      );
     }
     // If countering but opponent's attack is not in list, attack fails
     else if (p1Countering && !p1CountersP2) {
       p1Power = 0;
-      console.log(`[BattleServer ${this.id}] P1 countering failed - opponent not using expected attack`);
+      console.log(
+        `[BattleServer ${this.id}] P1 countering failed - opponent not using expected attack`
+      );
       firstAttacker = turn;
       secondAttacker = idle;
     } else if (p2Countering && !p2CountersP1) {
       p2Power = 0;
-      console.log(`[BattleServer ${this.id}] P2 countering failed - opponent not using expected attack`);
+      console.log(
+        `[BattleServer ${this.id}] P2 countering failed - opponent not using expected attack`
+      );
       firstAttacker = turn;
       secondAttacker = idle;
     }
     // Check a_first_attack flag
-    else if (p1Values.a_first_attack && !p2Values.a_first_attack) {
+    else if (
+      p1Values.activeDigimon.firstAttack &&
+      !p2Values.activeDigimon.firstAttack
+    ) {
       firstAttacker = P1;
       secondAttacker = P2;
-      console.log(`[BattleServer ${this.id}] P1 attacks first (first attack flag)`);
-    } else if (p2Values.a_first_attack && !p1Values.a_first_attack) {
+      console.log(
+        `[BattleServer ${this.id}] P1 attacks first (first attack flag)`
+      );
+    } else if (
+      p2Values.activeDigimon.firstAttack &&
+      !p1Values.activeDigimon.firstAttack
+    ) {
       firstAttacker = P2;
       secondAttacker = P1;
-      console.log(`[BattleServer ${this.id}] P2 attacks first (first attack flag)`);
+      console.log(
+        `[BattleServer ${this.id}] P2 attacks first (first attack flag)`
+      );
     }
     // Both have first_attack or neither - use turn order
     else {
       firstAttacker = turn;
       secondAttacker = idle;
-      console.log(`[BattleServer ${this.id}] Normal turn order - ${firstAttacker} attacks first`);
+      console.log(
+        `[BattleServer ${this.id}] Normal turn order - ${firstAttacker} attacks first`
+      );
     }
 
     const firstPower = firstAttacker === P1 ? p1Power : p2Power;
     const secondPower = firstAttacker === P1 ? p2Power : p1Power;
-    const firstValues = this.state.values[firstAttacker];
-    const secondValues = this.state.values[secondAttacker];
+    const firstValues = this.state[firstAttacker];
+    const secondValues = this.state[secondAttacker];
 
     // Show battle animation
     this.sendServerCommand(
@@ -2434,38 +2161,65 @@ class BattleServer extends EventEmitter {
 
     // First attacker attacks
     const firstAttackerName = firstAttacker.toUpperCase();
-    const firstAttackName = firstAttacker === P1 ? this.state.values.p1.a_c_attack || this.state.values.p1.a_t_attack || this.state.values.p1.a_x_attack : this.state.values.p2.a_c_attack || this.state.values.p2.a_t_attack || this.state.values.p2.a_x_attack;
+    const firstAttackName =
+      firstAttacker === P1
+        ? this.state.p1.activeDigimon.cAttack ||
+          this.state.p1.activeDigimon.tAttack ||
+          this.state.p1.activeDigimon.xAttack
+        : this.state.p2.activeDigimon.cAttack ||
+          this.state.p2.activeDigimon.tAttack ||
+          this.state.p2.activeDigimon.xAttack;
 
-    await this.debugPrompt(`${firstAttackerName} Attack (${firstAttackName}) Begin - OK to continue`);
+    await this.debugPrompt(
+      `${firstAttackerName} Attack (${firstAttackName}) Begin - OK to continue`
+    );
 
     let damageDealt = firstPower;
-    const isCountered = (firstAttacker === P1 && p2CountersP1) || (firstAttacker === P2 && p1CountersP2);
+    const isCountered =
+      (firstAttacker === P1 && p2CountersP1) ||
+      (firstAttacker === P2 && p1CountersP2);
 
     if (isCountered) {
       // Countered attack deals 0 damage
       damageDealt = 0;
-      console.log(`[BattleServer ${this.id}] ${firstAttacker}'s attack was countered - 0 damage`);
+      console.log(
+        `[BattleServer ${this.id}] ${firstAttacker}'s attack was countered - 0 damage`
+      );
     } else {
-      secondValues.a_hp = Math.max(0, secondValues.a_hp - damageDealt);
-      console.log(`[BattleServer ${this.id}] ${secondAttacker} takes ${damageDealt} damage, HP: ${secondValues.a_hp}`);
+      const newHp = Math.max(0, secondValues.activeDigimon.hp - damageDealt);
+      secondValues.updateActiveStats({ hp: newHp });
+      console.log(
+        `[BattleServer ${this.id}] ${secondAttacker} takes ${damageDealt} damage, HP: ${secondValues.activeDigimon.hp}`
+      );
 
       // Handle a_absorbing (heal for damage dealt, capped to opponent's remaining HP before damage)
-      if (firstValues.a_absorbing) {
-        const healAmount = Math.min(damageDealt, secondValues.a_hp + damageDealt);
-        firstValues.a_hp += healAmount;
-        console.log(`[BattleServer ${this.id}] ${firstAttacker} absorbs ${healAmount} HP (total: ${firstValues.a_hp})`);
+      if (firstValues.activeDigimon.absorbing) {
+        const healAmount = Math.min(
+          damageDealt,
+          secondValues.activeDigimon.hp + damageDealt
+        );
+        firstValues.updateActiveStats({
+          hp: firstValues.activeDigimon.hp + healAmount,
+        });
+        console.log(
+          `[BattleServer ${this.id}] ${firstAttacker} absorbs ${healAmount} HP (total: ${firstValues.activeDigimon.hp})`
+        );
       }
     }
 
     // Handle a_crashing (after dealing damage, set HP to 10)
-    if (firstValues.a_crashing && !isCountered) {
-      firstValues.a_hp = 10;
-      console.log(`[BattleServer ${this.id}] ${firstAttacker} crashed! HP set to 10`);
+    if (firstValues.activeDigimon.crashing && !isCountered) {
+      firstValues.updateActiveStats({ hp: 10 });
+      console.log(
+        `[BattleServer ${this.id}] ${firstAttacker} crashed! HP set to 10`
+      );
     }
 
-    await this.debugPrompt(`${firstAttackerName} Attack (${firstAttackName}) END - OK to continue`);
+    await this.debugPrompt(
+      `${firstAttackerName} Attack (${firstAttackName}) END - OK to continue`
+    );
 
-    const secondKO = secondValues.a_hp === 0;
+    const secondKO = secondValues.activeDigimon.hp === 0;
 
     // If second defender survives, they counter-attack
     if (!secondKO) {
@@ -2473,38 +2227,65 @@ class BattleServer extends EventEmitter {
 
       // Second attacker attacks
       const secondAttackerName = secondAttacker.toUpperCase();
-      const secondAttackName = secondAttacker === P1 ? this.state.values.p1.a_c_attack || this.state.values.p1.a_t_attack || this.state.values.p1.a_x_attack : this.state.values.p2.a_c_attack || this.state.values.p2.a_t_attack || this.state.values.p2.a_x_attack;
+      const secondAttackName =
+        secondAttacker === P1
+          ? this.state.p1.activeDigimon.cAttack ||
+            this.state.p1.activeDigimon.tAttack ||
+            this.state.p1.activeDigimon.xAttack
+          : this.state.p2.activeDigimon.cAttack ||
+            this.state.p2.activeDigimon.tAttack ||
+            this.state.p2.activeDigimon.xAttack;
 
-      await this.debugPrompt(`${secondAttackerName} Attack (${secondAttackName}) Begin - OK to continue`);
+      await this.debugPrompt(
+        `${secondAttackerName} Attack (${secondAttackName}) Begin - OK to continue`
+      );
 
       damageDealt = secondPower;
-      const isCountered2 = (secondAttacker === P1 && p2CountersP1) || (secondAttacker === P2 && p1CountersP2);
+      const isCountered2 =
+        (secondAttacker === P1 && p2CountersP1) ||
+        (secondAttacker === P2 && p1CountersP2);
 
       if (isCountered2) {
         // Countered attack deals 0 damage
         damageDealt = 0;
-        console.log(`[BattleServer ${this.id}] ${secondAttacker}'s attack was countered - 0 damage`);
+        console.log(
+          `[BattleServer ${this.id}] ${secondAttacker}'s attack was countered - 0 damage`
+        );
       } else {
-        firstValues.a_hp = Math.max(0, firstValues.a_hp - damageDealt);
-        console.log(`[BattleServer ${this.id}] ${firstAttacker} takes ${damageDealt} damage (counter), HP: ${firstValues.a_hp}`);
+        const newHp = Math.max(0, firstValues.activeDigimon.hp - damageDealt);
+        firstValues.updateActiveStats({ hp: newHp });
+        console.log(
+          `[BattleServer ${this.id}] ${firstAttacker} takes ${damageDealt} damage (counter), HP: ${firstValues.activeDigimon.hp}`
+        );
 
         // Handle a_absorbing
-        if (secondValues.a_absorbing) {
-          const healAmount = Math.min(damageDealt, firstValues.a_hp + damageDealt);
-          secondValues.a_hp += healAmount;
-          console.log(`[BattleServer ${this.id}] ${secondAttacker} absorbs ${healAmount} HP (total: ${secondValues.a_hp})`);
+        if (secondValues.activeDigimon.absorbing) {
+          const healAmount = Math.min(
+            damageDealt,
+            firstValues.activeDigimon.hp + damageDealt
+          );
+          secondValues.updateActiveStats({
+            hp: secondValues.activeDigimon.hp + healAmount,
+          });
+          console.log(
+            `[BattleServer ${this.id}] ${secondAttacker} absorbs ${healAmount} HP (total: ${secondValues.activeDigimon.hp})`
+          );
         }
       }
 
       // Handle a_crashing
-      if (secondValues.a_crashing && !isCountered2) {
-        secondValues.a_hp = 10;
-        console.log(`[BattleServer ${this.id}] ${secondAttacker} crashed! HP set to 10`);
+      if (secondValues.activeDigimon.crashing && !isCountered2) {
+        secondValues.updateActiveStats({ hp: 10 });
+        console.log(
+          `[BattleServer ${this.id}] ${secondAttacker} crashed! HP set to 10`
+        );
       }
 
-      await this.debugPrompt(`${secondAttackerName} Attack (${secondAttackName}) END - OK to continue`);
+      await this.debugPrompt(
+        `${secondAttackerName} Attack (${secondAttackName}) END - OK to continue`
+      );
 
-      const firstKO = firstValues.a_hp === 0;
+      const firstKO = firstValues.activeDigimon.hp === 0;
 
       // Handle first attacker KO
       if (firstKO) {
@@ -2527,15 +2308,18 @@ class BattleServer extends EventEmitter {
   /**
    * Get attack power for a player based on selected attack
    */
-  private getAttackPower(player: typeof P1 | typeof P2, attack: "c" | "t" | "x"): number {
-    const values = this.state.values[player];
+  private getAttackPower(
+    player: typeof P1 | typeof P2,
+    attack: "c" | "t" | "x"
+  ): number {
+    const values = this.state[player];
     switch (attack) {
       case "c":
-        return values.a_c_power;
+        return values.activeDigimon.cPower;
       case "t":
-        return values.a_t_power;
+        return values.activeDigimon.tPower;
       case "x":
-        return values.a_x_power;
+        return values.activeDigimon.xPower;
     }
   }
 
@@ -2550,28 +2334,30 @@ class BattleServer extends EventEmitter {
   ) {
     console.log(`[BattleServer ${this.id}] ${loser} was KO'd by ${winner}!`);
 
-    const loserActiveState = this.state.cards[loser].active;
-    const loserTrashState = this.state.cards[loser].trash;
-    const loserArmorState = this.state.cards[loser].armors;
-    const winnerValues = this.state.values[winner];
-    const loserValues = this.state.values[loser];
+    const loserActiveState = this.state[loser].active;
+    const loserTrashState = this.state[loser].trash;
+    const loserArmorState = this.state[loser].armors;
+    const winnerValues = this.state[winner];
+    const loserValues = this.state[loser];
 
     // Check for revival flag - if active, revive instead of trashing
-    if (loserValues.a_reviving > 0) {
-      console.log(`[BattleServer ${this.id}] ${loser} revives with ${loserValues.a_reviving} HP!`);
+    if (loserValues.activeDigimon.reviving > 0) {
+      console.log(
+        `[BattleServer ${this.id}] ${loser} revives with ${loserValues.activeDigimon.reviving} HP!`
+      );
 
       // Give winner their win mark
-      winnerValues.win_count++;
+      winnerValues.winCount++;
 
       // Set HP to revival value instead of 0
-      loserValues.a_hp = loserValues.a_reviving;
+      loserValues.updateActiveStats({ hp: loserValues.activeDigimon.reviving });
 
-      // Update base snapshot to new HP
-      if (loser === P1) {
-        this.state.values.p1.a_base_hp = loserValues.a_reviving;
-      } else {
-        this.state.values.p2.a_base_hp = loserValues.a_reviving;
-      }
+      // Update base snapshot to match new HP (revival creates a new base state)
+      loserValues.activeDigimon = loserValues.activeDigimon
+        .withStats({
+          hp: loserValues.activeDigimon.reviving,
+        })
+        .withBaseStatsSnapshot();
 
       // Send updated values
       this.broadcastStateValues();
@@ -2579,16 +2365,20 @@ class BattleServer extends EventEmitter {
       // Send win light UI command
       this.sendServerCommand(
         winner,
-        `ui|${this.generateCommandId()}|win-light|${winner}|${winnerValues.win_count}`
+        `ui|${this.generateCommandId()}|win-light|${winner}|${
+          winnerValues.winCount
+        }`
       );
 
       // Show revival message
       this.broadcastCommand(
-        `ui|${this.generateCommandId()}|dialog|${loser}|System|Revived with ${loserValues.a_reviving} HP!`
+        `ui|${this.generateCommandId()}|dialog|${loser}|System|Revived with ${
+          loserValues.activeDigimon.reviving
+        } HP!`
       );
 
       // Check for game over (3 wins)
-      if (winnerValues.win_count >= 3) {
+      if (winnerValues.winCount >= 3) {
         this.declareWinner(winner, loser, "3 Wins!");
         return;
       }
@@ -2615,12 +2405,8 @@ class BattleServer extends EventEmitter {
       // Pop armor card and return to armor slot
       const armorCard = loserActiveState.pop();
       if (armorCard) {
-        // Find first empty armor slot
-        let nextSlot = 1;
-        while (loserArmorState.has(nextSlot)) {
-          nextSlot++;
-        }
-        loserArmorState.set(nextSlot, armorCard);
+        // Find first empty armor slot (armor slots are keyed by card ID string)
+        loserArmorState.set(armorCard.number, armorCard);
       }
 
       // Pop partner and send to trash
@@ -2647,23 +2433,11 @@ class BattleServer extends EventEmitter {
     }
 
     // Update win count
-    winnerValues.win_count++;
+    winnerValues.winCount++;
 
     // Reset loser's active values
-    loserValues.a_name = "";
-    loserValues.a_level = "";
-    loserValues.a_hp = 0;
-    loserValues.a_c_power = 0;
-    loserValues.a_c_attack = null;
-    loserValues.a_t_power = 0;
-    loserValues.a_t_attack = null;
-    loserValues.a_x_power = 0;
-    loserValues.a_x_attack = null;
-    loserValues.a_x_effect = null;
-    loserValues.a_attack = null;
-    loserValues.a_speciality = null;
-    loserValues.a_penalty = null;
-    loserValues.trash_count = loserTrashState.length;
+    loserValues.activeDigimon = ActiveDigimonValue.empty();
+    loserValues.trashCount = loserTrashState.length;
 
     // Visual move to trash for BOTH players (for animation)
     this.broadcastCommand(
@@ -2677,12 +2451,12 @@ class BattleServer extends EventEmitter {
     this.sendServerCommand(
       winner,
       `ui|${this.generateCommandId()}|win-light|${winner}|${
-        winnerValues.win_count
+        winnerValues.winCount
       }`
     );
 
     // Check for game over (3 wins)
-    if (winnerValues.win_count >= 3) {
+    if (winnerValues.winCount >= 3) {
       this.declareWinner(winner, loser, "3 Wins!");
       return;
     }
@@ -2699,14 +2473,13 @@ class BattleServer extends EventEmitter {
    */
   private discardSupportCards() {
     // P1 support
-    if (this.state.cards.p1.support) {
-      const supportCard = this.state.cards.p1.support;
-      this.state.cards.p1.trash.push(supportCard);
-      this.state.cards.p1.support = null;
+    if (this.state.p1.support) {
+      const supportCard = this.state.p1.support;
+      this.state.p1.trash.push(supportCard);
+      this.state.p1.support = null;
 
-      this.stateHelpers.p1.support = SupportCardValue.empty();
-      this.syncSupportToValues(P1);
-      this.state.values.p1.trash_count = this.state.cards.p1.trash.length;
+      this.state.p1.supportCard = SupportCardValue.empty();
+      this.state.p1.trashCount = this.state.p1.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
       this.broadcastCommand(
@@ -2715,14 +2488,13 @@ class BattleServer extends EventEmitter {
     }
 
     // P2 support
-    if (this.state.cards.p2.support) {
-      const supportCard = this.state.cards.p2.support;
-      this.state.cards.p2.trash.push(supportCard);
-      this.state.cards.p2.support = null;
+    if (this.state.p2.support) {
+      const supportCard = this.state.p2.support;
+      this.state.p2.trash.push(supportCard);
+      this.state.p2.support = null;
 
-      this.stateHelpers.p2.support = SupportCardValue.empty();
-      this.syncSupportToValues(P2);
-      this.state.values.p2.trash_count = this.state.cards.p2.trash.length;
+      this.state.p2.supportCard = SupportCardValue.empty();
+      this.state.p2.trashCount = this.state.p2.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
       this.broadcastCommand(
@@ -2738,17 +2510,16 @@ class BattleServer extends EventEmitter {
     console.log(`[BattleServer ${this.id}] Turn ending, switching players`);
 
     // Reset stats to base values (removes temporary battle effects, preserves penalties)
-    this.resetToBaseStats();
+    this.state.p1.resetToBaseStats();
+    this.state.p2.resetToBaseStats();
 
     // Reset battle flags for both players
-    this.stateHelpers.p1.resetBattleFlags();
-    this.stateHelpers.p2.resetBattleFlags();
-    this.syncActiveToValues(P1);
-    this.syncActiveToValues(P2);
-    this.syncSupportToValues(P1);
-    this.syncSupportToValues(P2);
+    this.state.p1.resetBattleFlags();
+    this.state.p2.resetBattleFlags();
 
-    console.log(`[BattleServer ${this.id}] Battle flags, attack selections, and support voided reset`);
+    console.log(
+      `[BattleServer ${this.id}] Battle flags, attack selections, and support voided reset`
+    );
 
     // Switch turn
     this.switchTurn(this.currentTurn!);
@@ -2764,35 +2535,34 @@ class BattleServer extends EventEmitter {
     // Sync hand cards from state to values for both players
     // Convert Map to Record object to preserve slot indices
     // Sync hand cards using helper methods (replaces 40 lines of duplicate code)
-    this.stateHelpers.p1.syncHandCards();
-    this.stateHelpers.p1.syncCardIds();
-    this.state.values.p1.hand_cards = this.stateHelpers.p1.handCards;
-    this.state.values.p1.a_card_id = this.state.cards.p1.active[0]?.number || null;
-    this.state.values.p1.support_card_id = this.state.cards.p1.support?.number || null;
-    this.state.values.p1.dp_top_card_id = this.stateHelpers.p1.dpTopCardId;
-    this.state.values.p1.trash_top_card_id = this.stateHelpers.p1.trashTopCardId;
+    // Sync display data from card collections
+    this.state.p1.syncHandCards();
+    this.state.p1.syncCardIds();
 
-    this.stateHelpers.p2.syncHandCards();
-    this.stateHelpers.p2.syncCardIds();
-    this.state.values.p2.hand_cards = this.stateHelpers.p2.handCards;
-    this.state.values.p2.a_card_id = this.state.cards.p2.active[0]?.number || null;
-    this.state.values.p2.support_card_id = this.state.cards.p2.support?.number || null;
-    this.state.values.p2.dp_top_card_id = this.stateHelpers.p2.dpTopCardId;
-    this.state.values.p2.trash_top_card_id = this.stateHelpers.p2.trashTopCardId;
+    this.state.p2.syncHandCards();
+    this.state.p2.syncCardIds();
 
-    // Send all values to both player
+    // Create packed format for MessagePack (30-50% bandwidth reduction)
+    const packedState = {
+      p1: this.state.p1.toPackedFormat(),
+      p2: this.state.p2.toPackedFormat(),
+    };
+
+    // Encode with MessagePack
+    const encoded = encode(packedState);
+
+    // Convert to base64 for transport over text-based WebSocket
+    const base64Data = Buffer.from(encoded).toString("base64");
+
+    // Send MessagePack-encoded state to both players
     this.sendServerCommand(
       P1,
-      `ui|${this.generateCommandId()}|set-value|${P1}|${JSON.stringify(
-        this.state.values
-      )}`
+      `ui|${this.generateCommandId()}|set-value-msgpack|${P1}|${base64Data}`
     );
 
     this.sendServerCommand(
       P2,
-      `ui|${this.generateCommandId()}|set-value|${P2}|${JSON.stringify(
-        this.state.values
-      )}`
+      `ui|${this.generateCommandId()}|set-value-msgpack|${P2}|${base64Data}`
     );
   }
 
@@ -2811,12 +2581,12 @@ class BattleServer extends EventEmitter {
     });
 
     // Initialize deck state with shuffled cards
-    this.state.cards.p1.deck = this.shuffle(this.players.p1.deck_cards);
-    this.state.cards.p2.deck = this.shuffle(this.players.p2.deck_cards);
+    this.state.p1.deck = this.shuffle(this.players.p1.deck_cards);
+    this.state.p2.deck = this.shuffle(this.players.p2.deck_cards);
 
     // Sync deck values
-    this.state.values.p1.deck_count = this.state.cards.p1.deck.length;
-    this.state.values.p2.deck_count = this.state.cards.p2.deck.length;
+    this.state.p1.deckCount = this.state.p1.deck.length;
+    this.state.p2.deckCount = this.state.p2.deck.length;
 
     // Emit battle begin event
     this.emit("battleBegin", {

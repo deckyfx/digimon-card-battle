@@ -4,44 +4,12 @@ import { HandArea } from "../components/HandArea";
 import { ActiveArea } from "../components/ActiveArea";
 import { PromptDialog } from "../components/PromptDialog";
 import type { CardData } from "../components/Card";
+import type { IBattleState, IPlayerBattleState } from "../../system/battle-state";
 import "./BattleArena.css";
 
 interface Props {
   battleId: string;
   playerId: string;
-}
-
-interface BattleState {
-  p1: PlayerState;
-  p2: PlayerState;
-}
-
-interface PlayerState {
-  name: string;
-  deck_name: string;
-  phase: string | null;
-  win_count: number;
-  a_name: string;
-  a_level: string;
-  a_hp: number;
-  a_c_power: number;
-  a_c_attack: string | null;
-  a_t_power: number;
-  a_t_attack: string | null;
-  a_x_power: number;
-  a_x_attack: string | null;
-  a_x_effect: string | null;
-  a_attack: string | null;
-  a_speciality: string | null;
-  a_penalty: string | null;
-  support_effect: string | null;
-  support_card_name: string | null;
-  dp_total: number;
-  dp_count: number;
-  deck_count: number;
-  trash_count: number;
-  is_turn: boolean;
-  hand_cards: Record<number, CardData>;
 }
 
 /**
@@ -56,7 +24,7 @@ interface PlayerState {
 export function BattleArena({ battleId, playerId }: Props) {
   const [connected, setConnected] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
-  const [battleState, setBattleState] = useState<BattleState | null>(null);
+  const [battleState, setBattleState] = useState<IBattleState | null>(null);
   const [pendingPrompt, setPendingPrompt] = useState<any>(null);
   const [selectedCardSlot, setSelectedCardSlot] = useState<number | undefined>(
     undefined
@@ -86,7 +54,27 @@ export function BattleArena({ battleId, playerId }: Props) {
       switch (commandType) {
         case "ui": {
           const subtype = parts[2];
-          if (subtype === "set-value") {
+          if (subtype === "set-value-msgpack") {
+            // Handle MessagePack-encoded state (30-50% smaller)
+            (async () => {
+              try {
+                const base64Data = parts[4];
+                if (!base64Data) {
+                  console.error("No base64 data in set-value-msgpack message");
+                  return;
+                }
+                const { BattleStateClient } = await import("../../system/battle-state");
+                const state = BattleStateClient.deserialize(base64Data);
+                setBattleState({
+                  p1: state.p1,
+                  p2: state.p2,
+                });
+              } catch (err) {
+                console.error("Failed to deserialize MessagePack battle state:", err);
+              }
+            })();
+          } else if (subtype === "set-value") {
+            // Legacy JSON support (for backwards compatibility)
             try {
               const jsonData = parts.slice(4).join("|") || "{}";
               const data = JSON.parse(jsonData);
@@ -267,8 +255,8 @@ export function BattleArena({ battleId, playerId }: Props) {
         <div className="opponent-area">
           <div className="player-header">
             <h3 className="player-name">{opponentPlayer.name}</h3>
-            <span className="deck-name">{opponentPlayer.deck_name}</span>
-            {opponentPlayer.is_turn && (
+            <span className="deck-name">{opponentPlayer.deckName}</span>
+            {opponentPlayer.isTurn && (
               <span className="turn-indicator opponent-turn">
                 THEIR TURN
               </span>
@@ -278,12 +266,12 @@ export function BattleArena({ battleId, playerId }: Props) {
             )}
           </div>
           <HandArea
-            cards={opponentPlayer.hand_cards}
+            cards={opponentPlayer.handCards}
             isHidden={true}
             isMyHand={false}
-            deckCount={opponentPlayer.deck_count}
-            trashCount={opponentPlayer.trash_count}
-            winCount={opponentPlayer.win_count}
+            deckCount={opponentPlayer.deckCount}
+            trashCount={opponentPlayer.trashCount}
+            winCount={opponentPlayer.winCount}
           />
         </div>
 
@@ -291,18 +279,15 @@ export function BattleArena({ battleId, playerId }: Props) {
         <div className="battle-area">
           <ActiveArea
             player="p1"
-            name={myPlayer.a_name}
-            level={myPlayer.a_level}
-            hp={myPlayer.a_hp}
-            cPower={myPlayer.a_c_power}
-            tPower={myPlayer.a_t_power}
-            xPower={myPlayer.a_x_power}
-            xEffect={myPlayer.a_x_effect}
-            specialty={myPlayer.a_speciality}
-            dpTotal={myPlayer.dp_total}
-            dpCount={myPlayer.dp_count}
-            supportEffect={myPlayer.support_effect}
-            supportCardName={myPlayer.support_card_name}
+            name={myPlayer.activeDigimon.name}
+            level={myPlayer.activeDigimon.level}
+            specialty={myPlayer.activeDigimon.specialty}
+            cardId={myPlayer.activeDigimon.cardId}
+            dpTotal={myPlayer.dpTotal}
+            dpCount={myPlayer.dpCount}
+            supportCardId={myPlayer.supportCard.cardId}
+            supportCardName={myPlayer.supportCard.cardName}
+            supportEffect={myPlayer.supportCard.effect}
           />
 
           <div className="vs-divider">
@@ -311,37 +296,34 @@ export function BattleArena({ battleId, playerId }: Props) {
 
           <ActiveArea
             player="p2"
-            name={opponentPlayer.a_name}
-            level={opponentPlayer.a_level}
-            hp={opponentPlayer.a_hp}
-            cPower={opponentPlayer.a_c_power}
-            tPower={opponentPlayer.a_t_power}
-            xPower={opponentPlayer.a_x_power}
-            xEffect={opponentPlayer.a_x_effect}
-            specialty={opponentPlayer.a_speciality}
-            dpTotal={opponentPlayer.dp_total}
-            dpCount={opponentPlayer.dp_count}
-            supportEffect={opponentPlayer.support_effect}
-            supportCardName={opponentPlayer.support_card_name}
+            name={opponentPlayer.activeDigimon.name}
+            level={opponentPlayer.activeDigimon.level}
+            specialty={opponentPlayer.activeDigimon.specialty}
+            cardId={opponentPlayer.activeDigimon.cardId}
+            dpTotal={opponentPlayer.dpTotal}
+            dpCount={opponentPlayer.dpCount}
+            supportCardId={opponentPlayer.supportCard.cardId}
+            supportCardName={opponentPlayer.supportCard.cardName}
+            supportEffect={opponentPlayer.supportCard.effect}
           />
         </div>
 
         {/* My Hand Area (Bottom) */}
         <div className="my-area">
           <HandArea
-            cards={myPlayer.hand_cards}
+            cards={myPlayer.handCards}
             isHidden={false}
             isMyHand={true}
             onCardClick={handleCardClick}
             selectedSlot={selectedCardSlot}
-            deckCount={myPlayer.deck_count}
-            trashCount={myPlayer.trash_count}
-            winCount={myPlayer.win_count}
+            deckCount={myPlayer.deckCount}
+            trashCount={myPlayer.trashCount}
+            winCount={myPlayer.winCount}
           />
           <div className="player-header">
             <h3 className="player-name">{myPlayer.name}</h3>
-            <span className="deck-name">{myPlayer.deck_name}</span>
-            {myPlayer.is_turn && (
+            <span className="deck-name">{myPlayer.deckName}</span>
+            {myPlayer.isTurn && (
               <span className="turn-indicator my-turn">YOUR TURN</span>
             )}
             {myPlayer.phase && (
@@ -355,16 +337,16 @@ export function BattleArena({ battleId, playerId }: Props) {
       {pendingPrompt && (
         <PromptDialog
           prompt={pendingPrompt}
-          handCards={myPlayer.hand_cards}
+          handCards={myPlayer.handCards}
           attackInfo={
             pendingPrompt.type === "attack"
               ? {
-                  cAttack: myPlayer.a_c_attack,
-                  cPower: myPlayer.a_c_power,
-                  tAttack: myPlayer.a_t_attack,
-                  tPower: myPlayer.a_t_power,
-                  xAttack: myPlayer.a_x_attack,
-                  xPower: myPlayer.a_x_power,
+                  cAttack: myPlayer.activeDigimon.cAttack,
+                  cPower: myPlayer.activeDigimon.cPower,
+                  tAttack: myPlayer.activeDigimon.tAttack,
+                  tPower: myPlayer.activeDigimon.tPower,
+                  xAttack: myPlayer.activeDigimon.xAttack,
+                  xPower: myPlayer.activeDigimon.xPower,
                 }
               : undefined
           }

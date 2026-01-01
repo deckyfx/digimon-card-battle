@@ -47,7 +47,26 @@ export const App: React.FC<AppProps> = ({
       switch (commandType) {
         case "ui": {
           const subtype = parts[2];
-          if (subtype === "set-value") {
+          if (subtype === "set-value-msgpack") {
+            // Handle MessagePack-encoded state (30-50% smaller)
+            (async () => {
+              try {
+                const base64Data = parts[4];
+                if (!base64Data) {
+                  return;
+                }
+                const { BattleStateClient } = await import("../system/battle-state");
+                const state = BattleStateClient.deserialize(base64Data);
+                setBattleState({
+                  p1: state.p1,
+                  p2: state.p2,
+                });
+              } catch (err) {
+                log("Failed to deserialize battle state", err);
+              }
+            })();
+          } else if (subtype === "set-value") {
+            // Legacy JSON support (for backwards compatibility)
             try {
               const jsonData = parts.slice(4).join("|") || "{}";
               const data = JSON.parse(jsonData);

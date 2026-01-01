@@ -23,3 +23,6 @@ export { ActiveDigimonValue } from "./value-objects/ActiveDigimonValue";
 
 // Server State Management
 export { PlayerBattleStateServer } from "./BattleStateServer";
+
+// Client State Management
+export { BattleStateClient, PlayerBattleStateClient } from "./BattleStateClient";
