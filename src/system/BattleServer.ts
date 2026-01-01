@@ -2755,25 +2755,14 @@ class BattleServer extends EventEmitter {
     this.resetToBaseStats();
 
     // Reset battle flags for both players
-    this.state.values.p1.a_countering = [];
-    this.state.values.p1.a_reviving = 0;
-    this.state.values.p1.a_first_attack = false;
-    this.state.values.p1.a_crashing = false;
-    this.state.values.p1.a_absorbing = false;
-    this.state.values.p1.a_jamming = false;
+    this.stateHelpers.p1.resetBattleFlags();
+    this.stateHelpers.p2.resetBattleFlags();
+    this.syncActiveToValues(P1);
+    this.syncActiveToValues(P2);
+    this.syncSupportToValues(P1);
+    this.syncSupportToValues(P2);
 
-    this.state.values.p2.a_countering = [];
-    this.state.values.p2.a_reviving = 0;
-    this.state.values.p2.a_first_attack = false;
-    this.state.values.p2.a_crashing = false;
-    this.state.values.p2.a_absorbing = false;
-    this.state.values.p2.a_jamming = false;
-
-    // Reset attack selections
-    this.state.values.p1.a_attack = null;
-    this.state.values.p2.a_attack = null;
-
-    console.log(`[BattleServer ${this.id}] Battle flags and attack selections reset`);
+    console.log(`[BattleServer ${this.id}] Battle flags, attack selections, and support voided reset`);
 
     // Switch turn
     this.switchTurn(this.currentTurn!);
