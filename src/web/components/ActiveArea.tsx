@@ -5,6 +5,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Card } from "./Card";
 import type { CardData } from "./Card";
 import { CardPopover } from "./CardPopover";
+import { AnimatedNumber } from "./AnimatedNumber";
 import "./ActiveArea.css";
 
 interface ActiveAreaProps {
@@ -27,6 +28,7 @@ interface ActiveAreaProps {
   supportCardId: string | null; // Card no (string)
   supportCardName: string | null;
   supportEffect: string | null;
+  supportFaceDown: boolean; // Server-controlled: true = show as face-down card back
   stateVersion?: number; // Increment when new state arrives to hide popovers
 }
 
@@ -50,6 +52,7 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
   supportCardId,
   supportCardName,
   supportEffect,
+  supportFaceDown,
   stateVersion = 0,
 }) => {
   const [hoveringDP, setHoveringDP] = useState(false);
@@ -58,6 +61,7 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
 
   const hasActiveDigimon = name && name !== "" && cardId;
   const hasSupport = supportCardId && supportCardName;
+  const hasSupportHidden = supportFaceDown && !supportCardId; // Support exists but hidden (cardId: null)
 
   // Hide popover when new state arrives
   useEffect(() => {
@@ -116,6 +120,14 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
         id: supportCardId!,
         name: supportCardName!,
         type: "option",
+        faceDown: supportFaceDown,
+      }
+    : hasSupportHidden
+    ? {
+        id: "hidden",
+        name: "Hidden Support",
+        type: "option",
+        faceDown: true, // Show card back
       }
     : undefined;
 
@@ -138,7 +150,9 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
               onMouseLeave={handleDPMouseLeave}
             >
               <div className="dp-label">DP</div>
-              <div className="dp-value">{dpTotal}</div>
+              <div className="dp-value">
+                <AnimatedNumber value={dpTotal} />
+              </div>
             </div>
 
             {/* DP Dots - Stacked 4x2 */}
@@ -168,27 +182,25 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           {/* Active Digimon */}
           <div className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
-            {/* HP Bar - Always visible */}
-            {hasActiveDigimon && (
-              <div className="hp-bar">
-                <span className="hp-text">{hp}</span>
-              </div>
-            )}
+            {/* HP Bar - Always rendered to preserve animation state */}
+            <div className="hp-bar" style={{ visibility: hasActiveDigimon ? 'visible' : 'hidden' }}>
+              <AnimatedNumber value={hp} className="hp-text" />
+            </div>
           </div>
 
           {/* Attack Stats Zone - Always visible */}
           <div className="attack-stats-zone">
             <div className="attack-stat">
               <img src="/images/icons/attack-circle.svg" alt="Circle" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? cPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? cPower : 0} className="attack-stat-value" />
             </div>
             <div className="attack-stat">
               <img src="/images/icons/attack-triangle.svg" alt="Triangle" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? tPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? tPower : 0} className="attack-stat-value" />
             </div>
             <div className="attack-stat">
               <img src="/images/icons/attack-cross.svg" alt="Cross" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? xPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? xPower : 0} className="attack-stat-value" />
             </div>
             <div className="x-effect-text">
               <span className="x-effect-label">X:</span>
@@ -214,15 +226,15 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           <div className="attack-stats-zone">
             <div className="attack-stat">
               <img src="/images/icons/attack-circle.svg" alt="Circle" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? cPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? cPower : 0} className="attack-stat-value" />
             </div>
             <div className="attack-stat">
               <img src="/images/icons/attack-triangle.svg" alt="Triangle" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? tPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? tPower : 0} className="attack-stat-value" />
             </div>
             <div className="attack-stat">
               <img src="/images/icons/attack-cross.svg" alt="Cross" className="attack-stat-icon" />
-              <span className="attack-stat-value">{hasActiveDigimon ? xPower : 0}</span>
+              <AnimatedNumber value={hasActiveDigimon ? xPower : 0} className="attack-stat-value" />
             </div>
             <div className="x-effect-text">
               <span className="x-effect-label">X:</span>
@@ -235,12 +247,10 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           {/* Active Digimon */}
           <div className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
-            {/* HP Bar - Always visible */}
-            {hasActiveDigimon && (
-              <div className="hp-bar">
-                <span className="hp-text">{hp}</span>
-              </div>
-            )}
+            {/* HP Bar - Always rendered to preserve animation state */}
+            <div className="hp-bar" style={{ visibility: hasActiveDigimon ? 'visible' : 'hidden' }}>
+              <AnimatedNumber value={hp} className="hp-text" />
+            </div>
           </div>
 
           {/* DP */}
@@ -258,7 +268,9 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
               onMouseLeave={handleDPMouseLeave}
             >
               <div className="dp-label">DP</div>
-              <div className="dp-value">{dpTotal}</div>
+              <div className="dp-value">
+                <AnimatedNumber value={dpTotal} />
+              </div>
             </div>
 
             {/* DP Dots - Stacked 4x2 */}

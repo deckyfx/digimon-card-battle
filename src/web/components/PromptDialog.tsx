@@ -22,6 +22,7 @@ interface PromptDialogProps {
     tPower: number;
     xAttack: string | null;
     xPower: number;
+    xEffect: string | null;
   };
   onResponse: (response: string) => void;
 }
@@ -64,7 +65,7 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
 
   return (
     <div className="prompt-dialog-overlay">
-      <div className="prompt-dialog">
+      <div className="prompt-dialog" key={prompt.commandId}>
         <div className="prompt-header">
           {prompt.question ||
             (prompt.type === "attack" ? "SELECT YOUR ATTACK" : "Choose Option")}
@@ -78,12 +79,14 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
                 className="attack-button circle"
                 onClick={() => handleButtonClick("c")}
               >
-                <span className="attack-icon">○</span>
-                <div className="attack-info">
-                  <div className="attack-name">
-                    {attackInfo.cAttack || "Circle"}
+                <div className="attack-top-row">
+                  <span className="attack-icon">○</span>
+                  <div className="attack-info">
+                    <div className="attack-name">
+                      {attackInfo.cAttack || "Circle"}
+                    </div>
+                    <div className="attack-power">{attackInfo.cPower}</div>
                   </div>
-                  <div className="attack-power">{attackInfo.cPower}</div>
                 </div>
               </button>
 
@@ -91,12 +94,14 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
                 className="attack-button triangle"
                 onClick={() => handleButtonClick("t")}
               >
-                <span className="attack-icon">△</span>
-                <div className="attack-info">
-                  <div className="attack-name">
-                    {attackInfo.tAttack || "Triangle"}
+                <div className="attack-top-row">
+                  <span className="attack-icon">△</span>
+                  <div className="attack-info">
+                    <div className="attack-name">
+                      {attackInfo.tAttack || "Triangle"}
+                    </div>
+                    <div className="attack-power">{attackInfo.tPower}</div>
                   </div>
-                  <div className="attack-power">{attackInfo.tPower}</div>
                 </div>
               </button>
 
@@ -104,13 +109,18 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
                 className="attack-button cross"
                 onClick={() => handleButtonClick("x")}
               >
-                <span className="attack-icon">✕</span>
-                <div className="attack-info">
-                  <div className="attack-name">
-                    {attackInfo.xAttack || "Cross"}
+                <div className="attack-top-row">
+                  <span className="attack-icon">✕</span>
+                  <div className="attack-info">
+                    <div className="attack-name">
+                      {attackInfo.xAttack || "Cross"}
+                    </div>
+                    <div className="attack-power">{attackInfo.xPower}</div>
                   </div>
-                  <div className="attack-power">{attackInfo.xPower}</div>
                 </div>
+                {attackInfo.xEffect && attackInfo.xEffect !== "None" && (
+                  <div className="attack-effect">{attackInfo.xEffect}</div>
+                )}
               </button>
             </div>
           ) : prompt.type === "pick" && prompt.options ? (
@@ -137,7 +147,6 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
                   className="dialog-button"
                   onClick={() => handleButtonClick(`${i + 1}`)}
                 >
-                  <span className="button-number">{i + 1}</span>
                   <span className="button-text">{button}</span>
                 </button>
               ))}

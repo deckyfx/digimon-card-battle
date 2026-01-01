@@ -21,6 +21,7 @@ export interface CardData {
   support?: string;
   dpb?: number;
   dpr?: number;
+  faceDown?: boolean; // Server-controlled: true = show as face-down card back
 }
 
 export type CardAnimation =
@@ -113,7 +114,9 @@ export const Card: React.FC<CardProps> = ({
   onPopoverVisibilityChange,
   selectionBadge = null,
 }) => {
-  const [isFlipped, setIsFlipped] = useState(!isHidden);
+  // Card should be face-down if: 1) isHidden prop is true, OR 2) card.faceDown is true
+  const shouldBeFaceDown = isHidden || (card?.faceDown === true);
+  const [isFlipped, setIsFlipped] = useState(!shouldBeFaceDown);
   const [currentAnimation, setCurrentAnimation] = useState<CardAnimation>(animation);
   const [showShine, setShowShine] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
@@ -127,7 +130,7 @@ export const Card: React.FC<CardProps> = ({
   };
 
   const handleMouseEnter = (e: React.MouseEvent) => {
-    if (!showPopover || !card) return;
+    if (!showPopover || !card || shouldBeFaceDown) return; // Don't show popover for face-down cards
 
     const rect = cardRef.current?.getBoundingClientRect();
     if (rect) {
@@ -172,15 +175,15 @@ export const Card: React.FC<CardProps> = ({
     }
   };
 
-  // Flip card when isHidden changes
+  // Flip card when shouldBeFaceDown changes
   useEffect(() => {
-    if (!isHidden && !isFlipped) {
+    if (!shouldBeFaceDown && !isFlipped) {
       // Trigger flip animation
       setTimeout(() => setIsFlipped(true), 100);
-    } else if (isHidden && isFlipped) {
+    } else if (shouldBeFaceDown && isFlipped) {
       setIsFlipped(false);
     }
-  }, [isHidden, isFlipped]);
+  }, [shouldBeFaceDown, isFlipped]);
 
   // Update animation when prop changes
   useEffect(() => {
@@ -191,7 +194,7 @@ export const Card: React.FC<CardProps> = ({
 
   // Random shine effect on face-up cards
   useEffect(() => {
-    if (!isFlipped || isHidden || !isValidCard) return; // Only shine when face-up and valid card
+    if (!isFlipped || shouldBeFaceDown || !isValidCard) return; // Only shine when face-up and valid card
 
     const triggerShine = () => {
       setShowShine(true);
@@ -207,7 +210,7 @@ export const Card: React.FC<CardProps> = ({
     const timer = scheduleNextShine();
 
     return () => clearTimeout(timer);
-  }, [isFlipped, isHidden, isValidCard, showShine]); // Re-schedule after each shine
+  }, [isFlipped, shouldBeFaceDown, isValidCard, showShine]); // Re-schedule after each shine
 
   // Get specialty color for border
   const borderColor = card ? getCardBorderColor(

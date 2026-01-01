@@ -162,10 +162,12 @@ export class PlayerBattleStateServer implements IPlayerBattleState {
    * @param card - Card to set as support
    * @param isAllOrNothing - Whether this is an "all or nothing" card (no support effect)
    */
-  setSupportCard(card: CardData, isAllOrNothing: boolean = false): void {
-    if (isAllOrNothing) {
-      this.supportCard = SupportCardValue.allOrNothing(card);
+  setSupportCard(card: CardData, hidden: boolean = false): void {
+    if (hidden) {
+      // Card picked but not yet revealed - send cardId: null to client
+      this.supportCard = SupportCardValue.hiddenSupport(card);
     } else {
+      // Card revealed - send full card data to client
       this.supportCard = SupportCardValue.fromCardData(card);
     }
   }

@@ -72,6 +72,7 @@ export interface ISupportCardValue {
   effectIsJamming: boolean;
   effectChangesAttack: boolean;
   voided: boolean; // Support effect was voided by opponent jamming
+  faceDown: boolean; // Server-controlled: true = show as face-down card back until revealed
 }
 
 /**
@@ -168,6 +169,7 @@ export interface IPlayerStatePackedFormat {
   sej: boolean; // support.effectIsJamming
   seca: boolean; // support.effectChangesAttack
   sv: boolean; // support.voided
+  sfd: boolean; // support.faceDown
 
   // DP state
   dpt: number; // dpTotal

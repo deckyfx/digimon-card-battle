@@ -147,6 +147,7 @@ export class PlayerBattleStateClient implements IPlayerBattleState {
         effectIsJamming: packed.sej,
         effectChangesAttack: packed.seca,
         voided: packed.sv,
+        faceDown: packed.sfd,
       },
       dpTotal: packed.dpt,
       dpCount: packed.dpc,

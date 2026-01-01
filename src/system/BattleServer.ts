@@ -1148,7 +1148,7 @@ class BattleServer extends EventEmitter {
           );
           this.state[turn].support = turnSupportCard;
           this.state[turn].deckCount = turnDeckState.length;
-          // Store actual card data but show as "All Or Nothing" until revealed
+          // Hidden - client shows card back (cardId: null)
           this.state[turn].setSupportCard(turnSupportCard, true);
         } else if (turnSupportSlot) {
           this.broadcastCommand(
@@ -1156,7 +1156,8 @@ class BattleServer extends EventEmitter {
           );
           this.state[turn].support = turnSupportCard;
           turnHandState.delete(turnSupportSlot);
-          this.state[turn].setSupportCard(turnSupportCard);
+          // Hidden - client shows card back (cardId: null)
+          this.state[turn].setSupportCard(turnSupportCard, true);
         }
       }
 
@@ -1251,7 +1252,7 @@ class BattleServer extends EventEmitter {
           );
           this.state[idle].support = idleSupportCard;
           this.state[idle].deckCount = idleDeckState.length;
-          // Store actual card data but show as "All Or Nothing" until revealed
+          // Hidden - client shows card back (cardId: null)
           this.state[idle].setSupportCard(idleSupportCard, true);
         } else if (idleSupportSlot) {
           this.broadcastCommand(
@@ -1259,7 +1260,8 @@ class BattleServer extends EventEmitter {
           );
           this.state[idle].support = idleSupportCard;
           idleHandState.delete(idleSupportSlot);
-          this.state[idle].setSupportCard(idleSupportCard);
+          // Hidden - client shows card back (cardId: null)
+          this.state[idle].setSupportCard(idleSupportCard, true);
         }
       }
 
@@ -1475,29 +1477,23 @@ class BattleServer extends EventEmitter {
     let p1DeckNeedsShuffle = false;
     let p2DeckNeedsShuffle = false;
 
-    // Reveal "All Or Nothing" deck support cards before executing effects
-    // (effect data already stored, just need to reveal the display text)
-    if (
-      p1Values.supportCard.effect === "All Or Nothing" &&
-      this.state.p1.support
-    ) {
+    // Reveal support cards before executing effects
+    // Now send cardId to client so they can see the card
+    if (p1Values.supportCard.faceDown && this.state.p1.support) {
       const actualCard = this.state.p1.support;
-      // Replace the "All Or Nothing" placeholder with actual card data
-      p1Values.supportCard = SupportCardValue.fromCardData(actualCard);
+      // Reveal the support card (send cardId to client)
+      this.state.p1.setSupportCard(actualCard, false);
       console.log(
-        `[BattleServer ${this.id}] P1 reveals deck support: ${actualCard.name} - ${actualCard.support}`
+        `[BattleServer ${this.id}] P1 reveals support: ${actualCard.name} - ${actualCard.support || "None"}`
       );
     }
 
-    if (
-      p2Values.supportCard.effect === "All Or Nothing" &&
-      this.state.p2.support
-    ) {
+    if (p2Values.supportCard.faceDown && this.state.p2.support) {
       const actualCard = this.state.p2.support;
-      // Replace the "All Or Nothing" placeholder with actual card data
-      p2Values.supportCard = SupportCardValue.fromCardData(actualCard);
+      // Reveal the support card (send cardId to client)
+      this.state.p2.setSupportCard(actualCard, false);
       console.log(
-        `[BattleServer ${this.id}] P2 reveals deck support: ${actualCard.name} - ${actualCard.support}`
+        `[BattleServer ${this.id}] P2 reveals support: ${actualCard.name} - ${actualCard.support || "None"}`
       );
     }
 

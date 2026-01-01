@@ -272,7 +272,7 @@ export function BattleArena({ battleId, playerId }: Props) {
           </div>
           <HandArea
             cards={opponentPlayer.handCards}
-            isHidden={true}
+            isHidden={false}
             isMyHand={false}
             deckCount={opponentPlayer.deckCount}
             trashCount={opponentPlayer.trashCount}
@@ -304,6 +304,7 @@ export function BattleArena({ battleId, playerId }: Props) {
             supportCardId={myPlayer.supportCard.cardId}
             supportCardName={myPlayer.supportCard.cardName}
             supportEffect={myPlayer.supportCard.effect}
+            supportFaceDown={myPlayer.supportCard.faceDown}
             stateVersion={stateVersion}
           />
 
@@ -331,6 +332,7 @@ export function BattleArena({ battleId, playerId }: Props) {
             supportCardId={opponentPlayer.supportCard.cardId}
             supportCardName={opponentPlayer.supportCard.cardName}
             supportEffect={opponentPlayer.supportCard.effect}
+            supportFaceDown={opponentPlayer.supportCard.faceDown}
             stateVersion={stateVersion}
           />
         </div>
@@ -379,6 +381,7 @@ export function BattleArena({ battleId, playerId }: Props) {
                   tPower: myPlayer.activeDigimon.tPower,
                   xAttack: myPlayer.activeDigimon.xAttack,
                   xPower: myPlayer.activeDigimon.xPower,
+                  xEffect: myPlayer.activeDigimon.xEffect,
                 }
               : undefined
           }

@@ -21,6 +21,7 @@ export class SupportCardValue implements ISupportCardValue {
   readonly effectIsJamming: boolean;
   readonly effectChangesAttack: boolean;
   readonly voided: boolean; // Support effect was voided by opponent jamming
+  readonly faceDown: boolean; // Server-controlled: true = show as face-down card back until revealed
 
   private constructor(data: ISupportCardValue) {
     this.cardId = data.cardId;
@@ -31,6 +32,7 @@ export class SupportCardValue implements ISupportCardValue {
     this.effectIsJamming = data.effectIsJamming;
     this.effectChangesAttack = data.effectChangesAttack;
     this.voided = data.voided;
+    this.faceDown = data.faceDown;
   }
 
   /**
@@ -46,11 +48,12 @@ export class SupportCardValue implements ISupportCardValue {
       effectIsJamming: false,
       effectChangesAttack: false,
       voided: false,
+      faceDown: false,
     });
   }
 
   /**
-   * Create SupportCardValue from database card data
+   * Create SupportCardValue from database card data (revealed)
    */
   static fromCardData(card: CardData): SupportCardValue {
     return new SupportCardValue({
@@ -62,23 +65,26 @@ export class SupportCardValue implements ISupportCardValue {
       effectIsJamming: !!card.supportEffectIsJamming,
       effectChangesAttack: !!card.supportEffectChangesAttack,
       voided: false,
+      faceDown: false,
     });
   }
 
   /**
-   * Create SupportCardValue for "all or nothing" cards
-   * These cards have no support effect - they're used to boost DP instead
+   * Create hidden support card (for deck/hand picks before revealing)
+   * Stores effect data internally but sends cardId: null to client
+   * Client will render card back when cardId is null
    */
-  static allOrNothing(card: CardData): SupportCardValue {
+  static hiddenSupport(card: CardData): SupportCardValue {
     return new SupportCardValue({
-      cardId: card.number, // Card no (string)
-      cardName: card.name,
-      effect: null, // No support effect for all-or-nothing
-      effectScript: "",
-      effectSpeed: 0,
-      effectIsJamming: false,
-      effectChangesAttack: false,
+      cardId: null, // Hidden - client shows card back
+      cardName: null,
+      effect: null,
+      effectScript: card.supportScript || "", // Store for execution
+      effectSpeed: card.supportSpeed || 0, // Store for execution
+      effectIsJamming: !!card.supportEffectIsJamming,
+      effectChangesAttack: !!card.supportEffectChangesAttack,
       voided: false,
+      faceDown: true, // Still keep flag for internal tracking
     });
   }
 
@@ -105,6 +111,7 @@ export class SupportCardValue implements ISupportCardValue {
       effectIsJamming: this.effectIsJamming,
       effectChangesAttack: this.effectChangesAttack,
       voided: this.voided,
+      faceDown: this.faceDown,
     };
   }
 
@@ -120,6 +127,7 @@ export class SupportCardValue implements ISupportCardValue {
     sej: boolean;
     seca: boolean;
     sv: boolean;
+    sfd: boolean;
   } {
     return {
       sid: this.cardId,
@@ -130,6 +138,7 @@ export class SupportCardValue implements ISupportCardValue {
       sej: this.effectIsJamming,
       seca: this.effectChangesAttack,
       sv: this.voided,
+      sfd: this.faceDown,
     };
   }
 }
