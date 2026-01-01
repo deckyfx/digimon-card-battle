@@ -580,19 +580,11 @@ class BattleServer extends EventEmitter {
    * This preserves the "clean" stats that should be restored after battle
    */
   private snapshotBaseStats() {
-    // Snapshot P1
-    this.state.values.p1.a_base_c_power = this.state.values.p1.a_c_power;
-    this.state.values.p1.a_base_t_power = this.state.values.p1.a_t_power;
-    this.state.values.p1.a_base_x_power = this.state.values.p1.a_x_power;
-    this.state.values.p1.a_base_hp = this.state.values.p1.a_hp;
-    this.state.values.p1.a_base_speciality = this.state.values.p1.a_speciality;
-
-    // Snapshot P2
-    this.state.values.p2.a_base_c_power = this.state.values.p2.a_c_power;
-    this.state.values.p2.a_base_t_power = this.state.values.p2.a_t_power;
-    this.state.values.p2.a_base_x_power = this.state.values.p2.a_x_power;
-    this.state.values.p2.a_base_hp = this.state.values.p2.a_hp;
-    this.state.values.p2.a_base_speciality = this.state.values.p2.a_speciality;
+    // Snapshot base stats for both players
+    this.stateHelpers.p1.snapshotBaseStats();
+    this.stateHelpers.p2.snapshotBaseStats();
+    this.syncActiveToValues(P1);
+    this.syncActiveToValues(P2);
 
     console.log(`[BattleServer ${this.id}] Snapshot taken - P1: ${this.state.values.p1.a_base_c_power}/${this.state.values.p1.a_base_t_power}/${this.state.values.p1.a_base_x_power}, P2: ${this.state.values.p2.a_base_c_power}/${this.state.values.p2.a_base_t_power}/${this.state.values.p2.a_base_x_power}`);
   }
@@ -1186,11 +1178,8 @@ class BattleServer extends EventEmitter {
       this.syncActiveToValues(turn);
 
       // Set base snapshot to current values (these are the new base stats with penalties)
-      playerValues.a_base_c_power = playerValues.a_c_power;
-      playerValues.a_base_t_power = playerValues.a_t_power;
-      playerValues.a_base_x_power = playerValues.a_x_power;
-      playerValues.a_base_hp = playerValues.a_hp;
-      playerValues.a_base_speciality = playerValues.a_speciality;
+      this.stateHelpers[turn].snapshotBaseStats();
+      this.syncActiveToValues(turn);
 
       // Broadcast state values AFTER animation command (hand_cards sync with slot removed)
       this.broadcastStateValues();
@@ -1399,11 +1388,8 @@ class BattleServer extends EventEmitter {
             this.syncActiveToValues(turn);
 
             // Set base snapshot to current values (these are the new base stats with penalties from original level)
-            playerValues.a_base_c_power = playerValues.a_c_power;
-            playerValues.a_base_t_power = playerValues.a_t_power;
-            playerValues.a_base_x_power = playerValues.a_x_power;
-            playerValues.a_base_hp = playerValues.a_hp;
-            playerValues.a_base_speciality = playerValues.a_speciality;
+            this.stateHelpers[turn].snapshotBaseStats();
+            this.syncActiveToValues(turn);
 
             // Broadcast state values (includes hand_cards sync and updated active stats)
             this.broadcastStateValues();
