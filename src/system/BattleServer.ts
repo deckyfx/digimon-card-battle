@@ -9,7 +9,11 @@ import {
 } from "./PartnerConfig";
 import { EffectRunner } from "./EffectRunner";
 import type { PlayerContext, EffectContext } from "./EffectContext";
-import { PlayerBattleStateServer, ActiveDigimonValue } from "./battle-state";
+import {
+  PlayerBattleStateServer,
+  ActiveDigimonValue,
+  SupportCardValue,
+} from "./battle-state";
 
 /**
  * Card data from database
@@ -630,6 +634,24 @@ class BattleServer extends EventEmitter {
     values.a_crashing = active.crashing;
     values.a_absorbing = active.absorbing;
     values.a_jamming = active.jamming;
+  }
+
+  /**
+   * Sync support card state from helper objects to legacy state.values structure
+   * Replaces 6-line support card assignment blocks
+   */
+  private syncSupportToValues(player: typeof P1 | typeof P2) {
+    const helper = this.stateHelpers[player];
+    const values = this.state.values[player];
+    const support = helper.support;
+
+    values.support_effect = support.effect;
+    values.support_effect_script = support.effectScript;
+    values.support_effect_speed = support.effectSpeed;
+    values.support_effect_is_jamming = support.effectIsJamming;
+    values.support_effect_changes_attack = support.effectChangesAttack;
+    values.support_card_name = support.cardName;
+    values.support_voided = support.voided;
   }
 
   /**
@@ -1530,24 +1552,16 @@ class BattleServer extends EventEmitter {
           this.state.cards[turn].support = turnSupportCard;
           this.state.values[turn].deck_count = turnDeckState.length;
           // Store actual card data but show as "All Or Nothing" until revealed
-          this.state.values[turn].support_effect = "All Or Nothing";
-          this.state.values[turn].support_effect_script = turnSupportCard.supportScript;
-          this.state.values[turn].support_effect_speed = turnSupportCard.supportSpeed;
-          this.state.values[turn].support_effect_is_jamming = turnSupportCard.supportEffectIsJamming;
-          this.state.values[turn].support_effect_changes_attack = turnSupportCard.supportEffectChangesAttack;
-          this.state.values[turn].support_card_name = "All Or Nothing";
+          this.stateHelpers[turn].setSupportCard(turnSupportCard, true);
+          this.syncSupportToValues(turn);
         } else if (turnSupportSlot) {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${turn}|hand-${turnSupportSlot}|support`
           );
           this.state.cards[turn].support = turnSupportCard;
           turnHandState.delete(turnSupportSlot);
-          this.state.values[turn].support_effect = turnSupportCard.support;
-          this.state.values[turn].support_effect_script = turnSupportCard.supportScript;
-          this.state.values[turn].support_effect_speed = turnSupportCard.supportSpeed;
-          this.state.values[turn].support_effect_is_jamming = turnSupportCard.supportEffectIsJamming;
-          this.state.values[turn].support_effect_changes_attack = turnSupportCard.supportEffectChangesAttack;
-          this.state.values[turn].support_card_name = turnSupportCard.name;
+          this.stateHelpers[turn].setSupportCard(turnSupportCard);
+          this.syncSupportToValues(turn);
         }
       }
 
@@ -1571,8 +1585,8 @@ class BattleServer extends EventEmitter {
             turnHandState.set(turnSupportSlot, turnSupportCard);
           }
           this.state.cards[turn].support = null;
-          this.state.values[turn].support_effect = null;
-          this.state.values[turn].support_card_name = null;
+          this.stateHelpers[turn].support = SupportCardValue.empty();
+          this.syncSupportToValues(turn);
           this.broadcastStateValues();
         }
       } else {
@@ -1644,24 +1658,16 @@ class BattleServer extends EventEmitter {
           this.state.cards[idle].support = idleSupportCard;
           this.state.values[idle].deck_count = idleDeckState.length;
           // Store actual card data but show as "All Or Nothing" until revealed
-          this.state.values[idle].support_effect = "All Or Nothing";
-          this.state.values[idle].support_effect_script = idleSupportCard.supportScript;
-          this.state.values[idle].support_effect_speed = idleSupportCard.supportSpeed;
-          this.state.values[idle].support_effect_is_jamming = idleSupportCard.supportEffectIsJamming;
-          this.state.values[idle].support_effect_changes_attack = idleSupportCard.supportEffectChangesAttack;
-          this.state.values[idle].support_card_name = "All Or Nothing";
+          this.stateHelpers[idle].setSupportCard(idleSupportCard, true);
+          this.syncSupportToValues(idle);
         } else if (idleSupportSlot) {
           this.broadcastCommand(
             `ui|${this.generateCommandId()}|move-card|${idle}|hand-${idleSupportSlot}|support`
           );
           this.state.cards[idle].support = idleSupportCard;
           idleHandState.delete(idleSupportSlot);
-          this.state.values[idle].support_effect = idleSupportCard.support;
-          this.state.values[idle].support_effect_script = idleSupportCard.supportScript;
-          this.state.values[idle].support_effect_speed = idleSupportCard.supportSpeed;
-          this.state.values[idle].support_effect_is_jamming = idleSupportCard.supportEffectIsJamming;
-          this.state.values[idle].support_effect_changes_attack = idleSupportCard.supportEffectChangesAttack;
-          this.state.values[idle].support_card_name = idleSupportCard.name;
+          this.stateHelpers[idle].setSupportCard(idleSupportCard);
+          this.syncSupportToValues(idle);
         }
       }
 
@@ -1685,8 +1691,8 @@ class BattleServer extends EventEmitter {
             idleHandState.set(idleSupportSlot, idleSupportCard);
           }
           this.state.cards[idle].support = null;
-          this.state.values[idle].support_effect = null;
-          this.state.values[idle].support_card_name = null;
+          this.stateHelpers[idle].support = SupportCardValue.empty();
+          this.syncSupportToValues(idle);
           this.broadcastStateValues();
         }
       } else {
@@ -2712,8 +2718,8 @@ class BattleServer extends EventEmitter {
       this.state.cards.p1.trash.push(supportCard);
       this.state.cards.p1.support = null;
 
-      this.state.values.p1.support_effect = null;
-      this.state.values.p1.support_card_name = null;
+      this.stateHelpers.p1.support = SupportCardValue.empty();
+      this.syncSupportToValues(P1);
       this.state.values.p1.trash_count = this.state.cards.p1.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
@@ -2728,8 +2734,8 @@ class BattleServer extends EventEmitter {
       this.state.cards.p2.trash.push(supportCard);
       this.state.cards.p2.support = null;
 
-      this.state.values.p2.support_effect = null;
-      this.state.values.p2.support_card_name = null;
+      this.stateHelpers.p2.support = SupportCardValue.empty();
+      this.syncSupportToValues(P2);
       this.state.values.p2.trash_count = this.state.cards.p2.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
