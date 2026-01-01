@@ -9,7 +9,7 @@ import {
 } from "./PartnerConfig";
 import { EffectRunner } from "./EffectRunner";
 import type { PlayerContext, EffectContext } from "./EffectContext";
-import { PlayerBattleStateServer } from "./battle-state";
+import { PlayerBattleStateServer, ActiveDigimonValue } from "./battle-state";
 
 /**
  * Card data from database
@@ -594,6 +594,45 @@ class BattleServer extends EventEmitter {
   }
 
   /**
+   * Sync active digimon state from helper to legacy state.values structure
+   * @param player - Player key (p1 or p2)
+   */
+  private syncActiveToValues(player: typeof P1 | typeof P2) {
+    const helper = this.stateHelpers[player];
+    const values = this.state.values[player];
+    const active = helper.active;
+
+    values.a_name = active.name;
+    values.a_level = active.level;
+    values.a_hp = active.hp;
+    values.a_c_power = active.cPower;
+    values.a_c_attack = active.cAttack;
+    values.a_t_power = active.tPower;
+    values.a_t_attack = active.tAttack;
+    values.a_x_power = active.xPower;
+    values.a_x_attack = active.xAttack;
+    values.a_x_effect = active.xEffect;
+    values.a_x_effect_script = active.xEffectScript;
+    values.a_x_effect_speed = active.xEffectSpeed;
+    values.a_x_effect_is_jamming = active.xEffectIsJamming;
+    values.a_x_effect_changes_attack = active.xEffectChangesAttack;
+    values.a_attack = active.attack;
+    values.a_speciality = active.specialty;
+    values.a_penalty = active.penalty;
+    values.a_base_c_power = active.baseCPower;
+    values.a_base_t_power = active.baseTPower;
+    values.a_base_x_power = active.baseXPower;
+    values.a_base_hp = active.baseHp;
+    values.a_base_speciality = active.baseSpecialty;
+    values.a_countering = active.countering;
+    values.a_reviving = active.reviving;
+    values.a_first_attack = active.firstAttack;
+    values.a_crashing = active.crashing;
+    values.a_absorbing = active.absorbing;
+    values.a_jamming = active.jamming;
+  }
+
+  /**
    * Reset stats to base snapshot after battle effects have resolved
    * This removes temporary battle effects while preserving penalties
    */
@@ -1080,30 +1119,13 @@ class BattleServer extends EventEmitter {
         // Stack armor on top
         activeState.push(partnerArmorCard);
 
-        // Apply stats from armor (Armor level has no penalty)
-        playerValues.a_name = partnerArmorCard.name;
-        playerValues.a_level = partnerArmorCard.level;
-        playerValues.a_penalty = null; // Armor level has no penalty
-        playerValues.a_hp = partnerArmorCard.hp;
-        playerValues.a_c_power = partnerArmorCard.cPow;
-        playerValues.a_c_attack = partnerArmorCard.cAttack;
-        playerValues.a_t_power = partnerArmorCard.tPow;
-        playerValues.a_t_attack = partnerArmorCard.tAttack;
-        playerValues.a_x_power = partnerArmorCard.xPow;
-        playerValues.a_x_attack = partnerArmorCard.xAttack;
-        playerValues.a_x_effect = partnerArmorCard.xEffect;
-        playerValues.a_x_effect_script = partnerArmorCard.xEffectScript;
-        playerValues.a_x_effect_speed = partnerArmorCard.xEffectSpeed;
-        playerValues.a_x_effect_is_jamming = partnerArmorCard.xEffectIsJamming;
-        playerValues.a_x_effect_changes_attack = partnerArmorCard.xEffectChangesAttack;
-        playerValues.a_speciality = partnerArmorCard.specialty as Specialty;
-
-        // Set base snapshot to current values (armor has no penalties)
-        playerValues.a_base_c_power = playerValues.a_c_power;
-        playerValues.a_base_t_power = playerValues.a_t_power;
-        playerValues.a_base_x_power = playerValues.a_x_power;
-        playerValues.a_base_hp = playerValues.a_hp;
-        playerValues.a_base_speciality = playerValues.a_speciality;
+        // Apply stats from armor using helper (Armor level has no penalty)
+        this.stateHelpers[turn].setActiveCard(
+          partnerArmorCard,
+          (v) => v, // No penalty modifier for armor
+          () => null // No penalty type for armor
+        );
+        this.syncActiveToValues(turn);
 
         this.broadcastStateValues();
 
@@ -1133,33 +1155,13 @@ class BattleServer extends EventEmitter {
       activeState.push(selectedCard);
       handState.delete(selectedSlot);
 
-      // Apply penalty modifiers based on level (C = half, U = quarter)
-      const cardLevel = selectedCard.level;
-      playerValues.a_name = selectedCard.name;
-      playerValues.a_level = selectedCard.level;
-      playerValues.a_penalty = this.getPenaltyType(cardLevel);
-      playerValues.a_hp = this.applyPenaltyModifier(selectedCard.hp, cardLevel);
-      playerValues.a_c_power = this.applyPenaltyModifier(
-        selectedCard.cPow,
-        cardLevel
+      // Apply penalty modifiers based on level (C = half, U = quarter) using helper
+      this.stateHelpers[turn].setActiveCard(
+        selectedCard,
+        this.applyPenaltyModifier.bind(this),
+        this.getPenaltyType.bind(this)
       );
-      playerValues.a_c_attack = selectedCard.cAttack;
-      playerValues.a_t_power = this.applyPenaltyModifier(
-        selectedCard.tPow,
-        cardLevel
-      );
-      playerValues.a_t_attack = selectedCard.tAttack;
-      playerValues.a_x_power = this.applyPenaltyModifier(
-        selectedCard.xPow,
-        cardLevel
-      );
-      playerValues.a_x_attack = selectedCard.xAttack;
-      playerValues.a_x_effect = selectedCard.xEffect;
-      playerValues.a_x_effect_script = selectedCard.xEffectScript;
-      playerValues.a_x_effect_speed = selectedCard.xEffectSpeed;
-      playerValues.a_x_effect_is_jamming = selectedCard.xEffectIsJamming;
-      playerValues.a_x_effect_changes_attack = selectedCard.xEffectChangesAttack;
-      playerValues.a_speciality = selectedCard.specialty as Specialty;
+      this.syncActiveToValues(turn);
 
       // Set base snapshot to current values (these are the new base stats with penalties)
       playerValues.a_base_c_power = playerValues.a_c_power;
@@ -1192,19 +1194,9 @@ class BattleServer extends EventEmitter {
         handState.set(selectedSlot, selectedCard);
         activeState.pop();
 
-        // Reset visual values
-        playerValues.a_name = "";
-        playerValues.a_level = "";
-        playerValues.a_penalty = null;
-        playerValues.a_hp = 0;
-        playerValues.a_c_power = 0;
-        playerValues.a_c_attack = null;
-        playerValues.a_t_power = 0;
-        playerValues.a_t_attack = null;
-        playerValues.a_x_power = 0;
-        playerValues.a_x_attack = null;
-        playerValues.a_x_effect = null;
-        playerValues.a_speciality = null;
+        // Reset active digimon using helper
+        this.stateHelpers[turn].active = ActiveDigimonValue.empty();
+        this.syncActiveToValues(turn);
 
         // Broadcast state values (includes hand_cards sync and cleared active stats)
         this.broadcastStateValues();
@@ -1373,37 +1365,16 @@ class BattleServer extends EventEmitter {
             activeState.push(evolveCard);
             handState.delete(evolveSlot);
 
-            // Update stats - penalty is based on ORIGINAL digimon level, not evolved form
+            // Update stats using helper - penalty is based on ORIGINAL digimon level, not evolved form
             // The first card in the active stack is the original digimon
             const originalLevel = activeState[0]!.level;
             // Don't update a_penalty - it stays the same as when originally selected
-            playerValues.a_name = evolveCard.name;
-            playerValues.a_level = evolveCard.level;
-            playerValues.a_hp = this.applyPenaltyModifier(
-              evolveCard.hp,
-              originalLevel
+            this.stateHelpers[turn].setActiveCard(
+              evolveCard,
+              (value) => this.applyPenaltyModifier(value, originalLevel), // Use original level for penalty
+              () => this.getPenaltyType(originalLevel) // Use original level for penalty type
             );
-            playerValues.a_c_power = this.applyPenaltyModifier(
-              evolveCard.cPow,
-              originalLevel
-            );
-            playerValues.a_c_attack = evolveCard.cAttack;
-            playerValues.a_t_power = this.applyPenaltyModifier(
-              evolveCard.tPow,
-              originalLevel
-            );
-            playerValues.a_t_attack = evolveCard.tAttack;
-            playerValues.a_x_power = this.applyPenaltyModifier(
-              evolveCard.xPow,
-              originalLevel
-            );
-            playerValues.a_x_attack = evolveCard.xAttack;
-            playerValues.a_x_effect = evolveCard.xEffect;
-            playerValues.a_x_effect_script = evolveCard.xEffectScript;
-            playerValues.a_x_effect_speed = evolveCard.xEffectSpeed;
-            playerValues.a_x_effect_is_jamming = evolveCard.xEffectIsJamming;
-            playerValues.a_x_effect_changes_attack = evolveCard.xEffectChangesAttack;
-            playerValues.a_speciality = evolveCard.specialty as Specialty;
+            this.syncActiveToValues(turn);
 
             // Set base snapshot to current values (these are the new base stats with penalties from original level)
             playerValues.a_base_c_power = playerValues.a_c_power;
