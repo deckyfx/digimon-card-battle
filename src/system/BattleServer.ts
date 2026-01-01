@@ -9,6 +9,7 @@ import {
 } from "./PartnerConfig";
 import { EffectRunner } from "./EffectRunner";
 import type { PlayerContext, EffectContext } from "./EffectContext";
+import { PlayerBattleStateServer } from "./battle-state";
 
 /**
  * Card data from database
@@ -94,6 +95,7 @@ interface StateValuePlayer {
   hand_cards: Record<
     number,
     {
+      id: string; // Card no (string)
       name: string;
       level: string;
       type: string;
@@ -108,6 +110,11 @@ interface StateValuePlayer {
       dpr?: number;
     }
   >;
+  // Card nos for other card locations (for image rendering, string type)
+  a_card_id: string | null; // Active digimon card no
+  support_card_id: string | null; // Support card no
+  dp_top_card_id: string | null; // Top card of DP pile no
+  trash_top_card_id: string | null; // Top card of trash pile no
 }
 
 /**
@@ -147,6 +154,11 @@ class BattleServer extends EventEmitter {
       p1: StateValuePlayer;
       p2: StateValuePlayer;
     };
+  };
+  // Helper instances for DRY elimination
+  private stateHelpers: {
+    p1: PlayerBattleStateServer;
+    p2: PlayerBattleStateServer;
   };
   currentTurn: typeof P1 | typeof P2 | null; // Current turn player
   idleTurn: typeof P1 | typeof P2 | null; // Idle/waiting player
@@ -249,6 +261,10 @@ class BattleServer extends EventEmitter {
           is_turn: false,
           is_idle: false,
           hand_cards: {},
+          a_card_id: null,
+          support_card_id: null,
+          dp_top_card_id: null,
+          trash_top_card_id: null,
         },
         p2: {
           name: p2Data.name,
@@ -297,9 +313,36 @@ class BattleServer extends EventEmitter {
           is_turn: false,
           is_idle: false,
           hand_cards: {},
+          a_card_id: null,
+          support_card_id: null,
+          dp_top_card_id: null,
+          trash_top_card_id: null,
         },
       },
     };
+
+    // Initialize helper instances for DRY elimination
+    this.stateHelpers = {
+      p1: new PlayerBattleStateServer(
+        p1Data.name,
+        p1Data.deck_name,
+        this.state.cards.p1.hand,
+        this.state.cards.p1.active,
+        this.state.cards.p1.support,
+        this.state.cards.p1.dp,
+        this.state.cards.p1.trash
+      ),
+      p2: new PlayerBattleStateServer(
+        p2Data.name,
+        p2Data.deck_name,
+        this.state.cards.p2.hand,
+        this.state.cards.p2.active,
+        this.state.cards.p2.support,
+        this.state.cards.p2.dp,
+        this.state.cards.p2.trash
+      ),
+    };
+
     this.currentTurn = null; // Will be set when battle begins
     this.idleTurn = null;
     this.history = [];
@@ -892,29 +935,36 @@ class BattleServer extends EventEmitter {
       return;
     }
 
+    // TODO: Re-enable mulligan prompt after UI debugging
     // Send prompt to ask if player wants to redraw
-    const answerIndex = await this.sendPrompt(
-      turn,
-      "Are you content with your hand?",
-      ["Redraw", "Keep"]
-    );
+    // const answerIndex = await this.sendPrompt(
+    //   turn,
+    //   "Are you content with your hand?",
+    //   ["Redraw", "Keep"]
+    // );
 
-    if (answerIndex === "1") {
-      // Redraw - discard hand to trash and draw new cards
-      console.log(`[BattleServer ${this.id}] ${turn} chose to redraw`);
+    // if (answerIndex === "1") {
+    //   // Redraw - discard hand to trash and draw new cards
+    //   console.log(`[BattleServer ${this.id}] ${turn} chose to redraw`);
 
-      // Discard all hand cards to trash
-      for (const slot of Array.from(handState.keys())) {
-        this.discardCardFromHand(turn, slot);
-      }
+    //   // Discard all hand cards to trash
+    //   for (const slot of Array.from(handState.keys())) {
+    //     this.discardCardFromHand(turn, slot);
+    //   }
 
-      // Draw again (recursive call)
-      await this.battleDrawingPhase();
-    } else {
-      // Keep - proceed to next phase
-      console.log(`[BattleServer ${this.id}] ${turn} chose to keep hand`);
-      await this.battleSelectDigimonPhase();
-    }
+    //   // Draw again (recursive call)
+    //   await this.battleDrawingPhase();
+    // } else {
+    //   // Keep - proceed to next phase
+    //   console.log(`[BattleServer ${this.id}] ${turn} chose to keep hand`);
+    //   await this.battleSelectDigimonPhase();
+    // }
+
+    // For now, just halt here for UI debugging
+    // But first, send state update so UI can show the drawn cards
+    this.broadcastStateValues();
+    console.log(`[BattleServer ${this.id}] Battle halted after drawing for UI debugging`);
+    // await this.battleSelectDigimonPhase();
   }
 
   private async battleSelectDigimonPhase() {
@@ -2761,41 +2811,22 @@ class BattleServer extends EventEmitter {
   private async broadcastStateValues() {
     // Sync hand cards from state to values for both players
     // Convert Map to Record object to preserve slot indices
-    this.state.values.p1.hand_cards = {};
-    for (const [slot, card] of this.state.cards.p1.hand.entries()) {
-      this.state.values.p1.hand_cards[slot] = {
-        name: card.name,
-        level: card.level || "",
-        type: card.type,
-        specialty: card.specialty,
-        hp: card.hp,
-        cPow: card.cPow,
-        tPow: card.tPow,
-        xPow: card.xPow,
-        xEffect: card.xEffect,
-        support: card.support,
-        dpb: card.dpb,
-        dpr: card.dpr,
-      };
-    }
+    // Sync hand cards using helper methods (replaces 40 lines of duplicate code)
+    this.stateHelpers.p1.syncHandCards();
+    this.stateHelpers.p1.syncCardIds();
+    this.state.values.p1.hand_cards = this.stateHelpers.p1.handCards;
+    this.state.values.p1.a_card_id = this.state.cards.p1.active[0]?.number || null;
+    this.state.values.p1.support_card_id = this.state.cards.p1.support?.number || null;
+    this.state.values.p1.dp_top_card_id = this.stateHelpers.p1.dpTopCardId;
+    this.state.values.p1.trash_top_card_id = this.stateHelpers.p1.trashTopCardId;
 
-    this.state.values.p2.hand_cards = {};
-    for (const [slot, card] of this.state.cards.p2.hand.entries()) {
-      this.state.values.p2.hand_cards[slot] = {
-        name: card.name,
-        level: card.level || "",
-        type: card.type,
-        specialty: card.specialty,
-        hp: card.hp,
-        cPow: card.cPow,
-        tPow: card.tPow,
-        xPow: card.xPow,
-        xEffect: card.xEffect,
-        support: card.support,
-        dpb: card.dpb,
-        dpr: card.dpr,
-      };
-    }
+    this.stateHelpers.p2.syncHandCards();
+    this.stateHelpers.p2.syncCardIds();
+    this.state.values.p2.hand_cards = this.stateHelpers.p2.handCards;
+    this.state.values.p2.a_card_id = this.state.cards.p2.active[0]?.number || null;
+    this.state.values.p2.support_card_id = this.state.cards.p2.support?.number || null;
+    this.state.values.p2.dp_top_card_id = this.stateHelpers.p2.dpTopCardId;
+    this.state.values.p2.trash_top_card_id = this.stateHelpers.p2.trashTopCardId;
 
     // Send all values to both player
     this.sendServerCommand(
