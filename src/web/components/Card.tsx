@@ -64,6 +64,7 @@ interface CardProps {
   showPopover?: boolean; // Enable popover on hover
   popoverImageOnly?: boolean; // Show only image in popover (for DP/Trash)
   onPopoverVisibilityChange?: (visible: boolean) => void; // Notify parent of popover state
+  selectionBadge?: string | null; // Selection badge image URL (e.g., OK badge for pick prompt)
 }
 
 const getBadgeImage = (card: CardData): string => {
@@ -110,6 +111,7 @@ export const Card: React.FC<CardProps> = ({
   showPopover = false,
   popoverImageOnly = false,
   onPopoverVisibilityChange,
+  selectionBadge = null,
 }) => {
   const [isFlipped, setIsFlipped] = useState(!isHidden);
   const [currentAnimation, setCurrentAnimation] = useState<CardAnimation>(animation);
@@ -286,6 +288,15 @@ export const Card: React.FC<CardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Selection Badge (for pick prompts) */}
+      {selectionBadge && (
+        <img
+          src={selectionBadge}
+          alt="Select"
+          className="card-selection-badge"
+        />
+      )}
     </div>
 
     {/* Popover */}

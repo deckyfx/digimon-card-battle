@@ -114,42 +114,17 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
               </button>
             </div>
           ) : prompt.type === "pick" && prompt.options ? (
-            /* Pick Options (Cards or Choices) */
-            <div className="pick-options">
-              {prompt.options.map((option, i) => {
-                const formatted = formatOption(option, i);
-                return (
-                  <button
-                    key={i}
-                    className="pick-button"
-                    onClick={() => handleButtonClick(option)}
-                  >
-                    <span className="option-number">{formatted.number}</span>
-                    <span className="option-text">{formatted.text}</span>
-                    {formatted.card && (
-                      <div className="option-card-preview">
-                        {formatted.card.type === "option" ? (
-                          <span className="card-type">Option</span>
-                        ) : (
-                          <div className="card-stats-mini">
-                            <span>HP: {formatted.card.hp || 0}</span>
-                            <span>○: {formatted.card.cPow || 0}</span>
-                            <span>△: {formatted.card.tPow || 0}</span>
-                            <span>✕: {formatted.card.xPow || 0}</span>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
+            /* Pick Type - Show instruction only, cards/deck are clickable in the game area */
+            <div className="pick-instruction">
+              <p className="instruction-text">
+                Click on the highlighted cards or deck to make your selection.
+              </p>
               {prompt.skipable && (
                 <button
-                  className="pick-button skip-button"
+                  className="skip-button-alt"
                   onClick={() => handleButtonClick("")}
                 >
-                  <span className="option-number">0</span>
-                  <span className="option-text">Skip</span>
+                  Skip
                 </button>
               )}
             </div>

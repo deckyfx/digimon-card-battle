@@ -47,6 +47,40 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
+.info-compact.selectable {
+  border-color: rgba(251, 191, 36, 0.6);
+  animation: pulse-glow 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.8);
+  }
+}
+
+.info-compact .selection-badge {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 32px;
+  z-index: 10;
+  animation: badge-bounce-deck 0.6s ease-in-out infinite;
+}
+
+@keyframes badge-bounce-deck {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-10px);
+  }
+}
+
 .info-compact::before {
   content: '';
   position: absolute;

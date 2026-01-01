@@ -13,6 +13,14 @@ interface ActiveAreaProps {
   level: string;
   specialty: string | null;
   cardId: string | null; // Card no (string)
+  hp: number;
+  cPower: number;
+  tPower: number;
+  xPower: number;
+  cAttack: string | null;
+  tAttack: string | null;
+  xAttack: string | null;
+  xEffect: string | null;
   dpTotal: number;
   dpCount: number;
   dpTopCardId: string | null; // Card no (string)
@@ -28,6 +36,14 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
   level,
   specialty,
   cardId,
+  hp,
+  cPower,
+  tPower,
+  xPower,
+  cAttack,
+  tAttack,
+  xAttack,
+  xEffect,
   dpTotal,
   dpCount,
   dpTopCardId,
@@ -152,6 +168,34 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           {/* Active Digimon */}
           <div className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
+            {/* HP Bar - Always visible */}
+            {hasActiveDigimon && (
+              <div className="hp-bar">
+                <span className="hp-text">{hp}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Attack Stats Zone - Always visible */}
+          <div className="attack-stats-zone">
+            <div className="attack-stat">
+              <img src="/images/icons/attack-circle.svg" alt="Circle" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? cPower : 0}</span>
+            </div>
+            <div className="attack-stat">
+              <img src="/images/icons/attack-triangle.svg" alt="Triangle" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? tPower : 0}</span>
+            </div>
+            <div className="attack-stat">
+              <img src="/images/icons/attack-cross.svg" alt="Cross" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? xPower : 0}</span>
+            </div>
+            <div className="x-effect-text">
+              <span className="x-effect-label">X:</span>
+              <span className="x-effect-value">
+                {hasActiveDigimon && xEffect && xEffect !== "None" ? xEffect : "-"}
+              </span>
+            </div>
           </div>
 
           {/* Support */}
@@ -166,9 +210,37 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
             <Card card={supportCard} size="medium" showPopover={!!supportCard} />
           </div>
 
+          {/* Attack Stats Zone - Left side for opponent, always visible */}
+          <div className="attack-stats-zone">
+            <div className="attack-stat">
+              <img src="/images/icons/attack-circle.svg" alt="Circle" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? cPower : 0}</span>
+            </div>
+            <div className="attack-stat">
+              <img src="/images/icons/attack-triangle.svg" alt="Triangle" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? tPower : 0}</span>
+            </div>
+            <div className="attack-stat">
+              <img src="/images/icons/attack-cross.svg" alt="Cross" className="attack-stat-icon" />
+              <span className="attack-stat-value">{hasActiveDigimon ? xPower : 0}</span>
+            </div>
+            <div className="x-effect-text">
+              <span className="x-effect-label">X:</span>
+              <span className="x-effect-value">
+                {hasActiveDigimon && xEffect && xEffect !== "None" ? xEffect : "-"}
+              </span>
+            </div>
+          </div>
+
           {/* Active Digimon */}
           <div className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
+            {/* HP Bar - Always visible */}
+            {hasActiveDigimon && (
+              <div className="hp-bar">
+                <span className="hp-text">{hp}</span>
+              </div>
+            )}
           </div>
 
           {/* DP */}

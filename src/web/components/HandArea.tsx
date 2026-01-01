@@ -18,6 +18,9 @@ interface HandAreaProps {
   trashTopCardId: string | null;
   winCount: number;
   stateVersion?: number; // Increment when new state arrives to hide popovers
+  prompt?: any; // Current pick prompt
+  onPromptResponse?: (response: string) => void; // Handle prompt response
+  activeDigimonName?: string; // Name of active digimon (empty if no active)
 }
 
 export const HandArea: React.FC<HandAreaProps> = ({
@@ -31,6 +34,9 @@ export const HandArea: React.FC<HandAreaProps> = ({
   trashTopCardId,
   winCount,
   stateVersion = 0,
+  prompt,
+  onPromptResponse,
+  activeDigimonName,
 }) => {
   const [hoveringTrash, setHoveringTrash] = useState(false);
   const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
@@ -82,6 +88,51 @@ export const HandArea: React.FC<HandAreaProps> = ({
     setHoveringTrash(false);
   };
 
+  // Check if we have a pick prompt
+  const hasPickPrompt = prompt && prompt.type === "pick" && prompt.options;
+
+  // Check if this is active digimon selection with empty slot
+  const isActiveDigimonSelection =
+    hasPickPrompt &&
+    prompt.question?.toLowerCase().includes("active") &&
+    (!activeDigimonName || activeDigimonName === "");
+
+  // Parse options to determine which cards/deck should show OK badge or penalty badge
+  const getCardSelectionBadge = (slot: number): string | null => {
+    if (!hasPickPrompt) return null;
+
+    const option = `hand-${slot}`;
+    if (!prompt.options.includes(option)) return null;
+
+    // If selecting active digimon and slot is empty, show penalty badges based on card level
+    if (isActiveDigimonSelection) {
+      const card = cards[slot];
+      if (!card || !card.level) return "/images/badges/badge-select-ok.svg";
+
+      const levelUpper = card.level.toUpperCase();
+      switch (levelUpper) {
+        case "C": // Champion - half penalty
+          return "/images/badges/badge-select-half.svg";
+        case "U": // Ultimate - quarter penalty
+          return "/images/badges/badge-select-quarter.svg";
+        case "R": // Rookie - no penalty
+        default:
+          return "/images/badges/badge-select-ok.svg";
+      }
+    }
+
+    // Default: show OK badge
+    return "/images/badges/badge-select-ok.svg";
+  };
+
+  const isDeckSelectable = hasPickPrompt && prompt.options.includes("deck");
+
+  const handleDeckClick = () => {
+    if (isDeckSelectable && onPromptResponse) {
+      onPromptResponse("deck");
+    }
+  };
+
   // Pile stack - vertical arrangement of deck/trash
   const pileStack = (
     <div className="pile-stack">
@@ -103,30 +154,48 @@ export const HandArea: React.FC<HandAreaProps> = ({
             <div className="info-value">{trashCount}</div>
           </div>
           <div
-            className="info-compact"
+            className={`info-compact ${isDeckSelectable ? 'hoverable selectable' : ''}`}
             style={{
               backgroundImage: deckCount > 0
                 ? 'url(/images/cards/back.png)'
-                : 'none'
+                : 'none',
+              cursor: isDeckSelectable ? 'pointer' : 'default',
             }}
+            onClick={isDeckSelectable ? handleDeckClick : undefined}
           >
             <div className="info-label">Deck</div>
             <div className="info-value">{deckCount}</div>
+            {isDeckSelectable && (
+              <img
+                src="/images/badges/badge-select-ok.svg"
+                alt="Select"
+                className="selection-badge"
+              />
+            )}
           </div>
         </>
       ) : (
         <>
           {/* Top player: Deck on top, Trash on bottom */}
           <div
-            className="info-compact"
+            className={`info-compact ${isDeckSelectable ? 'hoverable selectable' : ''}`}
             style={{
               backgroundImage: deckCount > 0
                 ? 'url(/images/cards/back.png)'
-                : 'none'
+                : 'none',
+              cursor: isDeckSelectable ? 'pointer' : 'default',
             }}
+            onClick={isDeckSelectable ? handleDeckClick : undefined}
           >
             <div className="info-label">Deck</div>
             <div className="info-value">{deckCount}</div>
+            {isDeckSelectable && (
+              <img
+                src="/images/badges/badge-select-ok.svg"
+                alt="Select"
+                className="selection-badge"
+              />
+            )}
           </div>
           <div
             ref={trashRef}
@@ -156,6 +225,7 @@ export const HandArea: React.FC<HandAreaProps> = ({
       <div className="card-slots-compact">
         {[1, 2, 3, 4].map((slot) => {
           const card = cards[slot];
+          const selectionBadge = isMyHand ? getCardSelectionBadge(slot) : null;
           return (
             <Card
               key={slot}
@@ -167,6 +237,7 @@ export const HandArea: React.FC<HandAreaProps> = ({
               onClick={() => handleCardClick(slot)}
               size="medium"
               showPopover={!isHidden && !!card}
+              selectionBadge={selectionBadge}
             />
           );
         })}

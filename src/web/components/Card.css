@@ -5,6 +5,28 @@
   position: relative;
 }
 
+/* Selection Badge (for pick prompts) */
+.card-selection-badge {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 32px;
+  z-index: 100;
+  pointer-events: none;
+  animation: badge-bounce 0.6s ease-in-out infinite;
+}
+
+@keyframes badge-bounce {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-10px);
+  }
+}
+
 /* Size Variants */
 .card-simple.small {
   width: 100px;
@@ -28,6 +50,24 @@
 .card-simple.clickable:hover {
   transform: translateY(-4px);
   filter: brightness(1.2);
+}
+
+/* Highlight selectable cards (when selection badge is shown) */
+.card-simple:has(.card-selection-badge) {
+  animation: card-pulse-glow 1.5s ease-in-out infinite;
+}
+
+.card-simple:has(.card-selection-badge):hover {
+  transform: translateY(-8px) scale(1.05);
+}
+
+@keyframes card-pulse-glow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.9);
+  }
 }
 
 .card-simple.selected {

@@ -290,6 +290,14 @@ export function BattleArena({ battleId, playerId }: Props) {
             level={myPlayer.activeDigimon.level}
             specialty={myPlayer.activeDigimon.specialty}
             cardId={myPlayer.activeDigimon.cardId}
+            hp={myPlayer.activeDigimon.hp}
+            cPower={myPlayer.activeDigimon.cPower}
+            tPower={myPlayer.activeDigimon.tPower}
+            xPower={myPlayer.activeDigimon.xPower}
+            cAttack={myPlayer.activeDigimon.cAttack}
+            tAttack={myPlayer.activeDigimon.tAttack}
+            xAttack={myPlayer.activeDigimon.xAttack}
+            xEffect={myPlayer.activeDigimon.xEffect}
             dpTotal={myPlayer.dpTotal}
             dpCount={myPlayer.dpCount}
             dpTopCardId={myPlayer.dpTopCardId}
@@ -309,6 +317,14 @@ export function BattleArena({ battleId, playerId }: Props) {
             level={opponentPlayer.activeDigimon.level}
             specialty={opponentPlayer.activeDigimon.specialty}
             cardId={opponentPlayer.activeDigimon.cardId}
+            hp={opponentPlayer.activeDigimon.hp}
+            cPower={opponentPlayer.activeDigimon.cPower}
+            tPower={opponentPlayer.activeDigimon.tPower}
+            xPower={opponentPlayer.activeDigimon.xPower}
+            cAttack={opponentPlayer.activeDigimon.cAttack}
+            tAttack={opponentPlayer.activeDigimon.tAttack}
+            xAttack={opponentPlayer.activeDigimon.xAttack}
+            xEffect={opponentPlayer.activeDigimon.xEffect}
             dpTotal={opponentPlayer.dpTotal}
             dpCount={opponentPlayer.dpCount}
             dpTopCardId={opponentPlayer.dpTopCardId}
@@ -332,6 +348,9 @@ export function BattleArena({ battleId, playerId }: Props) {
             trashTopCardId={myPlayer.trashTopCardId}
             winCount={myPlayer.winCount}
             stateVersion={stateVersion}
+            prompt={pendingPrompt}
+            onPromptResponse={handlePromptResponse}
+            activeDigimonName={myPlayer.activeDigimon.name}
           />
           <div className="player-header">
             <h3 className="player-name">{myPlayer.name}</h3>

@@ -117,7 +117,100 @@
 
 /* Digimon Slot */
 .digimon-slot {
-  /* Card component handles its own styling */
+  position: relative;
+}
+
+/* HP Bar - Always visible at bottom */
+.hp-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.7);
+  padding: 6px 12px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  border-radius: 0 0 8px 8px;
+}
+
+.hp-text {
+  font-size: 18px;
+  font-weight: bold;
+  color: white;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000;
+}
+
+/* Attack Stats Zone - Beside active digimon */
+.attack-stats-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: rgba(17, 24, 39, 0.6);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  min-width: 130px;
+}
+
+.attack-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.attack-stat-icon {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+}
+
+.attack-stat-value {
+  font-size: 18px;
+  font-weight: bold;
+  color: white;
+  min-width: 30px;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000;
+}
+
+.x-effect-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.x-effect-label {
+  font-size: 18px;
+  font-weight: bold;
+  color: #3b82f6;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000;
+}
+
+.x-effect-value {
+  font-size: 14px;
+  color: white;
+  flex: 1;
+  text-shadow:
+    -1px -1px 0 #000,
+     1px -1px 0 #000,
+    -1px  1px 0 #000,
+     1px  1px 0 #000;
 }
 
 /* Support Slot */
