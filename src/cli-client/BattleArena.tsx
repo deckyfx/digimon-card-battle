@@ -8,8 +8,7 @@ import { PlayerInfo } from "./PlayerInfo";
 import { HandArea } from "./HandArea";
 import { ActiveArea } from "./ActiveArea";
 import { WinIndicator } from "./WinIndicator";
-import { log } from "./logger";
-import type { IBattleState, IPlayerBattleState, IHandCardValue } from "../system/battle-state";
+import type { IBattleState, IHandCardValue } from "../system/battle-state";
 
 interface BattleArenaProps {
   p1Name: string;

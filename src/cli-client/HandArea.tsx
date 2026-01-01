@@ -4,7 +4,7 @@
 import React from "react";
 import { Box, Text } from "ink";
 import { TitledBox } from "@mishieck/ink-titled-box";
-import { log } from "./logger";
+import { getSpecialtyTerminalColor } from "../web/utils/cardColors";
 
 interface CardData {
   number?: string;
@@ -37,24 +37,6 @@ export const HandArea: React.FC<HandAreaProps> = ({ cards }) => {
     isValid: !!(card && (card.name || card.number))
   }));
 
-  const getSpecialtyColor = (specialty?: string): string => {
-    if (!specialty) return "gray";
-    switch (specialty) {
-      case "Fire":
-        return "red";
-      case "Ice":
-        return "cyan";
-      case "Nature":
-        return "green";
-      case "Darkness":
-        return "magenta";
-      case "Rare":
-        return "yellow";
-      default:
-        return "white";
-    }
-  };
-
   return (
     <Box>
       {[1, 2, 3, 4].map((slot) => {
@@ -68,7 +50,7 @@ export const HandArea: React.FC<HandAreaProps> = ({ cards }) => {
             ? "white"
             : isOption
             ? "gray"
-            : getSpecialtyColor(card.specialty)
+            : getSpecialtyTerminalColor(card.specialty)
           : "gray";
 
         const card_level = card?.level && !isOption ? `[${card.level}] ` : "";
