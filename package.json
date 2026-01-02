@@ -22,9 +22,12 @@
     "@types/react-dom": "^19.2.3",
     "drizzle-orm": "^0.45.1",
     "elysia": "^1.4.19",
+    "framer-motion": "^12.23.26",
     "ink": "^6.6.0",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "winston": "^3.19.0",
+    "winston-daily-rotate-file": "^5.0.0"
   },
   "peerDependencies": {
     "typescript": "^5"

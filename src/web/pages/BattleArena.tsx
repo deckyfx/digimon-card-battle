@@ -5,6 +5,16 @@ import { ActiveArea } from "../components/ActiveArea";
 import { PromptDialog } from "../components/PromptDialog";
 import type { CardData } from "../components/Card";
 import type { IBattleState, IPlayerBattleState } from "../../system/battle-state";
+import { SignalQueueProvider, useSignalQueue } from "../contexts/SignalQueueContext";
+import type {
+  MoveSignal,
+  StateSignal,
+  PromptSignal,
+  PickSignal,
+  AttackSignal,
+  InfoSignal,
+  CueSignal,
+} from "../types/signals";
 import "./BattleArena.css";
 
 interface Props {
@@ -13,26 +23,21 @@ interface Props {
 }
 
 /**
- * BattleArena - Main battle page with TUI-inspired layout
- * Layout Structure:
- * - Top: Opponent's hand area
- * - Middle (Prompt Area): Interactive prompts and dialogs
- * - Middle (Battle Area): Active Digimon cards (P1 vs P2)
- * - Bottom: Player's hand area
- * - Bottom: Phase information
+ * BattleArenaInner - Inner component that uses the SignalQueueContext
+ * Handles WebSocket connections and signal processing
  */
-export function BattleArena({ battleId, playerId }: Props) {
+function BattleArenaInner({ battleId, playerId }: Props) {
+  // Use signal queue context
+  const { enqueueSignal, battleState, currentPrompt, zones, setMyPlayerKey, hidingZones } = useSignalQueue();
   const [connected, setConnected] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
-  const [battleState, setBattleState] = useState<IBattleState | null>(null);
   const [stateVersion, setStateVersion] = useState(0);
-  const [pendingPrompt, setPendingPrompt] = useState<any>(null);
   const [selectedCardSlot, setSelectedCardSlot] = useState<number | undefined>(
     undefined
   );
   const [error, setError] = useState<string | null>(null);
   const [client, setClient] = useState<ClientSDK | null>(null);
-  const [myPlayerKey, setMyPlayerKey] = useState<"p1" | "p2" | null>(null);
+  const [myPlayerKey, setLocalPlayerKey] = useState<"p1" | "p2" | null>(null);
 
   useEffect(() => {
     const wsUrl = `ws://localhost:10020/ws/battle`;
@@ -44,79 +49,109 @@ export function BattleArena({ battleId, playerId }: Props) {
       setConnected(true);
       setError(null);
 
-      // Set player key from server
+      // Set player key from server (both local state and context)
       if (data.playerKey) {
-        setMyPlayerKey(data.playerKey);
+        setLocalPlayerKey(data.playerKey); // Local state for component logic
+        setMyPlayerKey(data.playerKey); // Context for animation system
       }
     };
 
     newClient.onServerCommand = (command: string) => {
       const parts = command.split("|");
       const commandType = parts[0];
+      const timestamp = Date.now();
 
+      // Parse and enqueue signals instead of executing directly
       switch (commandType) {
         case "ui": {
+          const cmdId = parts[1];
           const subtype = parts[2];
-          if (subtype === "set-value-msgpack") {
-            // Handle MessagePack-encoded state (30-50% smaller)
-            (async () => {
-              try {
-                const base64Data = parts[4];
-                if (!base64Data) {
-                  console.error("No base64 data in set-value-msgpack message");
-                  return;
-                }
-                const { BattleStateClient } = await import("../../system/battle-state");
-                const state = BattleStateClient.deserialize(base64Data);
-                setBattleState({
-                  p1: state.p1,
-                  p2: state.p2,
-                });
-                setStateVersion((v) => v + 1);
-              } catch (err) {
-                console.error("Failed to deserialize MessagePack battle state:", err);
-              }
-            })();
+
+          if (subtype === "move-card") {
+            // Move animation signal
+            // Format: ui|cmdId|move-card|player|from|to|movingCardId|sourceAfterCardId|targetAfterCardId
+            const signal: MoveSignal = {
+              type: "move",
+              id: cmdId || "",
+              player: parts[3] || "p1", // "p1" or "p2"
+              from: parts[4] || "deck", // "deck", "hand-1", etc.
+              to: parts[5] || "hand-1", // "hand-2", "active", etc.
+              movingCardId: parts[6] || "", // Card being animated
+              sourceAfterCardId: parts[7] || "", // What source shows after
+              targetAfterCardId: parts[8] || "", // What target shows after
+              timestamp,
+            };
+            enqueueSignal(signal);
+          } else if (subtype === "set-value-msgpack") {
+            // State update signal
+            const signal: StateSignal = {
+              type: "state",
+              id: cmdId || "",
+              data: parts[4] || "", // MessagePack base64
+              timestamp,
+            };
+            enqueueSignal(signal);
+            setStateVersion((v) => v + 1);
           } else if (subtype === "set-value") {
-            // Legacy JSON support (for backwards compatibility)
-            try {
-              const jsonData = parts.slice(4).join("|") || "{}";
-              const data = JSON.parse(jsonData);
-              setBattleState(data);
-              setStateVersion((v) => v + 1);
-            } catch (err) {
-              console.error("Failed to parse battle state:", err);
-            }
+            // Legacy JSON support - also enqueue as state signal
+            const signal: StateSignal = {
+              type: "state",
+              id: cmdId || "",
+              data: parts.slice(4).join("|") || "{}",
+              timestamp,
+            };
+            enqueueSignal(signal);
+            setStateVersion((v) => v + 1);
           }
           break;
         }
 
         case "prompt": {
-          const commandId = parts[1];
-          const question = parts[3];
-          const buttons = parts.slice(4);
-          setPendingPrompt({ commandId, question, buttons, type: "prompt" });
+          const signal: PromptSignal = {
+            type: "prompt",
+            id: parts[1] || "",
+            question: parts[3] || "",
+            buttons: parts.slice(4),
+            timestamp,
+          };
+          enqueueSignal(signal);
           break;
         }
 
         case "pick": {
-          const commandId = parts[1];
-          const question = parts[3];
-          const skipable = parts[4] === "1";
-          const sources = parts.slice(5);
-          setPendingPrompt({
-            commandId,
-            question,
-            options: sources,
-            skipable,
+          const signal: PickSignal = {
             type: "pick",
-          });
+            id: parts[1] || "",
+            question: parts[3] || "",
+            options: parts.slice(5),
+            skipable: parts[4] === "1",
+            timestamp,
+          };
+          enqueueSignal(signal);
           break;
         }
 
         case "attack": {
-          const commandId = parts[1];
-          setPendingPrompt({ commandId, type: "attack" });
+          // Attack selection prompt (NOT animation - that comes via cue later)
+          // Format: attack|cmdId
+          const signal: AttackSignal = {
+            type: "attack",
+            id: parts[1] || "",
+            timestamp,
+          };
+          enqueueSignal(signal);
+          break;
+        }
+
+        case "cue": {
+          const signal: CueSignal = {
+            type: "cue",
+            id: parts[1] || "",
+            cue: parts[2] || "",
+            params: parts.slice(3),
+            timestamp,
+          };
+          enqueueSignal(signal);
           break;
         }
       }
@@ -161,9 +196,9 @@ export function BattleArena({ battleId, playerId }: Props) {
 
   const handleCardClick = (slot: number) => {
     // If there's a pending pick prompt, send the card selection
-    if (pendingPrompt && pendingPrompt.type === "pick") {
+    if (currentPrompt && currentPrompt.type === "pick") {
       const option = `hand-${slot}`;
-      if (pendingPrompt.options.includes(option)) {
+      if (currentPrompt.options.includes(option)) {
         handlePromptResponse(option);
         setSelectedCardSlot(undefined);
         return;
@@ -175,26 +210,29 @@ export function BattleArena({ battleId, playerId }: Props) {
   };
 
   const handlePromptResponse = (response: string) => {
-    if (!client || !pendingPrompt) return;
+    if (!client || !currentPrompt) return;
 
-    if (pendingPrompt.type === "attack") {
+    if (currentPrompt.type === "attack") {
       client.send({
         type: "attack",
-        data: `attack:${pendingPrompt.commandId}:${myPlayerKey}:${response}`,
+        data: `attack:${currentPrompt.id}:${myPlayerKey}:${response}`,
       });
-    } else if (pendingPrompt.type === "pick") {
+    } else if (currentPrompt.type === "pick") {
       client.send({
         type: "report",
-        data: `report:${pendingPrompt.commandId}:${response}`,
+        data: `report:${currentPrompt.id}:${response}`,
       });
     } else {
       client.send({
         type: "report",
-        data: `report:${pendingPrompt.commandId}:${response}`,
+        data: `report:${currentPrompt.id}:${response}`,
       });
     }
 
-    setPendingPrompt(null);
+    // Call onRespond to continue queue processing
+    if (currentPrompt.onRespond) {
+      currentPrompt.onRespond();
+    }
   };
 
   // Error state
@@ -279,6 +317,16 @@ export function BattleArena({ battleId, playerId }: Props) {
             trashTopCardId={opponentPlayer.trashTopCardId}
             winCount={opponentPlayer.winCount}
             stateVersion={stateVersion}
+            zoneRefs={[
+              zones["p2-hand-1"],
+              zones["p2-hand-2"],
+              zones["p2-hand-3"],
+              zones["p2-hand-4"],
+            ]}
+            deckRef={zones["p2-deck"]}
+            trashRef={zones["p2-trash"]}
+            hidingZones={hidingZones}
+            playerKey="p2"
           />
         </div>
 
@@ -306,6 +354,9 @@ export function BattleArena({ battleId, playerId }: Props) {
             supportEffect={myPlayer.supportCard.effect}
             supportFaceDown={myPlayer.supportCard.faceDown}
             stateVersion={stateVersion}
+            activeRef={zones["p1-active"]}
+            supportRef={zones["p1-support"]}
+            dpRef={zones["p1-dp"]}
           />
 
           <div className="vs-divider">
@@ -334,6 +385,9 @@ export function BattleArena({ battleId, playerId }: Props) {
             supportEffect={opponentPlayer.supportCard.effect}
             supportFaceDown={opponentPlayer.supportCard.faceDown}
             stateVersion={stateVersion}
+            activeRef={zones["p2-active"]}
+            supportRef={zones["p2-support"]}
+            dpRef={zones["p2-dp"]}
           />
         </div>
 
@@ -350,9 +404,19 @@ export function BattleArena({ battleId, playerId }: Props) {
             trashTopCardId={myPlayer.trashTopCardId}
             winCount={myPlayer.winCount}
             stateVersion={stateVersion}
-            prompt={pendingPrompt}
+            prompt={currentPrompt}
             onPromptResponse={handlePromptResponse}
             activeDigimonName={myPlayer.activeDigimon.name}
+            zoneRefs={[
+              zones["p1-hand-1"],
+              zones["p1-hand-2"],
+              zones["p1-hand-3"],
+              zones["p1-hand-4"],
+            ]}
+            deckRef={zones["p1-deck"]}
+            trashRef={zones["p1-trash"]}
+            hidingZones={hidingZones}
+            playerKey="p1"
           />
           <div className="player-header">
             <h3 className="player-name">{myPlayer.name}</h3>
@@ -368,12 +432,12 @@ export function BattleArena({ battleId, playerId }: Props) {
       </div>
 
       {/* Prompt Dialog */}
-      {pendingPrompt && (
+      {currentPrompt && (
         <PromptDialog
-          prompt={pendingPrompt}
+          prompt={currentPrompt}
           handCards={myPlayer.handCards}
           attackInfo={
-            pendingPrompt.type === "attack"
+            currentPrompt.type === "attack"
               ? {
                   cAttack: myPlayer.activeDigimon.cAttack,
                   cPower: myPlayer.activeDigimon.cPower,
@@ -389,5 +453,16 @@ export function BattleArena({ battleId, playerId }: Props) {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * BattleArena - Wrapper component that provides SignalQueueProvider
+ */
+export function BattleArena(props: Props) {
+  return (
+    <SignalQueueProvider>
+      <BattleArenaInner {...props} />
+    </SignalQueueProvider>
   );
 }

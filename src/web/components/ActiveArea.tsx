@@ -30,6 +30,10 @@ interface ActiveAreaProps {
   supportEffect: string | null;
   supportFaceDown: boolean; // Server-controlled: true = show as face-down card back
   stateVersion?: number; // Increment when new state arrives to hide popovers
+  // Animation zone refs
+  activeRef?: React.RefObject<HTMLDivElement | null>;
+  supportRef?: React.RefObject<HTMLDivElement | null>;
+  dpRef?: React.RefObject<HTMLDivElement | null>;
 }
 
 export const ActiveArea: React.FC<ActiveAreaProps> = ({
@@ -54,10 +58,16 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
   supportEffect,
   supportFaceDown,
   stateVersion = 0,
+  activeRef,
+  supportRef,
+  dpRef: dpRefProp,
 }) => {
   const [hoveringDP, setHoveringDP] = useState(false);
   const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
-  const dpRef = useRef<HTMLDivElement>(null);
+  const dpRefLocal = useRef<HTMLDivElement>(null);
+
+  // Use provided ref or fallback to local ref
+  const dpRef = dpRefProp || dpRefLocal;
 
   const hasActiveDigimon = name && name !== "" && cardId;
   const hasSupport = supportCardId && supportCardName;
@@ -180,7 +190,7 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           </div>
 
           {/* Active Digimon */}
-          <div className="digimon-slot">
+          <div ref={activeRef} className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
             {/* HP Bar - Always rendered to preserve animation state */}
             <div className="hp-bar" style={{ visibility: hasActiveDigimon ? 'visible' : 'hidden' }}>
@@ -211,14 +221,14 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           </div>
 
           {/* Support */}
-          <div className="support-slot">
+          <div ref={supportRef} className="support-slot">
             <Card card={supportCard} size="medium" showPopover={!!supportCard} />
           </div>
         </>
       ) : (
         <>
           {/* Support */}
-          <div className="support-slot">
+          <div ref={supportRef} className="support-slot">
             <Card card={supportCard} size="medium" showPopover={!!supportCard} />
           </div>
 
@@ -245,7 +255,7 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
           </div>
 
           {/* Active Digimon */}
-          <div className="digimon-slot">
+          <div ref={activeRef} className="digimon-slot">
             <Card card={activeCard} size="large" showPopover={!!activeCard} />
             {/* HP Bar - Always rendered to preserve animation state */}
             <div className="hp-bar" style={{ visibility: hasActiveDigimon ? 'visible' : 'hidden' }}>

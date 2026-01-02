@@ -1,0 +1,50 @@
+/**
+ * BattleCountdown Styles - Full-screen countdown overlay
+ */
+
+.battle-countdown-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000; /* Above AnimationLayer (9999) */
+  backdrop-filter: blur(4px);
+}
+
+.countdown-number {
+  font-size: 15rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow:
+    0 0 20px rgba(255, 255, 255, 0.8),
+    0 0 40px rgba(255, 215, 0, 0.6),
+    0 0 60px rgba(255, 215, 0, 0.4),
+    0 4px 8px rgba(0, 0, 0, 0.5);
+  font-family: 'Arial Black', sans-serif;
+  line-height: 1;
+  user-select: none;
+}
+
+/* Responsive sizing */
+@media (max-width: 1024px) {
+  .countdown-number {
+    font-size: 12rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .countdown-number {
+    font-size: 10rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .countdown-number {
+    font-size: 8rem;
+  }
+}

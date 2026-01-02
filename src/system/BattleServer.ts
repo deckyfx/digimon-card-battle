@@ -51,10 +51,11 @@ interface PlayerData {
  * - Server layer listens to events and forwards to clients
  */
 
-const DEBUG__HALT_AFTER_DRAW_CARD = false;
-
 const P1 = "p1";
 const P2 = "p2";
+
+const DEBUG__HALT_AFTER_DRAW_CARD = false;
+const DEBUG__LOCK_FIRST_TURN = P2;
 
 class BattleServer extends EventEmitter {
   id: string;
@@ -295,6 +296,54 @@ class BattleServer extends EventEmitter {
   }
 
   /**
+   * Broadcast move-card UI animation command with source/target after states
+   * @param player - Player making the move ("p1" or "p2")
+   * @param from - Source zone (e.g., "deck", "hand-1", "active")
+   * @param to - Target zone (e.g., "hand-2", "active", "trash")
+   * @param movingCardId - Card being moved ("", "back", or card number)
+   * @param sourceAfterCardId - Optional: What source shows after (auto-calculated if not provided)
+   * @param targetAfterCardId - Optional: What target shows after (auto-calculated if not provided)
+   */
+  private broadcastUIEffectMoveCard(
+    player: typeof P1 | typeof P2,
+    from: string,
+    to: string,
+    movingCardId: string,
+    sourceAfterCardId?: string,
+    targetAfterCardId?: string
+  ) {
+    const playerState = this.state[player];
+
+    // Auto-calculate sourceAfterCardId if not provided
+    let sourceAfter = sourceAfterCardId;
+    if (sourceAfter === undefined) {
+      if (from === "deck") {
+        sourceAfter = playerState.deck.length > 0 ? "back" : "";
+      } else if (from === "trash") {
+        sourceAfter = playerState.trash.length > 0 ? playerState.trash[playerState.trash.length - 1]?.number || "" : "";
+      } else if (from === "dp") {
+        sourceAfter = playerState.dp.length > 0 ? "back" : "";
+      } else if (from === "active") {
+        sourceAfter = playerState.active.length > 0 ? playerState.active[playerState.active.length - 1]?.number || "" : "";
+      } else {
+        // Hand slots, support, etc. - become empty
+        sourceAfter = "";
+      }
+    }
+
+    // Auto-calculate targetAfterCardId if not provided
+    let targetAfter = targetAfterCardId;
+    if (targetAfter === undefined) {
+      // Usually the card that just arrived (for piles it becomes the new top)
+      targetAfter = movingCardId;
+    }
+
+    this.broadcastCommand(
+      `ui|${this.generateCommandId()}|move-card|${player}|${from}|${to}|${movingCardId}|${sourceAfter}|${targetAfter}`
+    );
+  }
+
+  /**
    * Draw a card from deck to hand slot
    * @param player - Target player
    * @param slot - Hand slot number (1-4)
@@ -307,9 +356,8 @@ class BattleServer extends EventEmitter {
 
     if (card) {
       // Send visual move command FIRST (before state update)
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|move-card|${player}|deck|hand-${slot}`
-      );
+      const movingCardId = card.number || "";
+      this.broadcastUIEffectMoveCard(player, "deck", `hand-${slot}`, movingCardId);
 
       // Add to hand state
       playerState.hand.set(slot, card);
@@ -333,9 +381,8 @@ class BattleServer extends EventEmitter {
 
     if (card) {
       // Send visual move FIRST (before removing from hand)
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|move-card|${player}|hand-${slot}|trash`
-      );
+      const movingCardId = card.number || "";
+      this.broadcastUIEffectMoveCard(player, `hand-${slot}`, "trash", movingCardId);
 
       // Add to trash pile
       playerState.trash.push(card);
@@ -516,7 +563,11 @@ class BattleServer extends EventEmitter {
   private switchTurn(current: typeof P1 | typeof P2 | null = null): void {
     if (!current) {
       // Random first turn
-      this.currentTurn = Math.random() < 0.5 ? P1 : P2;
+      if (DEBUG__LOCK_FIRST_TURN) {
+        this.currentTurn = DEBUG__LOCK_FIRST_TURN;
+      } else {
+        this.currentTurn = Math.random() < 0.5 ? P1 : P2;
+      }
     } else {
       // Switch turns
       this.currentTurn = current === P1 ? P2 : P1;
@@ -743,9 +794,8 @@ class BattleServer extends EventEmitter {
         armorState.delete(partnerArmorSlot);
 
         // Send visual move command for partner to active
-        this.broadcastCommand(
-          `ui|${this.generateCommandId()}|move-card|${turn}|hand-${selectedSlot}|active`
-        );
+        const movingCardId = selectedCard.number || "";
+        this.broadcastUIEffectMoveCard(turn, `hand-${selectedSlot}`, "active", movingCardId);
 
         // Move partner from hand to active
         activeState.push(selectedCard);
@@ -777,9 +827,8 @@ class BattleServer extends EventEmitter {
     // If no armor digivolution, continue with normal flow
     if (!armorDigivolved) {
       // Send visual move command FIRST (before state update) so client can animate while card still visible
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|move-card|${turn}|hand-${selectedSlot}|active`
-      );
+      const movingCardId = selectedCard.number || "";
+      this.broadcastUIEffectMoveCard(turn, `hand-${selectedSlot}`, "active", movingCardId);
 
       // Move card from hand to active slot
       activeState.push(selectedCard);
@@ -808,9 +857,8 @@ class BattleServer extends EventEmitter {
         );
 
         // Send visual move FIRST (before state update)
-        this.broadcastCommand(
-          `ui|${this.generateCommandId()}|move-card|${turn}|active|hand-${selectedSlot}`
-        );
+        const movingCardId = selectedCard.number || "";
+        this.broadcastUIEffectMoveCard(turn, "active", `hand-${selectedSlot}`, movingCardId);
 
         handState.set(selectedSlot, selectedCard);
         activeState.pop();
@@ -879,9 +927,8 @@ class BattleServer extends EventEmitter {
 
           if (dpCard) {
             // Send visual move FIRST (before removing from hand)
-            this.broadcastCommand(
-              `ui|${this.generateCommandId()}|move-card|${turn}|hand-${dpSlot}|dp`
-            );
+            const movingCardId = dpCard.number || "";
+            this.broadcastUIEffectMoveCard(turn, `hand-${dpSlot}`, "dp", movingCardId);
 
             // Add to DP pile
             dpState.push(dpCard);
@@ -977,9 +1024,8 @@ class BattleServer extends EventEmitter {
 
           if (evolveCard) {
             // Send visual move FIRST (before removing from hand)
-            this.broadcastCommand(
-              `ui|${this.generateCommandId()}|move-card|${turn}|hand-${evolveSlot}|active`
-            );
+            const movingCardId = evolveCard.number || "";
+            this.broadcastUIEffectMoveCard(turn, `hand-${evolveSlot}`, "active", movingCardId);
 
             // Stack new digimon on top of active
             activeState.push(evolveCard);
@@ -1143,17 +1189,16 @@ class BattleServer extends EventEmitter {
       // Apply turn player's support
       if (turnSupportCard) {
         if (turnSupportFromDeck) {
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${turn}|deck|support`
-          );
+          // Face-down support from deck
+          this.broadcastUIEffectMoveCard(turn, "deck", "support", "back");
           this.state[turn].support = turnSupportCard;
           this.state[turn].deckCount = turnDeckState.length;
           // Hidden - client shows card back (cardId: null)
           this.state[turn].setSupportCard(turnSupportCard, true);
         } else if (turnSupportSlot) {
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${turn}|hand-${turnSupportSlot}|support`
-          );
+          // Face-up support from hand
+          const movingCardId = turnSupportCard.number || "";
+          this.broadcastUIEffectMoveCard(turn, `hand-${turnSupportSlot}`, "support", movingCardId);
           this.state[turn].support = turnSupportCard;
           turnHandState.delete(turnSupportSlot);
           // Hidden - client shows card back (cardId: null)
@@ -1247,17 +1292,16 @@ class BattleServer extends EventEmitter {
       // Apply idle player's support
       if (idleSupportCard) {
         if (idleSupportFromDeck) {
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${idle}|deck|support`
-          );
+          // Face-down support from deck
+          this.broadcastUIEffectMoveCard(idle, "deck", "support", "back");
           this.state[idle].support = idleSupportCard;
           this.state[idle].deckCount = idleDeckState.length;
           // Hidden - client shows card back (cardId: null)
           this.state[idle].setSupportCard(idleSupportCard, true);
         } else if (idleSupportSlot) {
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${idle}|hand-${idleSupportSlot}|support`
-          );
+          // Face-up support from hand
+          const movingCardId = idleSupportCard.number || "";
+          this.broadcastUIEffectMoveCard(idle, `hand-${idleSupportSlot}`, "support", movingCardId);
           this.state[idle].support = idleSupportCard;
           idleHandState.delete(idleSupportSlot);
           // Hidden - client shows card back (cardId: null)
@@ -1484,7 +1528,9 @@ class BattleServer extends EventEmitter {
       // Reveal the support card (send cardId to client)
       this.state.p1.setSupportCard(actualCard, false);
       console.log(
-        `[BattleServer ${this.id}] P1 reveals support: ${actualCard.name} - ${actualCard.support || "None"}`
+        `[BattleServer ${this.id}] P1 reveals support: ${actualCard.name} - ${
+          actualCard.support || "None"
+        }`
       );
     }
 
@@ -1493,7 +1539,9 @@ class BattleServer extends EventEmitter {
       // Reveal the support card (send cardId to client)
       this.state.p2.setSupportCard(actualCard, false);
       console.log(
-        `[BattleServer ${this.id}] P2 reveals support: ${actualCard.name} - ${actualCard.support || "None"}`
+        `[BattleServer ${this.id}] P2 reveals support: ${actualCard.name} - ${
+          actualCard.support || "None"
+        }`
       );
     }
 
@@ -1825,11 +1873,8 @@ class BattleServer extends EventEmitter {
         const card = deckState.pop();
         if (card) {
           handState.set(emptySlots[i]!, card);
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${player}|deck|hand-${
-              emptySlots[i]
-            }`
-          );
+          const movingCardId = card.number || "";
+          this.broadcastUIEffectMoveCard(player, "deck", `hand-${emptySlots[i]}`, movingCardId);
         }
       }
 
@@ -1934,19 +1979,15 @@ class BattleServer extends EventEmitter {
         );
         movedCards.forEach((card, i) => {
           handMap.set(emptySlots[i]!, card);
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${player}|${from}|hand-${
-              emptySlots[i]
-            }`
-          );
+          const movingCardId = card.number || "";
+          this.broadcastUIEffectMoveCard(player, from, `hand-${emptySlots[i]}`, movingCardId);
         });
       } else {
         const arrayZone = targetZone as CardData[];
         movedCards.forEach((card) => {
           arrayZone.push(card);
-          this.broadcastCommand(
-            `ui|${this.generateCommandId()}|move-card|${player}|${from}|${to}`
-          );
+          const movingCardId = card.number || "";
+          this.broadcastUIEffectMoveCard(player, from, to, movingCardId);
         });
       }
 
@@ -2431,14 +2472,15 @@ class BattleServer extends EventEmitter {
     // Update win count
     winnerValues.winCount++;
 
+    // Capture cardId before resetting
+    const loserActiveCardId = loserValues.activeDigimon.cardId || "";
+
     // Reset loser's active values
     loserValues.activeDigimon = ActiveDigimonValue.empty();
     loserValues.trashCount = loserTrashState.length;
 
     // Visual move to trash for BOTH players (for animation)
-    this.broadcastCommand(
-      `ui|${this.generateCommandId()}|move-card|${loser}|active|trash`
-    );
+    this.broadcastUIEffectMoveCard(loser, "active", "trash", loserActiveCardId);
 
     // Send updated values
     this.broadcastStateValues();
@@ -2471,6 +2513,7 @@ class BattleServer extends EventEmitter {
     // P1 support
     if (this.state.p1.support) {
       const supportCard = this.state.p1.support;
+      const movingCardId = supportCard.number || "";
       this.state.p1.trash.push(supportCard);
       this.state.p1.support = null;
 
@@ -2478,14 +2521,13 @@ class BattleServer extends EventEmitter {
       this.state.p1.trashCount = this.state.p1.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|move-card|p1|support|trash`
-      );
+      this.broadcastUIEffectMoveCard(P1, "support", "trash", movingCardId);
     }
 
     // P2 support
     if (this.state.p2.support) {
       const supportCard = this.state.p2.support;
+      const movingCardId = supportCard.number || "";
       this.state.p2.trash.push(supportCard);
       this.state.p2.support = null;
 
@@ -2493,9 +2535,7 @@ class BattleServer extends EventEmitter {
       this.state.p2.trashCount = this.state.p2.trash.length;
 
       // Visual move to trash for BOTH players (for animation)
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|move-card|p2|support|trash`
-      );
+      this.broadcastUIEffectMoveCard(P2, "support", "trash", movingCardId);
     }
 
     // Send updated values
@@ -2588,6 +2628,11 @@ class BattleServer extends EventEmitter {
     this.emit("battleBegin", {
       battleId: this.id,
     });
+
+    // Trigger battle start countdown (3-2-1)
+    this.broadcastCommand(
+      `cue|${this.generateCommandId()}|battle-start`
+    );
 
     // Step 1. Choose randomly who will start 1st attack
     this.switchTurn(); // Randomly select first player

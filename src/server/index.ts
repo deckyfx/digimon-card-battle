@@ -8,14 +8,27 @@ import { partnersRoutes } from "./routes/partners";
 import { lobbiesRoutes } from "./routes/lobbies";
 import { lobbyWsRoutes } from "./routes/lobby-ws";
 import { battleWsRoutes } from "./routes/battle-ws";
+import logger from "../logger";
 
 const PORT = Number(process.env.PORT) || 10020;
+
+// HTTP request logging middleware
+const httpLogger = (app: Elysia) =>
+  app.onRequest(({ request }) => {
+    const url = new URL(request.url);
+    logger.http(`${request.method} ${url.pathname}`, {
+      method: request.method,
+      url: url.pathname,
+      timestamp: new Date().toISOString(),
+    });
+  });
 
 /**
  * Digimon Card Battle API Server with Fullstack Dev Server
  */
 const app = new Elysia()
   .use(cors())
+  .use(httpLogger)
   // Serve static files from src/web/ (includes /images/cards/)
   // with HMR support
   .use(
@@ -85,6 +98,13 @@ const app = new Elysia()
   .use(battleWsRoutes)
   .listen(PORT);
 
+logger.info(`🎴 Digimon Card Battle Server started`, {
+  port: app.server?.port,
+  environment: process.env.NODE_ENV || "development",
+  url: `http://localhost:${app.server?.port}`,
+});
+
+// Console output now automatically routed through winston logger
 console.log(
   `🎴 Digimon Card Battle Server running at http://localhost:${app.server?.port}`
 );

@@ -21,6 +21,17 @@ interface HandAreaProps {
   prompt?: any; // Current pick prompt
   onPromptResponse?: (response: string) => void; // Handle prompt response
   activeDigimonName?: string; // Name of active digimon (empty if no active)
+  // Animation zone refs
+  zoneRefs?: [
+    React.RefObject<HTMLDivElement | null>,
+    React.RefObject<HTMLDivElement | null>,
+    React.RefObject<HTMLDivElement | null>,
+    React.RefObject<HTMLDivElement | null>
+  ];
+  deckRef?: React.RefObject<HTMLDivElement | null>;
+  trashRef?: React.RefObject<HTMLDivElement | null>;
+  hidingZones?: Set<string>; // Zones currently animating FROM (should be hidden)
+  playerKey?: string; // "p1" or "p2" to identify which player's zones
 }
 
 export const HandArea: React.FC<HandAreaProps> = ({
@@ -37,10 +48,18 @@ export const HandArea: React.FC<HandAreaProps> = ({
   prompt,
   onPromptResponse,
   activeDigimonName,
+  zoneRefs,
+  deckRef,
+  trashRef: trashRefProp,
+  hidingZones,
+  playerKey,
 }) => {
   const [hoveringTrash, setHoveringTrash] = useState(false);
   const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
-  const trashRef = useRef<HTMLDivElement>(null);
+  const trashRefLocal = useRef<HTMLDivElement>(null);
+
+  // Use provided ref or fallback to local ref
+  const trashRef = trashRefProp || trashRefLocal;
 
   const handleCardClick = (slot: number) => {
     if (isMyHand && onCardClick) {
@@ -154,6 +173,7 @@ export const HandArea: React.FC<HandAreaProps> = ({
             <div className="info-value">{trashCount}</div>
           </div>
           <div
+            ref={deckRef}
             className={`info-compact ${isDeckSelectable ? 'hoverable selectable' : ''}`}
             style={{
               backgroundImage: deckCount > 0
@@ -178,6 +198,7 @@ export const HandArea: React.FC<HandAreaProps> = ({
         <>
           {/* Top player: Deck on top, Trash on bottom */}
           <div
+            ref={deckRef}
             className={`info-compact ${isDeckSelectable ? 'hoverable selectable' : ''}`}
             style={{
               backgroundImage: deckCount > 0
@@ -223,22 +244,36 @@ export const HandArea: React.FC<HandAreaProps> = ({
 
       {/* Card Slots */}
       <div className="card-slots-compact">
-        {[1, 2, 3, 4].map((slot) => {
+        {[1, 2, 3, 4].map((slot, index) => {
           const card = cards[slot];
           const selectionBadge = isMyHand ? getCardSelectionBadge(slot) : null;
+          const zoneRef = zoneRefs?.[index];
+
+          // Check if this card slot is currently animating away (should be hidden)
+          const isAnimating = hidingZones && playerKey && hidingZones.has(`${playerKey}-hand-${slot}`);
+
           return (
-            <Card
+            <div
               key={slot}
-              card={card}
-              slot={slot}
-              isHidden={isHidden}
-              isClickable={isMyHand && !!card}
-              isSelected={selectedSlot === slot}
-              onClick={() => handleCardClick(slot)}
-              size="medium"
-              showPopover={!isHidden && !!card}
-              selectionBadge={selectionBadge}
-            />
+              ref={zoneRef}
+              style={{
+                display: "inline-block",
+                opacity: isAnimating ? 0 : 1,
+                transition: "opacity 0.1s ease"
+              }}
+            >
+              <Card
+                card={card}
+                slot={slot}
+                isHidden={isHidden}
+                isClickable={isMyHand && !!card}
+                isSelected={selectedSlot === slot}
+                onClick={() => handleCardClick(slot)}
+                size="medium"
+                showPopover={!isHidden && !!card}
+                selectionBadge={selectionBadge}
+              />
+            </div>
           );
         })}
       </div>
