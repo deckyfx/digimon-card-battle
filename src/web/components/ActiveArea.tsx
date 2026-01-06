@@ -34,6 +34,9 @@ interface ActiveAreaProps {
   activeRef?: React.RefObject<HTMLDivElement | null>;
   supportRef?: React.RefObject<HTMLDivElement | null>;
   dpRef?: React.RefObject<HTMLDivElement | null>;
+  // Animation hiding
+  hidingZones?: Set<string>;
+  playerKey?: string;
 }
 
 export const ActiveArea: React.FC<ActiveAreaProps> = ({
@@ -61,6 +64,8 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
   activeRef,
   supportRef,
   dpRef: dpRefProp,
+  hidingZones,
+  playerKey,
 }) => {
   const [hoveringDP, setHoveringDP] = useState(false);
   const [popoverPosition, setPopoverPosition] = useState({ x: 0, y: 0 });
@@ -124,8 +129,13 @@ export const ActiveArea: React.FC<ActiveAreaProps> = ({
       }
     : undefined;
 
+  // Check if support zone is animating (should be hidden)
+  const isSupportAnimating = hidingZones && playerKey && hidingZones.has(`${playerKey}-support`);
+
   // Create card data for support
-  const supportCard: CardData | undefined = hasSupport
+  const supportCard: CardData | undefined = isSupportAnimating
+    ? undefined // Show empty during animation
+    : hasSupport
     ? {
         id: supportCardId!,
         name: supportCardName!,

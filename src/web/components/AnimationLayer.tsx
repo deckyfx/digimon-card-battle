@@ -81,7 +81,10 @@ export const AnimationLayer: React.FC<AnimationLayerProps> = ({
                 }}
                 onAnimationComplete={card.onComplete}
               >
-                <Card card={card.cardData} size="medium" />
+                <Card
+                  card={card.cardData || { id: "back", name: "Card", type: "unknown", faceDown: true }}
+                  size="medium"
+                />
               </motion.div>
             );
           } else if (card.type === "attack") {

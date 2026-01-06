@@ -249,28 +249,24 @@ export const HandArea: React.FC<HandAreaProps> = ({
           const selectionBadge = isMyHand ? getCardSelectionBadge(slot) : null;
           const zoneRef = zoneRefs?.[index];
 
-          // Check if this card slot is currently animating away (should be hidden)
+          // Check if this card slot is currently animating away (should show empty)
           const isAnimating = hidingZones && playerKey && hidingZones.has(`${playerKey}-hand-${slot}`);
 
           return (
             <div
               key={slot}
               ref={zoneRef}
-              style={{
-                display: "inline-block",
-                opacity: isAnimating ? 0 : 1,
-                transition: "opacity 0.1s ease"
-              }}
+              style={{ display: "inline-block" }}
             >
               <Card
-                card={card}
+                card={isAnimating ? undefined : card}
                 slot={slot}
                 isHidden={isHidden}
-                isClickable={isMyHand && !!card}
+                isClickable={isMyHand && !!card && !isAnimating}
                 isSelected={selectedSlot === slot}
                 onClick={() => handleCardClick(slot)}
                 size="medium"
-                showPopover={!isHidden && !!card}
+                showPopover={!isHidden && !!card && !isAnimating}
                 selectionBadge={selectionBadge}
               />
             </div>

@@ -3,6 +3,7 @@ import { ClientSDK } from "../../ClientSDK";
 import { HandArea } from "../components/HandArea";
 import { ActiveArea } from "../components/ActiveArea";
 import { PromptDialog } from "../components/PromptDialog";
+import { DialogBox } from "../components/DialogBox";
 import type { CardData } from "../components/Card";
 import type { IBattleState, IPlayerBattleState } from "../../system/battle-state";
 import { SignalQueueProvider, useSignalQueue } from "../contexts/SignalQueueContext";
@@ -14,6 +15,7 @@ import type {
   AttackSignal,
   InfoSignal,
   CueSignal,
+  DialogSignal,
 } from "../types/signals";
 import "./BattleArena.css";
 
@@ -28,7 +30,7 @@ interface Props {
  */
 function BattleArenaInner({ battleId, playerId }: Props) {
   // Use signal queue context
-  const { enqueueSignal, battleState, currentPrompt, zones, setMyPlayerKey, hidingZones } = useSignalQueue();
+  const { enqueueSignal, battleState, currentPrompt, currentDialog, zones, setMyPlayerKey, hidingZones } = useSignalQueue();
   const [connected, setConnected] = useState(false);
   const [battleStarted, setBattleStarted] = useState(false);
   const [stateVersion, setStateVersion] = useState(0);
@@ -102,6 +104,18 @@ function BattleArenaInner({ battleId, playerId }: Props) {
             };
             enqueueSignal(signal);
             setStateVersion((v) => v + 1);
+          } else if (subtype === "dialog") {
+            // Dialog signal - narrative text
+            // Format: ui|dialog|targetPlayer|speaker|message
+            const signal: DialogSignal = {
+              type: "dialog",
+              id: cmdId || "",
+              targetPlayer: parts[3] || "p1",
+              speaker: parts[4] || "System",
+              message: parts.slice(5).join("|") || "", // Join remaining parts (message might contain |)
+              timestamp,
+            };
+            enqueueSignal(signal);
           }
           break;
         }
@@ -357,6 +371,8 @@ function BattleArenaInner({ battleId, playerId }: Props) {
             activeRef={zones["p1-active"]}
             supportRef={zones["p1-support"]}
             dpRef={zones["p1-dp"]}
+            hidingZones={hidingZones}
+            playerKey="p1"
           />
 
           <div className="vs-divider">
@@ -388,6 +404,8 @@ function BattleArenaInner({ battleId, playerId }: Props) {
             activeRef={zones["p2-active"]}
             supportRef={zones["p2-support"]}
             dpRef={zones["p2-dp"]}
+            hidingZones={hidingZones}
+            playerKey="p2"
           />
         </div>
 
@@ -450,6 +468,15 @@ function BattleArenaInner({ battleId, playerId }: Props) {
               : undefined
           }
           onResponse={handlePromptResponse}
+        />
+      )}
+
+      {/* Dialog Box for narrative text */}
+      {currentDialog && (
+        <DialogBox
+          speaker={currentDialog.speaker}
+          message={currentDialog.message}
+          onClose={currentDialog.onClose}
         />
       )}
     </div>

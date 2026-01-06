@@ -56,6 +56,7 @@ const P2 = "p2";
 
 const DEBUG__HALT_AFTER_DRAW_CARD = false;
 const DEBUG__LOCK_FIRST_TURN = P2;
+const DEBUG__THROTTLE_BATTLE_PROGRESS = false;
 
 class BattleServer extends EventEmitter {
   id: string;
@@ -68,7 +69,6 @@ class BattleServer extends EventEmitter {
     p2: PlayerData;
   };
   effectRunner: EffectRunner;
-  debugMode: boolean; // Toggle for step-by-step battle debugging
   state: {
     p1: PlayerBattleStateServer;
     p2: PlayerBattleStateServer;
@@ -104,7 +104,6 @@ class BattleServer extends EventEmitter {
       p2: p2Data,
     };
     this.effectRunner = new EffectRunner();
-    this.debugMode = true; // Set to true to enable step-by-step debugging
 
     this.state = {
       p1: new PlayerBattleStateServer(p1Data.name, p1Data.deck_name),
@@ -266,7 +265,7 @@ class BattleServer extends EventEmitter {
    * @param message - Message to display to user
    */
   private async debugPrompt(message: string): Promise<void> {
-    if (!this.debugMode) return;
+    if (!DEBUG__THROTTLE_BATTLE_PROGRESS) return;
 
     console.log(`\n${message}`);
     console.log("Press ENTER to continue...");
@@ -320,11 +319,17 @@ class BattleServer extends EventEmitter {
       if (from === "deck") {
         sourceAfter = playerState.deck.length > 0 ? "back" : "";
       } else if (from === "trash") {
-        sourceAfter = playerState.trash.length > 0 ? playerState.trash[playerState.trash.length - 1]?.number || "" : "";
+        sourceAfter =
+          playerState.trash.length > 0
+            ? playerState.trash[playerState.trash.length - 1]?.number || ""
+            : "";
       } else if (from === "dp") {
         sourceAfter = playerState.dp.length > 0 ? "back" : "";
       } else if (from === "active") {
-        sourceAfter = playerState.active.length > 0 ? playerState.active[playerState.active.length - 1]?.number || "" : "";
+        sourceAfter =
+          playerState.active.length > 0
+            ? playerState.active[playerState.active.length - 1]?.number || ""
+            : "";
       } else {
         // Hand slots, support, etc. - become empty
         sourceAfter = "";
@@ -344,6 +349,23 @@ class BattleServer extends EventEmitter {
   }
 
   /**
+   * Send a dialog message to specific player
+   * @param targetPlayer - Which player should see this ("p1" or "p2")
+   * @param speaker - Who is speaking (e.g., "System", player name, character name)
+   * @param message - The dialog text
+   */
+  private broadcastDialog(
+    targetPlayer: typeof P1 | typeof P2,
+    speaker: string,
+    message: string
+  ) {
+    this.sendServerCommand(
+      targetPlayer,
+      `ui|${this.generateCommandId()}|dialog|${targetPlayer}|${speaker}|${message}`
+    );
+  }
+
+  /**
    * Draw a card from deck to hand slot
    * @param player - Target player
    * @param slot - Hand slot number (1-4)
@@ -357,7 +379,12 @@ class BattleServer extends EventEmitter {
     if (card) {
       // Send visual move command FIRST (before state update)
       const movingCardId = card.number || "";
-      this.broadcastUIEffectMoveCard(player, "deck", `hand-${slot}`, movingCardId);
+      this.broadcastUIEffectMoveCard(
+        player,
+        "deck",
+        `hand-${slot}`,
+        movingCardId
+      );
 
       // Add to hand state
       playerState.hand.set(slot, card);
@@ -382,7 +409,12 @@ class BattleServer extends EventEmitter {
     if (card) {
       // Send visual move FIRST (before removing from hand)
       const movingCardId = card.number || "";
-      this.broadcastUIEffectMoveCard(player, `hand-${slot}`, "trash", movingCardId);
+      this.broadcastUIEffectMoveCard(
+        player,
+        `hand-${slot}`,
+        "trash",
+        movingCardId
+      );
 
       // Add to trash pile
       playerState.trash.push(card);
@@ -450,16 +482,10 @@ class BattleServer extends EventEmitter {
     });
 
     // Send victory message to winner
-    this.sendServerCommand(
-      winner,
-      `ui|${this.generateCommandId()}|dialog|${winner}|System|Victory! ${reason}`
-    );
+    this.broadcastDialog(winner, "System", `Victory! ${reason}`);
 
     // Send defeat message to loser
-    this.sendServerCommand(
-      loser,
-      `ui|${this.generateCommandId()}|dialog|${loser}|System|Defeat! ${reason}`
-    );
+    this.broadcastDialog(loser, "System", `Defeat! ${reason}`);
 
     // Disband battle
     this.disband(`${winner} wins - ${reason}`);
@@ -606,9 +632,10 @@ class BattleServer extends EventEmitter {
     for (let slot = 1; slot <= 4; slot++) {
       // Stop if deck is empty
       if (deckState.length === 0) {
-        this.sendServerCommand(
+        this.broadcastDialog(
           turn,
-          `ui|${this.generateCommandId()}|dialog|${turn}|System|Deck is empty! Cannot draw more cards.`
+          "System",
+          "Deck is empty! Cannot draw more cards."
         );
         break;
       }
@@ -643,9 +670,10 @@ class BattleServer extends EventEmitter {
 
     // If no digimon in hand, force redraw
     if (!hasDigimon) {
-      this.sendServerCommand(
+      this.broadcastDialog(
         turn,
-        `ui|${this.generateCommandId()}|dialog|${turn}|System|No Digimon in hand! You must redraw.`
+        "System",
+        "No Digimon in hand! You must redraw."
       );
 
       // Discard all hand cards to trash
@@ -728,12 +756,6 @@ class BattleServer extends EventEmitter {
       return slotA - slotB;
     });
 
-    // Send pick request to select digimon
-    this.sendServerCommand(
-      turn,
-      `ui|${this.generateCommandId()}|dialog|${turn}|System|Select your Active Digimon`
-    );
-
     const selectedSource = await this.sendPick(
       turn,
       "Select your Active Digimon",
@@ -795,7 +817,12 @@ class BattleServer extends EventEmitter {
 
         // Send visual move command for partner to active
         const movingCardId = selectedCard.number || "";
-        this.broadcastUIEffectMoveCard(turn, `hand-${selectedSlot}`, "active", movingCardId);
+        this.broadcastUIEffectMoveCard(
+          turn,
+          `hand-${selectedSlot}`,
+          "active",
+          movingCardId
+        );
 
         // Move partner from hand to active
         activeState.push(selectedCard);
@@ -809,13 +836,6 @@ class BattleServer extends EventEmitter {
 
         this.broadcastStateValues();
 
-        this.sendServerCommand(
-          turn,
-          `ui|${this.generateCommandId()}|dialog|${turn}|System|Armor Digivolved to ${
-            partnerArmorCard.name
-          }!`
-        );
-
         armorDigivolved = true;
 
         // Skip confirmation, go directly to DP phase
@@ -828,7 +848,12 @@ class BattleServer extends EventEmitter {
     if (!armorDigivolved) {
       // Send visual move command FIRST (before state update) so client can animate while card still visible
       const movingCardId = selectedCard.number || "";
-      this.broadcastUIEffectMoveCard(turn, `hand-${selectedSlot}`, "active", movingCardId);
+      this.broadcastUIEffectMoveCard(
+        turn,
+        `hand-${selectedSlot}`,
+        "active",
+        movingCardId
+      );
 
       // Move card from hand to active slot
       activeState.push(selectedCard);
@@ -858,7 +883,12 @@ class BattleServer extends EventEmitter {
 
         // Send visual move FIRST (before state update)
         const movingCardId = selectedCard.number || "";
-        this.broadcastUIEffectMoveCard(turn, "active", `hand-${selectedSlot}`, movingCardId);
+        this.broadcastUIEffectMoveCard(
+          turn,
+          "active",
+          `hand-${selectedSlot}`,
+          movingCardId
+        );
 
         handState.set(selectedSlot, selectedCard);
         activeState.pop();
@@ -928,7 +958,12 @@ class BattleServer extends EventEmitter {
           if (dpCard) {
             // Send visual move FIRST (before removing from hand)
             const movingCardId = dpCard.number || "";
-            this.broadcastUIEffectMoveCard(turn, `hand-${dpSlot}`, "dp", movingCardId);
+            this.broadcastUIEffectMoveCard(
+              turn,
+              `hand-${dpSlot}`,
+              "dp",
+              movingCardId
+            );
 
             // Add to DP pile
             dpState.push(dpCard);
@@ -1025,7 +1060,12 @@ class BattleServer extends EventEmitter {
           if (evolveCard) {
             // Send visual move FIRST (before removing from hand)
             const movingCardId = evolveCard.number || "";
-            this.broadcastUIEffectMoveCard(turn, `hand-${evolveSlot}`, "active", movingCardId);
+            this.broadcastUIEffectMoveCard(
+              turn,
+              `hand-${evolveSlot}`,
+              "active",
+              movingCardId
+            );
 
             // Stack new digimon on top of active
             activeState.push(evolveCard);
@@ -1050,19 +1090,20 @@ class BattleServer extends EventEmitter {
 
             // Broadcast state values (includes hand_cards sync and updated active stats)
             this.broadcastStateValues();
-
-            this.sendServerCommand(
-              turn,
-              `ui|${this.generateCommandId()}|dialog|${turn}|System|Digivolved to ${
-                evolveCard.name
-              }!`
-            );
           }
         }
       }
     }
 
-    // TODO: Step 3: Handle digivolve option cards (advanced mechanic for future implementation)
+    // TODO: Step 3: Handle digivolve option cards one by one
+    // TODO: Card ID 293, Download Digivolve: can digivolve into any digimon regardless level, dp, and speciality, remove penalty, discard all curent active digimon, and keep DP cards
+    // TODO: Card ID 294, ArmorCrush Digivolve: only work if current active digimon is Armor, can digivolve into C or U, remove penalty, need same speciality, dp is required, discard DP cards
+    // TODO: Card ID 295, Special Digivolve: only work if current active digimon is not U, Digivolve into one level higher, remove penalty, no specility check, DP required - 20, discard all DP cards
+    // TODO: Card ID 296, Mutant Digivolve: Digivolve into same level digimon, remove penalty, DP required, must same specility, discard DP cards, discard top currect active digimon.
+    // TODO: Card ID 297, Warp Digivolve: only work if current active digimon is R, required DP, must same speciality, discard curent active digimon, discard DP cards.
+    // TODO: Card ID 298, De-Armor Digivolve: only work if current active digimon is Armor, transform back from Armor to original Partner R card
+    // TODO: Card ID 299, Speed Digivolve: only work if current active digimon is not U, Digivolve into one level higher, keep penalty, must same speciality, no DP check.
+    // TODO: Card ID 300, Digi-devolve: Only works if active digimon card pile > 1, remove top card from active digimon, the previous active digimon HP is doubled.
 
     // Proceed to next phase
     await this.battleEndPreparationPhase();
@@ -1076,8 +1117,10 @@ class BattleServer extends EventEmitter {
     // Check if idle player has no active digimon
     if (idleActiveState.length === 0) {
       // Idle player hasn't prepared yet, switch to them
-      console.log(
-        `[BattleServer ${this.id}] Switching to ${idle} for preparation phase`
+      this.broadcastDialog(
+        turn,
+        "System",
+        `Since ${this.players[idle].name} has no active digimon, ${this.players[idle].name} gets the turn.`
       );
 
       // Switch turn
@@ -1087,9 +1130,6 @@ class BattleServer extends EventEmitter {
       await this.battleDrawingPhase();
     } else {
       // Both players have active digimon, proceed to battle
-      console.log(
-        `[BattleServer ${this.id}] Both players ready, starting battle phase`
-      );
       await this.battleSelectAttackPhase();
     }
   }
@@ -1198,11 +1238,16 @@ class BattleServer extends EventEmitter {
         } else if (turnSupportSlot) {
           // Face-up support from hand
           const movingCardId = turnSupportCard.number || "";
-          this.broadcastUIEffectMoveCard(turn, `hand-${turnSupportSlot}`, "support", movingCardId);
+          this.broadcastUIEffectMoveCard(
+            turn,
+            `hand-${turnSupportSlot}`,
+            "support",
+            movingCardId
+          );
           this.state[turn].support = turnSupportCard;
           turnHandState.delete(turnSupportSlot);
-          // Hidden - client shows card back (cardId: null)
-          this.state[turn].setSupportCard(turnSupportCard, true);
+          // Face-up - client shows card image
+          this.state[turn].setSupportCard(turnSupportCard, false);
         }
       }
 
@@ -1301,11 +1346,16 @@ class BattleServer extends EventEmitter {
         } else if (idleSupportSlot) {
           // Face-up support from hand
           const movingCardId = idleSupportCard.number || "";
-          this.broadcastUIEffectMoveCard(idle, `hand-${idleSupportSlot}`, "support", movingCardId);
+          this.broadcastUIEffectMoveCard(
+            idle,
+            `hand-${idleSupportSlot}`,
+            "support",
+            movingCardId
+          );
           this.state[idle].support = idleSupportCard;
           idleHandState.delete(idleSupportSlot);
-          // Hidden - client shows card back (cardId: null)
-          this.state[idle].setSupportCard(idleSupportCard, true);
+          // Face-up - client shows card image
+          this.state[idle].setSupportCard(idleSupportCard, false);
         }
       }
 
@@ -1422,6 +1472,8 @@ class BattleServer extends EventEmitter {
     const opponentValues = this.state[opponent];
 
     // Apply own context changes using helper methods
+
+    // TODO: send cue ui that stats changed
     playerValues.updateActiveStats({
       hp: context.own.hp,
       cPower: context.own.c_power,
@@ -1430,6 +1482,7 @@ class BattleServer extends EventEmitter {
       specialty: context.own.specialty as Specialty,
     });
 
+    // TODO: send cue ui that a flag is set
     playerValues.updateActiveFlags({
       attack: context.own.selected_attack,
       countering: context.own.is_countering,
@@ -1445,6 +1498,7 @@ class BattleServer extends EventEmitter {
     }
 
     // Apply opponent context changes using helper methods
+    // TODO: send cue ui that stats changed
     opponentValues.updateActiveStats({
       hp: context.opponent.hp,
       cPower: context.opponent.c_power,
@@ -1453,6 +1507,7 @@ class BattleServer extends EventEmitter {
       specialty: context.opponent.specialty as Specialty,
     });
 
+    // TODO: send cue ui that a flag is set
     opponentValues.updateActiveFlags({
       attack: context.opponent.selected_attack,
       countering: context.opponent.is_countering,
@@ -1498,20 +1553,24 @@ class BattleServer extends EventEmitter {
       if (p1HasJamming && p2HasJamming) {
         // Both jamming - turning player gets priority
         if (turn === P1) {
+          // TODO: send cue ui P1 jammed P2 support
           p2Values.voidSupport();
           console.log(
             `[BattleServer ${this.id}] P1 jammed P2's support (both jamming, P1 turn)`
           );
         } else {
+          // TODO: send cue ui P2 jammed P1 support
           p1Values.voidSupport();
           console.log(
             `[BattleServer ${this.id}] P2 jammed P1's support (both jamming, P2 turn)`
           );
         }
       } else if (p1HasJamming) {
+        // TODO: send cue ui P1 jammed P2 support
         p2Values.voidSupport();
         console.log(`[BattleServer ${this.id}] P1 jammed P2's support effect`);
       } else {
+        // TODO: send cue ui P2 jammed P1 support
         p1Values.voidSupport();
         console.log(`[BattleServer ${this.id}] P2 jammed P1's support effect`);
       }
@@ -1526,6 +1585,7 @@ class BattleServer extends EventEmitter {
     if (p1Values.supportCard.faceDown && this.state.p1.support) {
       const actualCard = this.state.p1.support;
       // Reveal the support card (send cardId to client)
+      // TODO: send cue ui P1 reveal support card
       this.state.p1.setSupportCard(actualCard, false);
       console.log(
         `[BattleServer ${this.id}] P1 reveals support: ${actualCard.name} - ${
@@ -1536,6 +1596,7 @@ class BattleServer extends EventEmitter {
 
     if (p2Values.supportCard.faceDown && this.state.p2.support) {
       const actualCard = this.state.p2.support;
+      // TODO: send cue ui P2 reveal support card
       // Reveal the support card (send cardId to client)
       this.state.p2.setSupportCard(actualCard, false);
       console.log(
@@ -1634,6 +1695,7 @@ class BattleServer extends EventEmitter {
         `${playerName} ${effectType}: ${entry.effect} Begin - OK to continue`
       );
 
+      // TODO: send cue ui that revealed attack is changed
       console.log(
         `[BattleServer ${this.id}] Executing attack-changing effect: ${entry.player} speed ${entry.speed} - ${entry.effect}`
       );
@@ -1874,7 +1936,12 @@ class BattleServer extends EventEmitter {
         if (card) {
           handState.set(emptySlots[i]!, card);
           const movingCardId = card.number || "";
-          this.broadcastUIEffectMoveCard(player, "deck", `hand-${emptySlots[i]}`, movingCardId);
+          this.broadcastUIEffectMoveCard(
+            player,
+            "deck",
+            `hand-${emptySlots[i]}`,
+            movingCardId
+          );
         }
       }
 
@@ -1980,7 +2047,12 @@ class BattleServer extends EventEmitter {
         movedCards.forEach((card, i) => {
           handMap.set(emptySlots[i]!, card);
           const movingCardId = card.number || "";
-          this.broadcastUIEffectMoveCard(player, from, `hand-${emptySlots[i]}`, movingCardId);
+          this.broadcastUIEffectMoveCard(
+            player,
+            from,
+            `hand-${emptySlots[i]}`,
+            movingCardId
+          );
         });
       } else {
         const arrayZone = targetZone as CardData[];
@@ -2050,6 +2122,9 @@ class BattleServer extends EventEmitter {
     this.state.p1.snapshotBaseStats();
     this.state.p2.snapshotBaseStats();
 
+    // TODO: Send UI cue that battle phase started
+    // TODO: Send UI cue to reveal attack selected
+
     // Execute all effects in proper priority order
     await this.executeEffects();
 
@@ -2100,14 +2175,6 @@ class BattleServer extends EventEmitter {
     if (p1Countering && p2Countering) {
       console.log(
         `[BattleServer ${this.id}] Both players countering - both attacks voided!`
-      );
-      this.sendServerCommand(
-        P1,
-        `ui|${this.generateCommandId()}|dialog|p1|System|Both countering! Attacks voided!`
-      );
-      this.sendServerCommand(
-        P2,
-        `ui|${this.generateCommandId()}|dialog|p2|System|Both countering! Attacks voided!`
       );
 
       // Clean up and continue to next turn
@@ -2186,16 +2253,6 @@ class BattleServer extends EventEmitter {
     const firstValues = this.state[firstAttacker];
     const secondValues = this.state[secondAttacker];
 
-    // Show battle animation
-    this.sendServerCommand(
-      P1,
-      `ui|${this.generateCommandId()}|dialog|p1|System|P1 attacks with ${p1Power} power!`
-    );
-    this.sendServerCommand(
-      P2,
-      `ui|${this.generateCommandId()}|dialog|p2|System|P2 attacks with ${p2Power} power!`
-    );
-
     // First attacker attacks
     const firstAttackerName = firstAttacker.toUpperCase();
     const firstAttackName =
@@ -2222,12 +2279,19 @@ class BattleServer extends EventEmitter {
       console.log(
         `[BattleServer ${this.id}] ${firstAttacker}'s attack was countered - 0 damage`
       );
+
+      // TODO: Send UI cue firstAttacker attack fails
+      // TODO: Send UI cue secondAttacker attack success
+      // TODO: Send UI cue firstAttacker get attacked
     } else {
       const newHp = Math.max(0, secondValues.activeDigimon.hp - damageDealt);
       secondValues.updateActiveStats({ hp: newHp });
       console.log(
         `[BattleServer ${this.id}] ${secondAttacker} takes ${damageDealt} damage, HP: ${secondValues.activeDigimon.hp}`
       );
+
+      // TODO: Send UI cue firstAttacker attack success or attack with crash if crashing
+      // TODO: Send UI cue secondAttacker get attacked or skip if firstAttacker attack with crash
 
       // Handle a_absorbing (heal for damage dealt, capped to opponent's remaining HP before damage)
       if (firstValues.activeDigimon.absorbing) {
@@ -2241,6 +2305,8 @@ class BattleServer extends EventEmitter {
         console.log(
           `[BattleServer ${this.id}] ${firstAttacker} absorbs ${healAmount} HP (total: ${firstValues.activeDigimon.hp})`
         );
+
+        // TODO: Send UI cue firstAttacker absorb hp
       }
     }
 
@@ -2285,12 +2351,19 @@ class BattleServer extends EventEmitter {
       if (isCountered2) {
         // Countered attack deals 0 damage
         damageDealt = 0;
+
+        // TODO: Send UI cue secondAttacker attack fails
+        // TODO: Send UI cue firstAttacker attack success
+        // TODO: Send UI cue secondAttacker get attacked
         console.log(
           `[BattleServer ${this.id}] ${secondAttacker}'s attack was countered - 0 damage`
         );
       } else {
         const newHp = Math.max(0, firstValues.activeDigimon.hp - damageDealt);
         firstValues.updateActiveStats({ hp: newHp });
+
+        // TODO: Send UI cue secondAttacker attack success or attack with crash if crashing
+        // TODO: Send UI cue firstAttacker get attacked or skip if secondAttacker attack with crash
         console.log(
           `[BattleServer ${this.id}] ${firstAttacker} takes ${damageDealt} damage (counter), HP: ${firstValues.activeDigimon.hp}`
         );
@@ -2304,6 +2377,8 @@ class BattleServer extends EventEmitter {
           secondValues.updateActiveStats({
             hp: secondValues.activeDigimon.hp + healAmount,
           });
+
+          // TODO: Send UI cue secondAttacker absorb hp
           console.log(
             `[BattleServer ${this.id}] ${secondAttacker} absorbs ${healAmount} HP (total: ${secondValues.activeDigimon.hp})`
           );
@@ -2339,6 +2414,7 @@ class BattleServer extends EventEmitter {
     this.discardSupportCards();
 
     // Continue to next turn (will broadcast state after resetting stats)
+    // TODO: Send UI cue that battle phase end
     await this.battleTurnEnd();
   }
 
@@ -2405,13 +2481,6 @@ class BattleServer extends EventEmitter {
         `ui|${this.generateCommandId()}|win-light|${winner}|${
           winnerValues.winCount
         }`
-      );
-
-      // Show revival message
-      this.broadcastCommand(
-        `ui|${this.generateCommandId()}|dialog|${loser}|System|Revived with ${
-          loserValues.activeDigimon.reviving
-        } HP!`
       );
 
       // Check for game over (3 wins)
@@ -2630,9 +2699,7 @@ class BattleServer extends EventEmitter {
     });
 
     // Trigger battle start countdown (3-2-1)
-    this.broadcastCommand(
-      `cue|${this.generateCommandId()}|battle-start`
-    );
+    this.broadcastCommand(`cue|${this.generateCommandId()}|battle-start`);
 
     // Step 1. Choose randomly who will start 1st attack
     this.switchTurn(); // Randomly select first player
@@ -2641,18 +2708,15 @@ class BattleServer extends EventEmitter {
     this.broadcastStateValues();
 
     // Notify both clients
-    this.sendServerCommand(
+    this.broadcastDialog(
       this.currentTurn!,
-      `ui|${this.generateCommandId()}|dialog|${
-        this.currentTurn
-      }:System:You Has First Turn`
+      "System",
+      "You have the first turn!"
     );
-
-    this.sendServerCommand(
+    this.broadcastDialog(
       this.idleTurn!,
-      `ui|${this.generateCommandId()}|dialog|${this.idleTurn}|System|${
-        this.players[this.currentTurn!].name
-      } Has First Turn`
+      "System",
+      `${this.players[this.currentTurn!].name} has the first turn.`
     );
 
     await this.battleDrawingPhase();

@@ -97,6 +97,21 @@ export interface CueSignal extends BaseSignal {
 }
 
 /**
+ * Dialog signal - Shows narrative dialog text
+ * Format: ui|dialog|targetPlayer|speaker|message
+ *
+ * Examples:
+ * - ui|dialog|p1|Mameo|Ha ha ha, i will beat you!
+ * - ui|dialog|p2|System|Since Taichi has no digimon, taichi get the turn.
+ */
+export interface DialogSignal extends BaseSignal {
+  type: "dialog";
+  targetPlayer: string; // "p1" or "p2" - which player should see this
+  speaker: string; // Who is speaking (e.g., "Mameo", "System")
+  message: string; // The dialog text
+}
+
+/**
  * Union type for all server signals
  */
 export type ServerSignal =
@@ -106,4 +121,5 @@ export type ServerSignal =
   | PickSignal
   | AttackSignal
   | InfoSignal
-  | CueSignal;
+  | CueSignal
+  | DialogSignal;

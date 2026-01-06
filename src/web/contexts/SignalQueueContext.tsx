@@ -47,6 +47,7 @@ interface SignalQueueContextValue {
   clearQueue: () => void;
   battleState: IBattleState | null;
   currentPrompt: any | null;
+  currentDialog: { speaker: string; message: string; onClose: () => void } | null;
   zones: ReturnType<typeof useZonePositions>["zones"];
   setMyPlayerKey: (key: "p1" | "p2" | null) => void;
   hidingZones: Set<string>; // Zones currently animating FROM (should be hidden)
@@ -78,6 +79,7 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
   const [processing, setProcessing] = useState(false);
   const [battleState, setBattleState] = useState<IBattleState | null>(null);
   const [currentPrompt, setCurrentPrompt] = useState<any>(null);
+  const [currentDialog, setCurrentDialog] = useState<{ speaker: string; message: string; onClose: () => void } | null>(null);
   const [animatingCards, setAnimatingCards] = useState<AnimatingCard[]>([]);
   const [showCountdown, setShowCountdown] = useState(false);
   const [countdownComplete, setCountdownComplete] = useState(false);
@@ -214,9 +216,15 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
         fromPos.width
       );
 
-      // Hide source zone during animation (prevent doubled cards)
+      // Hide both source and target zones during animation (prevent doubled cards)
       const sourceZoneKey = `${uiPlayer}-${signal.from}`;
-      setHidingZones((prev) => new Set(prev).add(sourceZoneKey));
+      const targetZoneKey = `${uiPlayer}-${signal.to}`;
+      setHidingZones((prev) => {
+        const next = new Set(prev);
+        next.add(sourceZoneKey);
+        next.add(targetZoneKey);
+        return next;
+      });
 
       // Create animating card
       const animatingCard: AnimatingCard = {
@@ -228,10 +236,11 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
         onComplete: () => {
           // Remove from animating cards
           setAnimatingCards((prev) => prev.filter((c) => c.id !== signal.id));
-          // Show source zone again
+          // Show both zones again
           setHidingZones((prev) => {
             const next = new Set(prev);
             next.delete(sourceZoneKey);
+            next.delete(targetZoneKey);
             return next;
           });
           // Resolve promise to continue queue
@@ -362,6 +371,26 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
   }, []);
 
   /**
+   * Execute a dialog signal (narrative text)
+   */
+  const executeDialogSignal = useCallback((signal: any): Promise<void> => {
+    return new Promise((resolve) => {
+      console.log("[SignalQueue] Showing dialog:", signal.speaker, signal.message);
+
+      // Set dialog state (will show dialog UI)
+      setCurrentDialog({
+        speaker: signal.speaker,
+        message: signal.message,
+        onClose: () => {
+          // User clicked OK, clear dialog and continue
+          setCurrentDialog(null);
+          resolve();
+        },
+      });
+    });
+  }, []);
+
+  /**
    * Execute a single signal based on its type
    */
   const executeSignal = useCallback(async (signal: ServerSignal): Promise<void> => {
@@ -390,8 +419,12 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
       case "cue":
         await executeCueSignal(signal);
         break;
+
+      case "dialog":
+        await executeDialogSignal(signal);
+        break;
     }
-  }, [executeMoveSignal, executeStateSignal, executePromptSignal, executeAttackSignal, executeInfoSignal, executeCueSignal]);
+  }, [executeMoveSignal, executeStateSignal, executePromptSignal, executeAttackSignal, executeInfoSignal, executeCueSignal, executeDialogSignal]);
 
   /**
    * Process the next signal in the queue
@@ -463,6 +496,7 @@ export const SignalQueueProvider: React.FC<{ children: React.ReactNode }> = ({
     clearQueue,
     battleState,
     currentPrompt,
+    currentDialog,
     zones,
     setMyPlayerKey,
     hidingZones,
