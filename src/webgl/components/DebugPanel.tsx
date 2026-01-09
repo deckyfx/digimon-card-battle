@@ -7,6 +7,9 @@ interface DebugPanelProps {
   onToHand: () => void;
   onBrightEffect: () => void;
   onDebugPosition: () => void;
+  onToggleHighlight: () => void;
+  onSetBadge: (type: "ok" | "half" | "quarter" | null, duration?: number) => void;
+  onToggleReflection: () => void;
 }
 
 /**
@@ -20,6 +23,9 @@ export function DebugPanel({
   onToHand,
   onBrightEffect,
   onDebugPosition,
+  onToggleHighlight,
+  onSetBadge,
+  onToggleReflection,
 }: DebugPanelProps) {
   const {
     posX,
@@ -262,6 +268,75 @@ export function DebugPanel({
           className="w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded cursor-pointer transition-colors"
         >
           Log Card Position
+        </button>
+      </div>
+
+      {/* Card Effects */}
+      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Card Effects</h3>
+      <div className="mb-4">
+        <button
+          onClick={onToggleHighlight}
+          className="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded cursor-pointer transition-colors mb-2"
+        >
+          Toggle Highlight
+        </button>
+      </div>
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Badge (Persistent)</label>
+        <div className="grid grid-cols-3 gap-2 mb-2">
+          <button
+            onClick={() => onSetBadge("ok", 0)}
+            className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            OK
+          </button>
+          <button
+            onClick={() => onSetBadge("half", 0)}
+            className="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            1/2
+          </button>
+          <button
+            onClick={() => onSetBadge("quarter", 0)}
+            className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            1/4
+          </button>
+        </div>
+        <label className="block text-xs text-slate-400 mb-1 mt-3">Badge (2s Auto-hide)</label>
+        <div className="grid grid-cols-3 gap-2 mb-2">
+          <button
+            onClick={() => onSetBadge("ok", 2000)}
+            className="px-3 py-2 bg-green-500 hover:bg-green-600 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            OK
+          </button>
+          <button
+            onClick={() => onSetBadge("half", 2000)}
+            className="px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            1/2
+          </button>
+          <button
+            onClick={() => onSetBadge("quarter", 2000)}
+            className="px-3 py-2 bg-red-500 hover:bg-red-600 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+          >
+            1/4
+          </button>
+        </div>
+        <button
+          onClick={() => onSetBadge(null)}
+          className="w-full px-3 py-2 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded cursor-pointer transition-colors text-xs"
+        >
+          Hide Badge
+        </button>
+      </div>
+      <div className="mb-4">
+        <button
+          onClick={onToggleReflection}
+          className="w-full px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded cursor-pointer transition-colors"
+        >
+          Toggle Reflection
         </button>
       </div>
 

@@ -150,6 +150,32 @@ function App() {
     }
   };
 
+  const handleToggleHighlight = () => {
+    if (cardRef.current) {
+      // Toggle highlight (simple demo - in real game this would be controlled by game state)
+      const currentlyVisible = (cardRef.current as any).highlightBorder?.visible || false;
+      cardRef.current.setHighlight(!currentlyVisible);
+    }
+  };
+
+  const handleSetBadge = (type: "ok" | "half" | "quarter" | null, duration: number = 0) => {
+    if (cardRef.current) {
+      cardRef.current.setBadge(type, duration);
+    }
+  };
+
+  const handleToggleReflection = () => {
+    if (cardRef.current) {
+      // Toggle reflection effect
+      const isRunning = (cardRef.current as any).reflectionTimer !== undefined;
+      if (isRunning) {
+        cardRef.current.stopReflectionEffect();
+      } else {
+        cardRef.current.startReflectionEffect([2000, 5000]);
+      }
+    }
+  };
+
   return (
     <div className="flex h-screen" style={{ background: "#1a1a2e" }}>
       {/* Game Canvas Container */}
@@ -163,6 +189,9 @@ function App() {
         onToHand={handleToHand}
         onBrightEffect={handleBrightEffect}
         onDebugPosition={handleDebugPosition}
+        onToggleHighlight={handleToggleHighlight}
+        onSetBadge={handleSetBadge}
+        onToggleReflection={handleToggleReflection}
       />
     </div>
   );

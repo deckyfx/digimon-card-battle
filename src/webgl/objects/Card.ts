@@ -15,12 +15,18 @@ export class Card extends Phaser.GameObjects.Container {
   private frontText!: Phaser.GameObjects.Text;
   private statsText!: Phaser.GameObjects.Text;
   private glowOverlay!: Phaser.GameObjects.Rectangle;
+  private highlightBorder!: Phaser.GameObjects.Rectangle;
+  private reflectionOverlay!: Phaser.GameObjects.Graphics;
+  private reflectionTimer?: Phaser.Time.TimerEvent;
+  private badgeContainer?: Phaser.GameObjects.Container;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
 
     this.createParticleTexture();
     this.createCard();
+    this.createHighlightBorder();
+    this.createReflectionOverlay();
     this.setupInteraction();
 
     scene.add.existing(this);
@@ -142,6 +148,56 @@ export class Card extends Phaser.GameObjects.Container {
 
     // Initially show face down
     this.setFaceDown();
+  }
+
+  private createHighlightBorder(): void {
+    // Create yellow/gold border for highlighting
+    this.highlightBorder = this.scene.add.rectangle(
+      0,
+      0,
+      this.cardWidth + 6,
+      this.cardHeight + 6,
+      0xffd700,
+      0
+    );
+    this.highlightBorder.setOrigin(0.5);
+    this.highlightBorder.setStrokeStyle(3, 0xffd700);
+    this.highlightBorder.setVisible(false);
+    this.add(this.highlightBorder);
+  }
+
+  private createReflectionOverlay(): void {
+    // Create shine bar (white, tilted) - wider to cover diagonal
+    this.reflectionOverlay = this.scene.add.graphics();
+
+    // Draw gradient shine bar
+    this.reflectionOverlay.fillGradientStyle(
+      0xffffff,
+      0xffffff,
+      0xffffff,
+      0xffffff,
+      0,
+      0.8,
+      0.8,
+      0
+    );
+    this.reflectionOverlay.fillRect(
+      -this.cardWidth,
+      -20,
+      this.cardWidth * 2,
+      40
+    );
+
+    this.reflectionOverlay.setAngle(-45); // Tilt diagonally
+    this.reflectionOverlay.setAlpha(0);
+    this.reflectionOverlay.setBlendMode(Phaser.BlendModes.ADD);
+
+    // IMPORTANT: Create bitmap mask so shine doesn't spill outside card
+    // Use faceUpRect as the mask shape
+    const mask = this.faceUpRect.createBitmapMask();
+    this.reflectionOverlay.setMask(mask);
+
+    this.add(this.reflectionOverlay);
   }
 
   private setupInteraction(): void {
@@ -287,6 +343,173 @@ export class Card extends Phaser.GameObjects.Container {
       duration: duration,
       ease: "Power2",
     });
+  }
+
+  /**
+   * Show or hide the highlight border
+   * @param show - Whether to show the highlight
+   */
+  public setHighlight(show: boolean): void {
+    this.highlightBorder.setVisible(show);
+  }
+
+  /**
+   * Set the badge type to display with animated cloud bubble
+   * @param type - Badge type: "ok", "half", "quarter", or null to hide
+   * @param duration - How long to show the badge in ms (0 = infinite, default: 0)
+   */
+  public setBadge(
+    type: "ok" | "half" | "quarter" | null,
+    duration: number = 0
+  ): void {
+    // Remove existing badge
+    if (this.badgeContainer) {
+      this.badgeContainer.destroy();
+      this.badgeContainer = undefined;
+    }
+
+    // If null, just hide and return
+    if (type === null) {
+      return;
+    }
+
+    // Get world position
+    const matrix = this.getWorldTransformMatrix();
+    const worldX = matrix.tx;
+    const worldY = matrix.ty;
+
+    // Create badge container in world space (above the card)
+    this.badgeContainer = this.scene.add.container(worldX, worldY - this.cardHeight / 2 - 40);
+    this.badgeContainer.setDepth(2000); // Above card effects
+
+    // Create cloud bubble background
+    const bubble = this.scene.add.graphics();
+
+    // Draw cloud-like bubble shape
+    bubble.fillStyle(0xffffff, 0.95);
+    bubble.lineStyle(3, 0x333333, 1);
+
+    // Main bubble (rounded rectangle)
+    bubble.fillRoundedRect(-35, -20, 70, 40, 15);
+    bubble.strokeRoundedRect(-35, -20, 70, 40, 15);
+
+    // Small circles for cloud effect (left side)
+    bubble.fillCircle(-30, -15, 8);
+    bubble.strokeCircle(-30, -15, 8);
+    bubble.fillCircle(-25, -22, 6);
+    bubble.strokeCircle(-25, -22, 6);
+
+    // Small circles for cloud effect (right side)
+    bubble.fillCircle(30, -15, 8);
+    bubble.strokeCircle(30, -15, 8);
+    bubble.fillCircle(25, -22, 6);
+    bubble.strokeCircle(25, -22, 6);
+
+    // Pointer triangle pointing down to card
+    bubble.fillTriangle(-8, 20, 8, 20, 0, 30);
+    bubble.strokeTriangle(-8, 20, 8, 20, 0, 30);
+
+    this.badgeContainer.add(bubble);
+
+    // Create badge text
+    const textContent = type === "ok" ? "OK" : type === "half" ? "1/2" : "1/4";
+    const badgeText = this.scene.add.text(0, 0, textContent, {
+      fontSize: "20px",
+      fontFamily: "Arial",
+      color: type === "ok" ? "#00cc00" : type === "half" ? "#ff9900" : "#ff0000",
+      fontStyle: "bold",
+      stroke: "#000000",
+      strokeThickness: 3,
+      align: "center",
+    });
+    badgeText.setOrigin(0.5);
+    this.badgeContainer.add(badgeText);
+
+    // Pop-in animation
+    this.badgeContainer.setScale(0);
+    this.scene.tweens.add({
+      targets: this.badgeContainer,
+      scale: 1,
+      duration: 300,
+      ease: "Back.easeOut",
+      onComplete: () => {
+        // Auto-hide after duration if specified
+        if (duration > 0) {
+          this.scene.time.delayedCall(duration, () => {
+            if (this.badgeContainer) {
+              this.scene.tweens.add({
+                targets: this.badgeContainer,
+                scale: 0,
+                alpha: 0,
+                duration: 200,
+                ease: "Power2",
+                onComplete: () => {
+                  if (this.badgeContainer) {
+                    this.badgeContainer.destroy();
+                    this.badgeContainer = undefined;
+                  }
+                },
+              });
+            }
+          });
+        }
+      },
+    });
+  }
+
+  /**
+   * Start the glass reflection animation
+   * @param interval - Random interval range in ms (default: 3000-8000)
+   */
+  public startReflectionEffect(interval: [number, number] = [3000, 8000]): void {
+    // Stop existing timer if any
+    this.stopReflectionEffect();
+
+    const triggerReflection = () => {
+      // Only show reflection when face up
+      if (!this.isFaceUp) {
+        scheduleNext();
+        return;
+      }
+
+      // Reset position to Top-Right (outside the card)
+      this.reflectionOverlay.x = this.cardWidth;
+      this.reflectionOverlay.y = -this.cardHeight;
+      this.reflectionOverlay.setAlpha(0.6);
+
+      // Animate the beam moving to Bottom-Left (sweeping across)
+      this.scene.tweens.add({
+        targets: this.reflectionOverlay,
+        x: -this.cardWidth,
+        y: this.cardHeight,
+        alpha: 0.6, // Keep constant shine intensity
+        duration: 800, // Speed of the "sweep"
+        ease: "Power2",
+        onComplete: () => {
+          this.reflectionOverlay.setAlpha(0);
+          scheduleNext();
+        },
+      });
+    };
+
+    const scheduleNext = () => {
+      const delay = Phaser.Math.Between(interval[0], interval[1]);
+      this.reflectionTimer = this.scene.time.delayedCall(delay, triggerReflection);
+    };
+
+    // Start the cycle
+    scheduleNext();
+  }
+
+  /**
+   * Stop the glass reflection animation
+   */
+  public stopReflectionEffect(): void {
+    if (this.reflectionTimer) {
+      this.reflectionTimer.remove();
+      this.reflectionTimer = undefined;
+    }
+    this.reflectionOverlay.setAlpha(0);
   }
 
   /**
