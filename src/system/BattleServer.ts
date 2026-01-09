@@ -7,6 +7,7 @@ import {
   isPartnerCard,
   getPartnerArmors,
   isArmorCard,
+  getPartnerForArmor,
 } from "./PartnerConfig";
 import { EffectRunner } from "./EffectRunner";
 import type { PlayerContext, EffectContext } from "./EffectContext";
@@ -1095,18 +1096,809 @@ class BattleServer extends EventEmitter {
       }
     }
 
-    // TODO: Step 3: Handle digivolve option cards one by one
-    // TODO: Card ID 293, Download Digivolve: can digivolve into any digimon regardless level, dp, and speciality, remove penalty, discard all curent active digimon, and keep DP cards
-    // TODO: Card ID 294, ArmorCrush Digivolve: only work if current active digimon is Armor, can digivolve into C or U, remove penalty, need same speciality, dp is required, discard DP cards
-    // TODO: Card ID 295, Special Digivolve: only work if current active digimon is not U, Digivolve into one level higher, remove penalty, no specility check, DP required - 20, discard all DP cards
-    // TODO: Card ID 296, Mutant Digivolve: Digivolve into same level digimon, remove penalty, DP required, must same specility, discard DP cards, discard top currect active digimon.
-    // TODO: Card ID 297, Warp Digivolve: only work if current active digimon is R, required DP, must same speciality, discard curent active digimon, discard DP cards.
-    // TODO: Card ID 298, De-Armor Digivolve: only work if current active digimon is Armor, transform back from Armor to original Partner R card
-    // TODO: Card ID 299, Speed Digivolve: only work if current active digimon is not U, Digivolve into one level higher, keep penalty, must same speciality, no DP check.
-    // TODO: Card ID 300, Digi-devolve: Only works if active digimon card pile > 1, remove top card from active digimon, the previous active digimon HP is doubled.
+    // Step 3: Handle digivolve option cards
+    await this.handleDigivolveOptionCards();
 
     // Proceed to next phase
     await this.battleEndPreparationPhase();
+  }
+
+  /**
+   * Handle digivolve option cards (Card IDs 293-300)
+   * Each card has specific requirements and effects
+   */
+  private async handleDigivolveOptionCards() {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    // Check if player has active digimon (required for most digivolve options)
+    if (activeState.length === 0) {
+      return; // No active digimon, skip digivolve options
+    }
+
+    const currentActiveDigimon = activeState[activeState.length - 1]!;
+    const currentLevel = currentActiveDigimon.level;
+    const currentSpecialty = currentActiveDigimon.specialty;
+    const currentTotalDp = Math.min(
+      dpState.reduce((sum, card) => sum + card.dpb, 0),
+      90
+    );
+
+    // Level hierarchy for validation
+    const levelOrder = { R: 1, C: 2, U: 3, M: 4, A: 0 };
+
+    // Process each digivolve option card in hand
+    let continueChecking = true;
+    while (continueChecking) {
+      // Find available digivolve option cards
+      const digivolveOptions: Array<{ slot: number; card: typeof currentActiveDigimon; cardId: string }> = [];
+
+      for (const [slot, card] of Array.from(handState)) {
+        if (slot >= 1 && slot <= 4 && isDigivolveOptionCard(card.number)) {
+          const cardId = card.number;
+
+          // Validate card-specific requirements
+          let isValid = false;
+
+          switch (cardId) {
+            case "293": // Download Digivolve - no restrictions
+              isValid = true;
+              break;
+
+            case "294": // ArmorCrush Digivolve - only from Armor
+              isValid = currentLevel === "A";
+              break;
+
+            case "295": // Special Digivolve - not from Ultimate
+              isValid = currentLevel !== "U";
+              break;
+
+            case "296": // Mutant Digivolve - always valid if has active
+              isValid = true;
+              break;
+
+            case "297": // Warp Digivolve - only from Rookie
+              isValid = currentLevel === "R";
+              break;
+
+            case "298": // De-Armor Digivolve - only from Armor
+              isValid = currentLevel === "A" && isArmorCard(currentActiveDigimon.number);
+              break;
+
+            case "299": // Speed Digivolve - not from Ultimate
+              isValid = currentLevel !== "U";
+              break;
+
+            case "300": // Digi-devolve - only if active pile > 1
+              isValid = activeState.length > 1;
+              break;
+          }
+
+          if (isValid) {
+            digivolveOptions.push({ slot, card, cardId });
+          }
+        }
+      }
+
+      // If no valid digivolve options, exit
+      if (digivolveOptions.length === 0) {
+        continueChecking = false;
+        break;
+      }
+
+      // Update phase and ask player to choose
+      playerValues.phase = "Digivolution: Option Cards";
+      this.broadcastStateValues();
+
+      const optionSlots = digivolveOptions.map(opt => `hand-${opt.slot}`);
+      const optionAnswer = await this.sendPick(
+        turn,
+        `Use Digivolve Option Card? (DP: ${currentTotalDp})`,
+        1, // Skipable
+        optionSlots
+      );
+
+      // If player skipped, exit
+      if (!optionAnswer) {
+        continueChecking = false;
+        break;
+      }
+
+      // Get selected option card
+      const selectedSlot = parseInt(optionAnswer.split("-")[1]!);
+      const selectedOption = digivolveOptions.find(opt => opt.slot === selectedSlot);
+
+      if (!selectedOption) {
+        continueChecking = false;
+        break;
+      }
+
+      // Execute the appropriate digivolve logic based on card ID
+      const executed = await this.executeDigivolveOption(selectedOption.cardId, selectedSlot);
+
+      // If execution failed or card was used, re-check for more options
+      if (!executed) {
+        continueChecking = false;
+      }
+      // Continue loop to check for more digivolve option cards
+    }
+  }
+
+  /**
+   * Execute a specific digivolve option card effect
+   * Returns true if the card was successfully used
+   */
+  private async executeDigivolveOption(cardId: string, optionCardSlot: number): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const optionCard = handState.get(optionCardSlot);
+    if (!optionCard) return false;
+
+    const currentActiveDigimon = activeState[activeState.length - 1];
+    if (!currentActiveDigimon) return false;
+
+    const currentLevel = currentActiveDigimon.level;
+    const currentSpecialty = currentActiveDigimon.specialty;
+    const currentTotalDp = Math.min(
+      dpState.reduce((sum, card) => sum + card.dpb, 0),
+      90
+    );
+
+    const levelOrder = { R: 1, C: 2, U: 3, M: 4, A: 0 };
+
+    switch (cardId) {
+      case "293": // Download Digivolve
+        return await this.executeDownloadDigivolve(optionCardSlot, currentTotalDp);
+
+      case "294": // ArmorCrush Digivolve
+        return await this.executeArmorCrushDigivolve(optionCardSlot, currentTotalDp, currentSpecialty);
+
+      case "295": // Special Digivolve
+        return await this.executeSpecialDigivolve(optionCardSlot, currentTotalDp, currentLevel, levelOrder);
+
+      case "296": // Mutant Digivolve
+        return await this.executeMutantDigivolve(optionCardSlot, currentTotalDp, currentLevel, currentSpecialty, levelOrder);
+
+      case "297": // Warp Digivolve
+        return await this.executeWarpDigivolve(optionCardSlot, currentTotalDp, currentSpecialty);
+
+      case "298": // De-Armor Digivolve
+        return await this.executeDeArmorDigivolve(optionCardSlot);
+
+      case "299": // Speed Digivolve
+        return await this.executeSpeedDigivolve(optionCardSlot, currentLevel, currentSpecialty, levelOrder);
+
+      case "300": // Digi-devolve
+        return await this.executeDigiDevolve(optionCardSlot);
+
+      default:
+        console.error(`Unknown digivolve option card ID: ${cardId}`);
+        return false;
+    }
+  }
+
+  /**
+   * Card 293: Download Digivolve
+   * - Can digivolve into any digimon regardless of level, DP, and specialty
+   * - Removes penalty
+   * - Discards all current active digimon
+   * - Keeps DP cards
+   */
+  private async executeDownloadDigivolve(optionCardSlot: number, currentTotalDp: number): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    // Find all digimon cards in hand (no restrictions)
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      if (slot >= 1 && slot <= 4 && card.type === "digimon") {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No digimon cards in hand for Download Digivolve`);
+      return false;
+    }
+
+    // Sort by hand slot
+    digivolvableCards.sort((a, b) => {
+      const slotA = parseInt(a.split("-")[1]!);
+      const slotB = parseInt(b.split("-")[1]!);
+      return slotA - slotB;
+    });
+
+    // Ask player to select target digimon
+    playerValues.phase = "Digivolution: Download Digivolve";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `Download Digivolve to? (No restrictions)`,
+      0, // Not skipable - already committed by using the option card
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual move for option card to discard
+    this.broadcastUIEffectMoveCard(
+      turn,
+      `hand-${optionCardSlot}`,
+      "discard",
+      optionCard.number || ""
+    );
+
+    // Send visual move for target card to active
+    this.broadcastUIEffectMoveCard(
+      turn,
+      `hand-${targetSlot}`,
+      "active",
+      targetCard.number || ""
+    );
+
+    // Discard option card
+    handState.delete(optionCardSlot);
+
+    // Clear all active digimon
+    activeState.length = 0;
+
+    // Add new digimon with NO penalty (using identity function)
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    // Set active stats without penalty
+    this.state[turn].setActiveCard(
+      targetCard,
+      (value) => value, // No penalty modifier
+      () => null // No penalty type
+    );
+
+    // Set base snapshot
+    this.state[turn].snapshotBaseStats();
+
+    // Broadcast state
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used Download Digivolve to ${targetCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 294: ArmorCrush Digivolve
+   * - Only works if current active digimon is Armor level
+   * - Can digivolve into Champion or Ultimate
+   * - Removes penalty
+   * - Needs same specialty
+   * - DP is required
+   * - Discards DP cards
+   */
+  private async executeArmorCrushDigivolve(optionCardSlot: number, currentTotalDp: number, currentSpecialty: string): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    // Find C or U digimon with same specialty and sufficient DP
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      if (
+        slot >= 1 &&
+        slot <= 4 &&
+        card.type === "digimon" &&
+        (card.level === "C" || card.level === "U") &&
+        card.specialty === currentSpecialty &&
+        currentTotalDp >= card.dpr
+      ) {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No valid targets for ArmorCrush Digivolve`);
+      return false;
+    }
+
+    // Sort by hand slot
+    digivolvableCards.sort((a, b) => {
+      const slotA = parseInt(a.split("-")[1]!);
+      const slotB = parseInt(b.split("-")[1]!);
+      return slotA - slotB;
+    });
+
+    // Ask player to select target
+    playerValues.phase = "Digivolution: ArmorCrush";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `ArmorCrush Digivolve to? (DP: ${currentTotalDp})`,
+      0,
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual moves
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+    this.broadcastUIEffectMoveCard(turn, `hand-${targetSlot}`, "active", targetCard.number || "");
+
+    // Discard option card and DP cards
+    handState.delete(optionCardSlot);
+    dpState.length = 0;
+
+    // Clear active and add new digimon with no penalty
+    activeState.length = 0;
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    // Set stats without penalty
+    this.state[turn].setActiveCard(targetCard, (value) => value, () => null);
+    this.state[turn].snapshotBaseStats();
+
+    // Update DP values
+    playerValues.dpTotal = 0;
+    playerValues.dpCount = 0;
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used ArmorCrush Digivolve to ${targetCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 295: Special Digivolve
+   * - Only works if current active digimon is not Ultimate
+   * - Digivolve into one level higher
+   * - Removes penalty
+   * - No specialty check
+   * - DP required - 20
+   * - Discards all DP cards
+   */
+  private async executeSpecialDigivolve(optionCardSlot: number, currentTotalDp: number, currentLevel: string, levelOrder: Record<string, number>): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const currentLevelValue = levelOrder[currentLevel as keyof typeof levelOrder] || 0;
+    const targetLevelValue = currentLevelValue + 1;
+
+    // Find digimon one level higher with (DP - 20) requirement, no specialty check
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      const cardLevelValue = levelOrder[card.level as keyof typeof levelOrder] || 0;
+      if (
+        slot >= 1 &&
+        slot <= 4 &&
+        card.type === "digimon" &&
+        cardLevelValue === targetLevelValue &&
+        currentTotalDp >= (card.dpr - 20)
+      ) {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No valid targets for Special Digivolve`);
+      return false;
+    }
+
+    digivolvableCards.sort((a, b) => parseInt(a.split("-")[1]!) - parseInt(b.split("-")[1]!));
+
+    playerValues.phase = "Digivolution: Special Digivolve";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `Special Digivolve to? (DP-20: ${currentTotalDp})`,
+      0,
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual moves
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+    this.broadcastUIEffectMoveCard(turn, `hand-${targetSlot}`, "active", targetCard.number || "");
+
+    // Discard option card and DP cards
+    handState.delete(optionCardSlot);
+    dpState.length = 0;
+
+    // Clear active and add new digimon with no penalty
+    activeState.length = 0;
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    this.state[turn].setActiveCard(targetCard, (value) => value, () => null);
+    this.state[turn].snapshotBaseStats();
+
+    playerValues.dpTotal = 0;
+    playerValues.dpCount = 0;
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used Special Digivolve to ${targetCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 296: Mutant Digivolve
+   * - Digivolve into same level digimon
+   * - Removes penalty
+   * - DP required
+   * - Must have same specialty
+   * - Discards DP cards
+   * - Discards top current active digimon
+   */
+  private async executeMutantDigivolve(optionCardSlot: number, currentTotalDp: number, currentLevel: string, currentSpecialty: string, levelOrder: Record<string, number>): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const currentLevelValue = levelOrder[currentLevel as keyof typeof levelOrder] || 0;
+
+    // Find same level digimon with same specialty
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      const cardLevelValue = levelOrder[card.level as keyof typeof levelOrder] || 0;
+      if (
+        slot >= 1 &&
+        slot <= 4 &&
+        card.type === "digimon" &&
+        cardLevelValue === currentLevelValue &&
+        card.specialty === currentSpecialty &&
+        currentTotalDp >= card.dpr
+      ) {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No valid targets for Mutant Digivolve`);
+      return false;
+    }
+
+    digivolvableCards.sort((a, b) => parseInt(a.split("-")[1]!) - parseInt(b.split("-")[1]!));
+
+    playerValues.phase = "Digivolution: Mutant Digivolve";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `Mutant Digivolve to? (DP: ${currentTotalDp})`,
+      0,
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual moves
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+    this.broadcastUIEffectMoveCard(turn, `hand-${targetSlot}`, "active", targetCard.number || "");
+
+    // Discard option card, DP cards, and top active digimon
+    handState.delete(optionCardSlot);
+    dpState.length = 0;
+    activeState.pop(); // Remove top active digimon
+
+    // Add new digimon with no penalty
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    this.state[turn].setActiveCard(targetCard, (value) => value, () => null);
+    this.state[turn].snapshotBaseStats();
+
+    playerValues.dpTotal = 0;
+    playerValues.dpCount = 0;
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used Mutant Digivolve to ${targetCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 297: Warp Digivolve
+   * - Only works if current active digimon is Rookie
+   * - DP required
+   * - Must have same specialty
+   * - Discards current active digimon
+   * - Discards DP cards
+   */
+  private async executeWarpDigivolve(optionCardSlot: number, currentTotalDp: number, currentSpecialty: string): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const dpState = this.state[turn].dp;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    // Find any digimon with same specialty and sufficient DP
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      if (
+        slot >= 1 &&
+        slot <= 4 &&
+        card.type === "digimon" &&
+        card.specialty === currentSpecialty &&
+        currentTotalDp >= card.dpr
+      ) {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No valid targets for Warp Digivolve`);
+      return false;
+    }
+
+    digivolvableCards.sort((a, b) => parseInt(a.split("-")[1]!) - parseInt(b.split("-")[1]!));
+
+    playerValues.phase = "Digivolution: Warp Digivolve";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `Warp Digivolve to? (DP: ${currentTotalDp})`,
+      0,
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual moves
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+    this.broadcastUIEffectMoveCard(turn, `hand-${targetSlot}`, "active", targetCard.number || "");
+
+    // Discard option card, DP cards, and all active digimon
+    handState.delete(optionCardSlot);
+    dpState.length = 0;
+    activeState.length = 0;
+
+    // Add new digimon (penalty applies based on target level)
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    this.state[turn].setActiveCard(targetCard);
+    this.state[turn].snapshotBaseStats();
+
+    playerValues.dpTotal = 0;
+    playerValues.dpCount = 0;
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used Warp Digivolve to ${targetCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 298: De-Armor Digivolve
+   * - Only works if current active digimon is Armor
+   * - Transforms back from Armor to original Partner Rookie card
+   */
+  private async executeDeArmorDigivolve(optionCardSlot: number): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const currentArmorCard = activeState[activeState.length - 1];
+    if (!currentArmorCard) return false;
+
+    // Get partner card ID for this armor
+    const partnerCardId = getPartnerForArmor(currentArmorCard.number);
+    if (!partnerCardId) {
+      console.log(`[BattleServer ${this.id}] No partner found for armor ${currentArmorCard.number}`);
+      return false;
+    }
+
+    // Find the partner card - should be in the active stack or we need to get it from MasterCards
+    let partnerCard = activeState[0]; // First card should be the original partner
+
+    // Validate it's the correct partner
+    if (!partnerCard || partnerCard.number !== partnerCardId) {
+      console.log(`[BattleServer ${this.id}] Original partner not found in active stack`);
+      return false;
+    }
+
+    const optionCard = handState.get(optionCardSlot);
+    if (!optionCard) return false;
+
+    // Send visual move for option card
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+
+    // Discard option card
+    handState.delete(optionCardSlot);
+
+    // Remove armor (keep only the base partner)
+    while (activeState.length > 1) {
+      activeState.pop();
+    }
+
+    // Reset to partner stats with no penalty (Rookie has no penalty)
+    this.state[turn].setActiveCard(partnerCard);
+    this.state[turn].snapshotBaseStats();
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used De-Armor Digivolve back to ${partnerCard.name}`);
+    return true;
+  }
+
+  /**
+   * Card 299: Speed Digivolve
+   * - Only works if current active digimon is not Ultimate
+   * - Digivolve into one level higher
+   * - KEEPS penalty (unlike other digivolve options)
+   * - Must have same specialty
+   * - No DP check required
+   */
+  private async executeSpeedDigivolve(optionCardSlot: number, currentLevel: string, currentSpecialty: string, levelOrder: Record<string, number>): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const currentLevelValue = levelOrder[currentLevel as keyof typeof levelOrder] || 0;
+    const targetLevelValue = currentLevelValue + 1;
+
+    // Find digimon one level higher with same specialty (no DP check)
+    const digivolvableCards: string[] = [];
+    for (const [slot, card] of Array.from(handState)) {
+      const cardLevelValue = levelOrder[card.level as keyof typeof levelOrder] || 0;
+      if (
+        slot >= 1 &&
+        slot <= 4 &&
+        card.type === "digimon" &&
+        cardLevelValue === targetLevelValue &&
+        card.specialty === currentSpecialty
+      ) {
+        digivolvableCards.push(`hand-${slot}`);
+      }
+    }
+
+    if (digivolvableCards.length === 0) {
+      console.log(`[BattleServer ${this.id}] No valid targets for Speed Digivolve`);
+      return false;
+    }
+
+    digivolvableCards.sort((a, b) => parseInt(a.split("-")[1]!) - parseInt(b.split("-")[1]!));
+
+    playerValues.phase = "Digivolution: Speed Digivolve";
+    this.broadcastStateValues();
+
+    const targetAnswer = await this.sendPick(
+      turn,
+      `Speed Digivolve to? (No DP cost)`,
+      0,
+      digivolvableCards
+    );
+
+    if (!targetAnswer) return false;
+
+    const targetSlot = parseInt(targetAnswer.split("-")[1]!);
+    const targetCard = handState.get(targetSlot);
+    const optionCard = handState.get(optionCardSlot);
+
+    if (!targetCard || !optionCard) return false;
+
+    // Send visual moves
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+    this.broadcastUIEffectMoveCard(turn, `hand-${targetSlot}`, "active", targetCard.number || "");
+
+    // Discard option card
+    handState.delete(optionCardSlot);
+
+    // Stack new digimon on top (keeps penalty from original level)
+    activeState.push(targetCard);
+    handState.delete(targetSlot);
+
+    // Apply penalty based on ORIGINAL digimon level (first in stack)
+    const originalLevel = activeState[0]!.level;
+    this.state[turn].setActiveCard(
+      targetCard,
+      (value) => PlayerBattleStateServer.applyPenaltyModifier(value, originalLevel),
+      () => PlayerBattleStateServer.getPenaltyType(originalLevel)
+    );
+    this.state[turn].snapshotBaseStats();
+
+    this.broadcastStateValues();
+
+    console.log(`[BattleServer ${this.id}] ${turn} used Speed Digivolve to ${targetCard.name} (keeps penalty)`);
+    return true;
+  }
+
+  /**
+   * Card 300: Digi-devolve
+   * - Only works if active digimon card pile > 1
+   * - Removes top card from active digimon
+   * - The previous active digimon HP is doubled
+   */
+  private async executeDigiDevolve(optionCardSlot: number): Promise<boolean> {
+    const turn = this.currentTurn!;
+    const handState = this.state[turn].hand;
+    const activeState = this.state[turn].active;
+    const playerValues = this.state[turn];
+
+    const optionCard = handState.get(optionCardSlot);
+    if (!optionCard) return false;
+
+    // Send visual move for option card
+    this.broadcastUIEffectMoveCard(turn, `hand-${optionCardSlot}`, "discard", optionCard.number || "");
+
+    // Discard option card
+    handState.delete(optionCardSlot);
+
+    // Remove top card from active
+    const removedCard = activeState.pop();
+    const previousCard = activeState[activeState.length - 1];
+
+    if (!previousCard) return false;
+
+    // Set stats for previous card (with original penalty)
+    const originalLevel = activeState[0]!.level;
+    this.state[turn].setActiveCard(
+      previousCard,
+      (value) => PlayerBattleStateServer.applyPenaltyModifier(value, originalLevel),
+      () => PlayerBattleStateServer.getPenaltyType(originalLevel)
+    );
+
+    // Double the HP
+    const doubledHp = playerValues.activeDigimon.hp * 2;
+    playerValues.updateActiveStats({ hp: doubledHp });
+
+    this.state[turn].snapshotBaseStats();
+
+    this.broadcastStateValues();
+
+    console.log(
+      `[BattleServer ${this.id}] ${turn} used Digi-devolve: removed ${removedCard?.name}, ${previousCard.name} HP doubled to ${doubledHp}`
+    );
+    return true;
   }
 
   private async battleEndPreparationPhase() {
