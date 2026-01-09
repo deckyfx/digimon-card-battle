@@ -8,6 +8,7 @@ import { partnersRoutes } from "./routes/partners";
 import { lobbiesRoutes } from "./routes/lobbies";
 import { lobbyWsRoutes } from "./routes/lobby-ws";
 import { battleWsRoutes } from "./routes/battle-ws";
+import { webglRoutes } from "./routes/webgl";
 import logger from "../logger";
 
 const PORT = Number(process.env.PORT) || 10020;
@@ -87,6 +88,9 @@ const app = new Elysia()
         lobby: "/ws/lobby",
         battle: "/ws/battle",
       },
+      demo: {
+        webgl: "/webgl",
+      },
     },
   }))
   .use(playersRoutes)
@@ -96,6 +100,7 @@ const app = new Elysia()
   .use(lobbiesRoutes)
   .use(lobbyWsRoutes)
   .use(battleWsRoutes)
+  .use(webglRoutes)
   .listen(PORT);
 
 logger.info(`🎴 Digimon Card Battle Server started`, {
