@@ -1,36 +1,196 @@
 import Phaser from "phaser";
+import { EventBus } from "../EventBus";
+
+/**
+ * Card types enum
+ */
+export type CardType = "R" | "C" | "U" | "A" | "Rp" | "Up";
+
+/**
+ * Card specialty enum
+ */
+export type CardSpecialty = "Fire" | "Ice" | "Nature" | "Darkness" | "Rare";
+
+/**
+ * Predefined border colors for cards
+ */
+export const BorderColors = {
+  Fire: 0xdd3333,      // Red
+  Ice: 0x3388dd,       // Blue
+  Nature: 0x33aa33,    // Green
+  Darkness: 0x222222,  // Very dark gray
+  Rare: 0xffdd44,      // Bright yellow
+  Option: 0x888888,    // Gray (for Option cards)
+  Digivolve: 0xddaa33, // Gold (for Digivolve cards)
+} as const;
 
 /**
  * Card Object
  * Represents a playable card with face up/down states and flip animation
  */
 export class Card extends Phaser.GameObjects.Container {
-  private cardWidth = 120;
-  private cardHeight = 180;
+  private cardWidth = 140;
+  private cardHeight = this.cardWidth * 1.25; // Auto-calculated: 4:5 ratio (width * 5/4)
   private isFaceUp = false;
 
-  private faceUpRect!: Phaser.GameObjects.Rectangle;
-  private faceDownRect!: Phaser.GameObjects.Rectangle;
-  private backText!: Phaser.GameObjects.Text;
-  private frontText!: Phaser.GameObjects.Text;
-  private statsText!: Phaser.GameObjects.Text;
+  // Card properties
+  private _cardId: string = "002";
+  private _cardType: CardType = "R";
+  private _borderColor: number = BorderColors.Fire; // Default to Fire red
+  private _typeIconVisible: boolean = true; // Track type icon visibility
+  private _specialtyIconVisible: boolean = true; // Track specialty icon visibility
+
+  // Visual elements
+  private faceUpImage!: Phaser.GameObjects.Image;
+  private faceDownImage!: Phaser.GameObjects.Image;
+  private borderRect!: Phaser.GameObjects.Rectangle;
+  private typeIcon!: Phaser.GameObjects.Image;
+  private specialtyIcon!: Phaser.GameObjects.Image;
   private glowOverlay!: Phaser.GameObjects.Rectangle;
-  private highlightBorder!: Phaser.GameObjects.Rectangle;
+  private highlightActive: boolean = false;
+  private highlightGlow?: Phaser.GameObjects.Rectangle;
+  private highlightTween?: Phaser.Tweens.Tween;
   private reflectionOverlay!: Phaser.GameObjects.Graphics;
   private reflectionTimer?: Phaser.Time.TimerEvent;
-  private badgeContainer?: Phaser.GameObjects.Container;
+  private badgeImage?: Phaser.GameObjects.Image;
+  private badgeBounceTween?: Phaser.Tweens.Tween;
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
 
     this.createParticleTexture();
     this.createCard();
-    this.createHighlightBorder();
+    this.createHighlightGlow();
     this.createReflectionOverlay();
     this.setupInteraction();
+    this.setupEventBusListeners();
 
     scene.add.existing(this);
   }
+
+  /**
+   * SINGLETON EVENT BUS: Listen to events from React (or anywhere)
+   * This decouples React from Phaser - no timing issues!
+   */
+  private setupEventBusListeners(): void {
+    console.log("🟡 [Card] Setting up EventBus listeners...");
+
+    // Listen for card ID changes from React
+    EventBus.on("card:setId", (value: string) => {
+      console.log(`🟢 [Card] EventBus received - card:setId: ${value}`);
+      // Pad numeric IDs to 3 digits
+      const paddedId = /^\d+$/.test(value) ? value.padStart(3, "0") : value;
+      console.log(`🟢 [Card] Padded ID: ${paddedId}`);
+      this._cardId = paddedId;
+      this.updateFaceImage();
+    });
+
+    // Listen for card type changes from React
+    EventBus.on("card:setType", (value: CardType) => {
+      console.log(`🟢 [Card] EventBus received - card:setType: ${value}`);
+      this._cardType = value;
+      this.updateTypeIcon();
+    });
+
+    // Listen for specialty icon changes from game logic
+    EventBus.on("card:setSpecialtyIcon", (iconPath: string) => {
+      console.log(`🟢 [Card] EventBus received - card:setSpecialtyIcon: ${iconPath}`);
+      if (this.specialtyIcon && this.scene.textures.exists(iconPath)) {
+        this.specialtyIcon.setTexture(iconPath);
+        console.log(`✅ Updated specialty icon to: ${iconPath}`);
+      } else {
+        console.error(`❌ Texture not found: ${iconPath}`);
+      }
+    });
+
+    // Listen for border color changes from game logic
+    EventBus.on("card:setBorderColor", (color: number) => {
+      console.log(`🟢 [Card] EventBus received - card:setBorderColor: ${color.toString(16)}`);
+      this._borderColor = color;
+      if (this.borderRect) {
+        this.borderRect.setFillStyle(color);
+      }
+    });
+
+    // Listen for type icon visibility changes
+    EventBus.on("card:setTypeIconVisible", (visible: boolean) => {
+      console.log(`🟢 [Card] EventBus received - card:setTypeIconVisible: ${visible}`);
+      this._typeIconVisible = visible;
+      if (this.typeIcon && this.isFaceUp) {
+        this.typeIcon.setVisible(visible);
+      }
+    });
+
+    // Listen for specialty icon visibility changes
+    EventBus.on("card:setSpecialtyIconVisible", (visible: boolean) => {
+      console.log(`🟢 [Card] EventBus received - card:setSpecialtyIconVisible: ${visible}`);
+      this._specialtyIconVisible = visible;
+      if (this.specialtyIcon && this.isFaceUp) {
+        this.specialtyIcon.setVisible(visible);
+      }
+    });
+
+    // Listen for card movement
+    EventBus.on(
+      "card:move",
+      (data: {
+        x: number;
+        y: number;
+        rotation: number;
+        size: number;
+        duration?: number;
+      }) => {
+        console.log(`🟢 [Card] EventBus received - card:move:`, data);
+        this.move(
+          { x: data.x, y: data.y },
+          data.rotation,
+          data.size,
+          data.duration
+        );
+      }
+    );
+
+    // Listen for card flip
+    EventBus.on("card:flip", () => {
+      console.log(`🟢 [Card] EventBus received - card:flip`);
+      this.flip();
+    });
+
+    // Listen for highlight toggle
+    EventBus.on("card:toggleHighlight", () => {
+      console.log(`🟢 [Card] EventBus received - card:toggleHighlight`);
+      this.setHighlight(!this.highlightActive);
+    });
+
+    // Listen for badge changes
+    EventBus.on(
+      "card:setBadge",
+      (data: { type: "ok" | "half" | "quarter" | null; duration?: number }) => {
+        console.log(`🟢 [Card] EventBus received - card:setBadge:`, data);
+        this.setBadge(data.type, data.duration);
+      }
+    );
+
+    // Listen for reflection toggle
+    EventBus.on("card:toggleReflection", () => {
+      console.log(`🟢 [Card] EventBus received - card:toggleReflection`);
+      const isRunning = this.reflectionTimer !== undefined;
+      if (isRunning) {
+        this.stopReflectionEffect();
+      } else {
+        this.startReflectionEffect([2000, 5000]);
+      }
+    });
+
+    // Listen for bright effect
+    EventBus.on("card:brightEffect", (options) => {
+      console.log(`🟢 [Card] EventBus received - card:brightEffect:`, options);
+      this.brightEffect(options);
+    });
+
+    console.log("✅ [Card] EventBus listeners registered!");
+  }
+
 
   private createParticleTexture(): void {
     // Create soft glow circle (for center flash)
@@ -80,53 +240,58 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   private createCard(): void {
-    // Face down side (card back) - blue with pattern
-    this.faceDownRect = this.scene.add.rectangle(
+    // Face down image (card back)
+    const backPath = "assets/cards/back.png";
+    this.faceDownImage = this.scene.add.image(0, 0, backPath);
+    this.faceDownImage.setOrigin(0.5);
+    this.faceDownImage.setDisplaySize(this.cardWidth, this.cardHeight);
+
+    // Border for face-up cards (color determined by game logic)
+    this.borderRect = this.scene.add.rectangle(
       0,
       0,
       this.cardWidth,
       this.cardHeight,
-      0x2c3e50
+      this._borderColor
     );
-    this.faceDownRect.setOrigin(0.5); // Center the origin
-    this.faceDownRect.setStrokeStyle(3, 0x34495e);
+    this.borderRect.setOrigin(0.5);
 
-    // Add pattern to card back
-    this.backText = this.scene.add.text(0, 0, "DIGIMON", {
-      fontSize: "16px",
-      fontFamily: "Arial",
-      color: "#34495e",
-      fontStyle: "bold",
-    });
-    this.backText.setOrigin(0.5);
+    // Face up image (card face) - maintain 1:1 aspect ratio with insets
+    // Side borders: 4px each
+    // Card: 140x175, Image: 132x132 (1:1 ratio)
+    // Actual top/bottom space: (175 - 132) / 2 = 21.5px each
+    const sideInset = 4;
+    const imageSize = this.cardWidth - sideInset * 2; // 132px square (maintains 1:1 ratio)
 
-    // Face up side (card front) - red with info
-    this.faceUpRect = this.scene.add.rectangle(
-      0,
-      0,
-      this.cardWidth,
-      this.cardHeight,
-      0xe74c3c
+    const facePath = `assets/cards/${this._cardId}.png`;
+    this.faceUpImage = this.scene.add.image(0, 0, facePath);
+    this.faceUpImage.setOrigin(0.5);
+    this.faceUpImage.setDisplaySize(imageSize, imageSize); // Square, not stretched
+
+    // Type icon (top left) - positioned to overlap with image, not border
+    // Image starts at: -cardHeight/2 + topBorder
+    const topBorder = (this.cardHeight - imageSize) / 2;
+    const badgeY = -this.cardHeight / 2 + topBorder + 10; // 15px into the image area
+
+    const typeIconPath = this.getTypeIconPath(this._cardType);
+    this.typeIcon = this.scene.add.image(
+      -this.cardWidth / 2 + 15,
+      badgeY,
+      typeIconPath
     );
-    this.faceUpRect.setOrigin(0.5); // Center the origin
-    this.faceUpRect.setStrokeStyle(3, 0xc0392b);
+    this.typeIcon.setOrigin(0.5);
+    this.typeIcon.setDisplaySize(40, 40);
 
-    // Add card info (placeholder)
-    this.frontText = this.scene.add.text(0, -60, "Card Name", {
-      fontSize: "14px",
-      fontFamily: "Arial",
-      color: "#ffffff",
-      fontStyle: "bold",
-    });
-    this.frontText.setOrigin(0.5);
-
-    this.statsText = this.scene.add.text(0, 0, "HP: 1000\nDP: 500", {
-      fontSize: "12px",
-      fontFamily: "Arial",
-      color: "#ffffff",
-      align: "center",
-    });
-    this.statsText.setOrigin(0.5);
+    // Specialty icon (top right) - same Y position as type icon
+    // Default to Fire icon, game logic will update via EventBus
+    const defaultSpecialtyIconPath = "assets/icons/specialty-fire.svg";
+    this.specialtyIcon = this.scene.add.image(
+      this.cardWidth / 2 - 20,
+      badgeY,
+      defaultSpecialtyIconPath
+    );
+    this.specialtyIcon.setOrigin(0.5);
+    this.specialtyIcon.setDisplaySize(40, 40);
 
     // Create glow overlay (white, initially invisible)
     this.glowOverlay = this.scene.add.rectangle(
@@ -137,33 +302,97 @@ export class Card extends Phaser.GameObjects.Container {
       0xffffff,
       0
     );
-    this.glowOverlay.setOrigin(0.5); // Center the origin
-    // Use ADD blend mode for brighter glow effect
+    this.glowOverlay.setOrigin(0.5);
     this.glowOverlay.setBlendMode(Phaser.BlendModes.ADD);
 
-    // Add all elements to container (glow must be last to be on top)
-    this.add([this.faceDownRect, this.backText]);
-    this.add([this.faceUpRect, this.frontText, this.statsText]);
+    // Add all elements to container (layer order matters)
+    this.add([
+      this.faceDownImage, // Card back
+      this.borderRect, // Colored border (under face image)
+      this.faceUpImage, // Card face image (1:1 ratio)
+      this.typeIcon, // Type badge on top
+      this.specialtyIcon, // Specialty badge on top
+    ]);
     this.add(this.glowOverlay); // Glow on top
 
     // Initially show face down
     this.setFaceDown();
   }
 
-  private createHighlightBorder(): void {
-    // Create yellow/gold border for highlighting
-    this.highlightBorder = this.scene.add.rectangle(
-      0,
-      0,
-      this.cardWidth + 6,
-      this.cardHeight + 6,
-      0xffd700,
-      0
+  /**
+   * Get icon path for card type
+   */
+  private getTypeIconPath(type: CardType): string {
+    const typeMap: Record<CardType, string> = {
+      R: "assets/icons/badge-r.svg",
+      C: "assets/icons/badge-c.svg",
+      U: "assets/icons/badge-digivolve.svg",
+      A: "assets/icons/badge-option.svg",
+      Rp: "assets/icons/badge-rp.svg",
+      Up: "assets/icons/badge-digivolve.svg",
+    };
+    return typeMap[type];
+  }
+
+
+  /**
+   * Update face image based on card ID
+   */
+  private updateFaceImage(): void {
+    const facePath = `assets/cards/${this._cardId}.png`;
+    console.log(`🔵 [Card] updateFaceImage called, path: ${facePath}`);
+    console.log(`🔵 [Card] faceUpImage exists:`, !!this.faceUpImage);
+    console.log(
+      `🔵 [Card] Texture exists:`,
+      this.scene.textures.exists(facePath)
     );
-    this.highlightBorder.setOrigin(0.5);
-    this.highlightBorder.setStrokeStyle(3, 0xffd700);
-    this.highlightBorder.setVisible(false);
-    this.add(this.highlightBorder);
+    console.log(
+      `🔵 [Card] Available textures:`,
+      this.scene.textures.getTextureKeys().filter((k) => k.includes("cards"))
+    );
+
+    // Check if texture exists before setting
+    if (this.scene.textures.exists(facePath)) {
+      this.faceUpImage.setTexture(facePath);
+      console.log(`✅ Updated card face to: ${facePath}`);
+    } else {
+      console.error(`❌ Texture not found: ${facePath}`);
+    }
+  }
+
+  /**
+   * Update type icon based on card type
+   */
+  private updateTypeIcon(): void {
+    const typeIconPath = this.getTypeIconPath(this._cardType);
+    console.log(`🔵 [Card] updateTypeIcon called, path: ${typeIconPath}`);
+
+    // Check if texture exists before setting
+    if (this.scene.textures.exists(typeIconPath)) {
+      this.typeIcon.setTexture(typeIconPath);
+      console.log(`✅ Updated type icon to: ${typeIconPath}`);
+    } else {
+      console.error(`❌ Texture not found: ${typeIconPath}`);
+    }
+  }
+
+
+  /**
+   * Create pulsing glow border effect
+   */
+  private createHighlightGlow(): void {
+    // Create a glowing rectangle border
+    this.highlightGlow = this.scene.add.rectangle(
+      0,
+      0,
+      this.cardWidth + 10,
+      this.cardHeight + 10
+    );
+    this.highlightGlow.setStrokeStyle(4, 0xffff66, 0.8);
+    this.highlightGlow.setBlendMode(Phaser.BlendModes.ADD);
+    this.highlightGlow.setVisible(false);
+
+    this.add(this.highlightGlow);
   }
 
   private createReflectionOverlay(): void {
@@ -193,8 +422,8 @@ export class Card extends Phaser.GameObjects.Container {
     this.reflectionOverlay.setBlendMode(Phaser.BlendModes.ADD);
 
     // IMPORTANT: Create bitmap mask so shine doesn't spill outside card
-    // Use faceUpRect as the mask shape
-    const mask = this.faceUpRect.createBitmapMask();
+    // Use faceUpImage as the mask shape
+    const mask = this.faceUpImage.createBitmapMask();
     this.reflectionOverlay.setMask(mask);
 
     this.add(this.reflectionOverlay);
@@ -270,24 +499,23 @@ export class Card extends Phaser.GameObjects.Container {
    * Show face up side
    */
   private setFaceUp(): void {
-    this.faceDownRect.setVisible(false);
-    this.backText.setVisible(false);
-
-    this.faceUpRect.setVisible(true);
-    this.frontText.setVisible(true);
-    this.statsText.setVisible(true);
+    this.faceDownImage.setVisible(false);
+    this.borderRect.setVisible(true); // Show specialty border
+    this.faceUpImage.setVisible(true);
+    // Respect visibility state for icons
+    this.typeIcon.setVisible(this._typeIconVisible);
+    this.specialtyIcon.setVisible(this._specialtyIconVisible);
   }
 
   /**
    * Show face down side
    */
   private setFaceDown(): void {
-    this.faceUpRect.setVisible(false);
-    this.frontText.setVisible(false);
-    this.statsText.setVisible(false);
-
-    this.faceDownRect.setVisible(true);
-    this.backText.setVisible(true);
+    this.faceUpImage.setVisible(false);
+    this.borderRect.setVisible(false); // Hide specialty border
+    this.typeIcon.setVisible(false);
+    this.specialtyIcon.setVisible(false);
+    this.faceDownImage.setVisible(true);
   }
 
   /**
@@ -342,19 +570,94 @@ export class Card extends Phaser.GameObjects.Container {
       scale: size,
       duration: duration,
       ease: "Power2",
+      onUpdate: () => {
+        // Update badge position if it exists
+        this.updateBadgePosition();
+      },
     });
   }
 
   /**
-   * Show or hide the highlight border
-   * @param show - Whether to show the highlight
+   * Update badge position to stay at visual top of card
    */
-  public setHighlight(show: boolean): void {
-    this.highlightBorder.setVisible(show);
+  private updateBadgePosition(): void {
+    if (!this.badgeImage) return;
+
+    const matrix = this.getWorldTransformMatrix();
+    const worldX = matrix.tx;
+    const worldY = matrix.ty;
+    const rotation = this.angle;
+
+    // Badge always appears at screen top (visually highest), not following card rotation
+    // Adjust offset based on rotation: when rotated 90°/-90°, use cardWidth instead of cardHeight
+    const normalizedAngle = Math.abs(rotation) % 180;
+    const isRotated90 = normalizedAngle > 45 && normalizedAngle < 135;
+    const offsetDistance =
+      (isRotated90 ? this.cardWidth / 2 : this.cardHeight / 2) * this.scale +
+      20;
+
+    // Always offset upward in screen space (negative Y), centered horizontally
+    const badgeX = worldX;
+    const badgeY = worldY - offsetDistance;
+
+    // Update badge position
+    this.badgeImage.x = badgeX;
+
+    // Update base Y for bounce animation (stop and restart bounce)
+    if (this.badgeBounceTween) {
+      this.badgeBounceTween.stop();
+      this.badgeBounceTween = this.scene.tweens.add({
+        targets: this.badgeImage,
+        y: badgeY - 10,
+        duration: 500,
+        ease: "Sine.easeInOut",
+        yoyo: true,
+        repeat: -1,
+      });
+    } else {
+      this.badgeImage.y = badgeY;
+    }
   }
 
   /**
-   * Set the badge type to display with animated cloud bubble
+   * Show or hide the pulsing glow highlight
+   * @param show - Whether to show the highlight
+   */
+  public setHighlight(show: boolean): void {
+    this.highlightActive = show;
+
+    if (!this.highlightGlow) return;
+
+    if (show) {
+      // Show and start pulsing animation
+      this.highlightGlow.setVisible(true);
+
+      // Stop existing tween if any
+      if (this.highlightTween) {
+        this.highlightTween.stop();
+      }
+
+      // Pulse animation: alpha from 0.4 to 1.0
+      this.highlightTween = this.scene.tweens.add({
+        targets: this.highlightGlow,
+        alpha: { from: 0.4, to: 1 },
+        duration: 400,
+        yoyo: true,
+        repeat: -1,
+        ease: "Sine.easeInOut",
+      });
+    } else {
+      // Hide and stop animation
+      if (this.highlightTween) {
+        this.highlightTween.stop();
+        this.highlightTween = undefined;
+      }
+      this.highlightGlow.setVisible(false);
+    }
+  }
+
+  /**
+   * Set the badge type to display using SVG icons
    * @param type - Badge type: "ok", "half", "quarter", or null to hide
    * @param duration - How long to show the badge in ms (0 = infinite, default: 0)
    */
@@ -362,10 +665,14 @@ export class Card extends Phaser.GameObjects.Container {
     type: "ok" | "half" | "quarter" | null,
     duration: number = 0
   ): void {
-    // Remove existing badge
-    if (this.badgeContainer) {
-      this.badgeContainer.destroy();
-      this.badgeContainer = undefined;
+    // Remove existing badge and stop bounce animation
+    if (this.badgeBounceTween) {
+      this.badgeBounceTween.stop();
+      this.badgeBounceTween = undefined;
+    }
+    if (this.badgeImage) {
+      this.badgeImage.destroy();
+      this.badgeImage = undefined;
     }
 
     // If null, just hide and return
@@ -373,80 +680,74 @@ export class Card extends Phaser.GameObjects.Container {
       return;
     }
 
-    // Get world position
+    // Get the SVG icon path
+    const iconPath = `assets/icons/badge-select-${type}.svg`;
+
+    // Get world position and calculate visual top position
     const matrix = this.getWorldTransformMatrix();
     const worldX = matrix.tx;
     const worldY = matrix.ty;
+    const rotation = this.angle;
 
-    // Create badge container in world space (above the card)
-    this.badgeContainer = this.scene.add.container(worldX, worldY - this.cardHeight / 2 - 40);
-    this.badgeContainer.setDepth(2000); // Above card effects
+    // Badge always appears at screen top (visually highest), not following card rotation
+    // Adjust offset based on rotation: when rotated 90°/-90°, use cardWidth instead of cardHeight
+    const normalizedAngle = Math.abs(rotation) % 180;
+    const isRotated90 = normalizedAngle > 45 && normalizedAngle < 135;
+    const offsetDistance =
+      (isRotated90 ? this.cardWidth / 2 : this.cardHeight / 2) * this.scale +
+      20;
 
-    // Create cloud bubble background
-    const bubble = this.scene.add.graphics();
+    // Always offset upward in screen space (negative Y), centered horizontally
+    const badgeX = worldX;
+    const badgeY = worldY - offsetDistance;
 
-    // Draw cloud-like bubble shape
-    bubble.fillStyle(0xffffff, 0.95);
-    bubble.lineStyle(3, 0x333333, 1);
-
-    // Main bubble (rounded rectangle)
-    bubble.fillRoundedRect(-35, -20, 70, 40, 15);
-    bubble.strokeRoundedRect(-35, -20, 70, 40, 15);
-
-    // Small circles for cloud effect (left side)
-    bubble.fillCircle(-30, -15, 8);
-    bubble.strokeCircle(-30, -15, 8);
-    bubble.fillCircle(-25, -22, 6);
-    bubble.strokeCircle(-25, -22, 6);
-
-    // Small circles for cloud effect (right side)
-    bubble.fillCircle(30, -15, 8);
-    bubble.strokeCircle(30, -15, 8);
-    bubble.fillCircle(25, -22, 6);
-    bubble.strokeCircle(25, -22, 6);
-
-    // Pointer triangle pointing down to card
-    bubble.fillTriangle(-8, 20, 8, 20, 0, 30);
-    bubble.strokeTriangle(-8, 20, 8, 20, 0, 30);
-
-    this.badgeContainer.add(bubble);
-
-    // Create badge text
-    const textContent = type === "ok" ? "OK" : type === "half" ? "1/2" : "1/4";
-    const badgeText = this.scene.add.text(0, 0, textContent, {
-      fontSize: "20px",
-      fontFamily: "Arial",
-      color: type === "ok" ? "#00cc00" : type === "half" ? "#ff9900" : "#ff0000",
-      fontStyle: "bold",
-      stroke: "#000000",
-      strokeThickness: 3,
-      align: "center",
-    });
-    badgeText.setOrigin(0.5);
-    this.badgeContainer.add(badgeText);
+    // Create badge in world space (not in container, so it stays upright)
+    this.badgeImage = this.scene.add.image(badgeX, badgeY, iconPath);
+    this.badgeImage.setOrigin(0.5);
+    this.badgeImage.setDisplaySize(60, 60);
+    this.badgeImage.setDepth(2000); // Above card
 
     // Pop-in animation
-    this.badgeContainer.setScale(0);
+    this.badgeImage.setScale(0);
     this.scene.tweens.add({
-      targets: this.badgeContainer,
+      targets: this.badgeImage,
       scale: 1,
-      duration: 300,
-      ease: "Back.easeOut",
+      duration: 400,
+      ease: "Elastic.easeOut",
+      easeParams: [1.5, 0.5],
       onComplete: () => {
+        // Start continuous bouncing animation after pop-in
+        if (this.badgeImage) {
+          this.badgeBounceTween = this.scene.tweens.add({
+            targets: this.badgeImage,
+            y: badgeY - 10, // Bounce up 10 pixels
+            duration: 500,
+            ease: "Sine.easeInOut",
+            yoyo: true,
+            repeat: -1, // Repeat forever
+          });
+        }
+
         // Auto-hide after duration if specified
         if (duration > 0) {
           this.scene.time.delayedCall(duration, () => {
-            if (this.badgeContainer) {
+            // Stop bounce animation
+            if (this.badgeBounceTween) {
+              this.badgeBounceTween.stop();
+              this.badgeBounceTween = undefined;
+            }
+
+            if (this.badgeImage) {
               this.scene.tweens.add({
-                targets: this.badgeContainer,
+                targets: this.badgeImage,
                 scale: 0,
                 alpha: 0,
                 duration: 200,
-                ease: "Power2",
+                ease: "Back.easeIn",
                 onComplete: () => {
-                  if (this.badgeContainer) {
-                    this.badgeContainer.destroy();
-                    this.badgeContainer = undefined;
+                  if (this.badgeImage) {
+                    this.badgeImage.destroy();
+                    this.badgeImage = undefined;
                   }
                 },
               });
@@ -461,7 +762,9 @@ export class Card extends Phaser.GameObjects.Container {
    * Start the glass reflection animation
    * @param interval - Random interval range in ms (default: 3000-8000)
    */
-  public startReflectionEffect(interval: [number, number] = [3000, 8000]): void {
+  public startReflectionEffect(
+    interval: [number, number] = [3000, 8000]
+  ): void {
     // Stop existing timer if any
     this.stopReflectionEffect();
 
@@ -494,7 +797,10 @@ export class Card extends Phaser.GameObjects.Container {
 
     const scheduleNext = () => {
       const delay = Phaser.Math.Between(interval[0], interval[1]);
-      this.reflectionTimer = this.scene.time.delayedCall(delay, triggerReflection);
+      this.reflectionTimer = this.scene.time.delayedCall(
+        delay,
+        triggerReflection
+      );
     };
 
     // Start the cycle

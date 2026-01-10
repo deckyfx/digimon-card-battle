@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { CardType, CardSpecialty } from "../objects/Card";
 
 interface DebugState {
   // Card position & transform
@@ -6,6 +7,11 @@ interface DebugState {
   posY: number;
   rotation: number;
   size: number;
+
+  // Card properties
+  cardId: string;
+  cardType: CardType;
+  cardSpecialty: CardSpecialty;
 
   // Bright effect parameters
   particleCount: number;
@@ -22,6 +28,9 @@ interface DebugState {
   setPosY: (value: number) => void;
   setRotation: (value: number) => void;
   setSize: (value: number) => void;
+  setCardId: (value: string) => void;
+  setCardType: (value: CardType) => void;
+  setCardSpecialty: (value: CardSpecialty) => void;
   setParticleCount: (value: number) => void;
   setSpawnRadius: (value: number) => void;
   setParticleDuration: (value: number) => void;
@@ -38,6 +47,9 @@ export const useDebugStore = create<DebugState>((set) => ({
   posY: 384,
   rotation: 0,
   size: 1,
+  cardId: "002",
+  cardType: "R",
+  cardSpecialty: "Fire",
   particleCount: 200,
   spawnRadius: 100,
   particleDuration: 500,
@@ -52,6 +64,9 @@ export const useDebugStore = create<DebugState>((set) => ({
   setPosY: (value) => set({ posY: value }),
   setRotation: (value) => set({ rotation: value }),
   setSize: (value) => set({ size: value }),
+  setCardId: (value) => set({ cardId: value }),
+  setCardType: (value) => set({ cardType: value }),
+  setCardSpecialty: (value) => set({ cardSpecialty: value }),
   setParticleCount: (value) => set({ particleCount: value }),
   setSpawnRadius: (value) => set({ spawnRadius: value }),
   setParticleDuration: (value) => set({ particleDuration: value }),

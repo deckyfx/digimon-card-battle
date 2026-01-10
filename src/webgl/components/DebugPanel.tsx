@@ -1,12 +1,12 @@
 import { useDebugStore } from "../store/debugStore";
+import { EventBus } from "../EventBus";
+import { BorderColors, type CardType, type CardSpecialty } from "../objects/Card";
 
 interface DebugPanelProps {
-  onMove: () => void;
   onFlip: () => void;
   onToDeck: () => void;
   onToHand: () => void;
   onBrightEffect: () => void;
-  onDebugPosition: () => void;
   onToggleHighlight: () => void;
   onSetBadge: (type: "ok" | "half" | "quarter" | null, duration?: number) => void;
   onToggleReflection: () => void;
@@ -17,12 +17,10 @@ interface DebugPanelProps {
  * Controls for manipulating the card in the game
  */
 export function DebugPanel({
-  onMove,
   onFlip,
   onToDeck,
   onToHand,
   onBrightEffect,
-  onDebugPosition,
   onToggleHighlight,
   onSetBadge,
   onToggleReflection,
@@ -32,6 +30,9 @@ export function DebugPanel({
     posY,
     rotation,
     size,
+    cardId,
+    cardType,
+    cardSpecialty,
     particleCount,
     spawnRadius,
     particleDuration,
@@ -44,6 +45,9 @@ export function DebugPanel({
     setPosY,
     setRotation,
     setSize,
+    setCardId,
+    setCardType,
+    setCardSpecialty,
     setParticleCount,
     setSpawnRadius,
     setParticleDuration,
@@ -112,17 +116,108 @@ export function DebugPanel({
         </select>
       </div>
 
-      {/* Action Buttons */}
-      <div className="grid grid-cols-2 gap-3 mt-4 mb-4">
-        <button
-          onClick={onMove}
-          className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded cursor-pointer transition-colors"
+      {/* Card Properties */}
+      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Card Properties</h3>
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Card ID</label>
+        <input
+          type="text"
+          value={cardId}
+          onChange={(e) => {
+            const value = e.target.value;
+            console.log(`🟢 DebugPanel: Setting cardId to "${value}"`);
+            setCardId(value);
+            // Emit to EventBus - Card will listen and update!
+            EventBus.emit("card:setId", value);
+          }}
+          placeholder="e.g., 002"
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
+        />
+      </div>
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Card Type (Top Left)</label>
+        <select
+          value={cardType}
+          onChange={(e) => {
+            const value = e.target.value as CardType | "None";
+            if (value === "None") {
+              EventBus.emit("card:setTypeIconVisible", false);
+            } else {
+              setCardType(value);
+              EventBus.emit("card:setType", value);
+              EventBus.emit("card:setTypeIconVisible", true);
+            }
+          }}
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
         >
-          Move Card
-        </button>
+          <option value="None">None (Hidden)</option>
+          <option value="R">R (Rookie)</option>
+          <option value="C">C (Champion)</option>
+          <option value="U">U (Ultimate)</option>
+          <option value="A">A (Armor)</option>
+          <option value="Rp">Rp (Rookie Plus)</option>
+          <option value="Up">Up (Digivolve Option)</option>
+        </select>
+      </div>
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Specialty Icon (Top Right)</label>
+        <select
+          value={cardSpecialty}
+          onChange={(e) => {
+            const value = e.target.value as CardSpecialty | "None";
+            if (value === "None") {
+              EventBus.emit("card:setSpecialtyIconVisible", false);
+            } else {
+              setCardSpecialty(value);
+              EventBus.emit("card:setSpecialty", value);
+              // Directly set icon path
+              const iconPaths: Record<CardSpecialty, string> = {
+                Fire: "assets/icons/specialty-fire.svg",
+                Ice: "assets/icons/specialty-ice.svg",
+                Nature: "assets/icons/specialty-nature.svg",
+                Darkness: "assets/icons/specialty-darkness.svg",
+                Rare: "assets/icons/specialty-rare.svg",
+              };
+              EventBus.emit("card:setSpecialtyIcon", iconPaths[value]);
+              EventBus.emit("card:setSpecialtyIconVisible", true);
+            }
+          }}
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
+        >
+          <option value="None">None (Hidden)</option>
+          <option value="Fire">🔥 Fire</option>
+          <option value="Ice">❄️ Ice</option>
+          <option value="Nature">🌿 Nature</option>
+          <option value="Darkness">🌑 Darkness</option>
+          <option value="Rare">⭐ Rare</option>
+        </select>
+      </div>
+
+      {/* Border Color Control */}
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Border Color</label>
+        <select
+          onChange={(e) => {
+            const color = parseInt(e.target.value);
+            EventBus.emit("card:setBorderColor", color);
+          }}
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
+        >
+          <option value={BorderColors.Fire}>🔥 Fire (Red)</option>
+          <option value={BorderColors.Ice}>❄️ Ice (Blue)</option>
+          <option value={BorderColors.Nature}>🌿 Nature (Green)</option>
+          <option value={BorderColors.Darkness}>🌑 Darkness (Dark Gray)</option>
+          <option value={BorderColors.Rare}>⭐ Rare (Yellow)</option>
+          <option value={BorderColors.Option}>⚙️ Option (Gray)</option>
+          <option value={BorderColors.Digivolve}>✨ Digivolve (Gold)</option>
+        </select>
+      </div>
+
+      {/* Action Buttons */}
+      <div className="mb-4">
         <button
           onClick={onFlip}
-          className="px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded cursor-pointer transition-colors"
+          className="w-full px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded cursor-pointer transition-colors"
         >
           Flip Card
         </button>
@@ -260,25 +355,14 @@ export function DebugPanel({
         </button>
       </div>
 
-      {/* Debug */}
-      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Debug</h3>
-      <div className="mb-4">
-        <button
-          onClick={onDebugPosition}
-          className="w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white font-bold rounded cursor-pointer transition-colors"
-        >
-          Log Card Position
-        </button>
-      </div>
-
       {/* Card Effects */}
       <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Card Effects</h3>
       <div className="mb-4">
         <button
           onClick={onToggleHighlight}
-          className="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded cursor-pointer transition-colors mb-2"
+          className="w-full px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded cursor-pointer transition-colors"
         >
-          Toggle Highlight
+          Toggle Highlight (Pulsing Glow)
         </button>
       </div>
       <div className="mb-4">
