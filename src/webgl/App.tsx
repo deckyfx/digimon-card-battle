@@ -20,11 +20,10 @@ function App() {
   const {
     posX,
     posY,
-    rotation,
-    size,
     cardId,
     cardType,
-    cardSpecialty,
+    cardRank,
+    cardIcon,
     particleCount,
     spawnRadius,
     particleDuration,
@@ -35,15 +34,13 @@ function App() {
     text,
     setPosX,
     setPosY,
-    setRotation,
-    setSize,
   } = useDebugStore();
 
-  // Auto-move card when position/rotation/size changes
+  // Auto-move card when position changes
   useEffect(() => {
-    console.log("🟣 [App] Position/rotation/size changed, emitting card:move");
-    EventBus.emit("card:move", { x: posX, y: posY, rotation, size });
-  }, [posX, posY, rotation, size]);
+    console.log("🟣 [App] Position changed, emitting card:move");
+    EventBus.emit("card:move", { x: posX, y: posY, rotation: 0, size: 1 });
+  }, [posX, posY]);
 
   useEffect(() => {
     if (!gameContainerRef.current) return;
@@ -73,22 +70,23 @@ function App() {
     gameRef.current = new Phaser.Game(config);
 
     // Wait a bit for scene to initialize, then get card reference
-    // setTimeout(() => {
-    //   const scene = gameRef.current?.scene.getScene("BattleBoardScene") as BattleBoardScene;
-    //   if (scene && scene.demoCard) {
-    //     cardRef.current = scene.demoCard;
+    setTimeout(() => {
+      const scene = gameRef.current?.scene.getScene("BattleBoardScene") as BattleBoardScene;
+      if (scene && scene.demoCard) {
+        cardRef.current = scene.demoCard;
 
-    //     // Set initial state
-    //     setPosX((config.width as number) / 2);
-    //     setPosY((config.height as number) / 2);
+        // Set initial state
+        setPosX((config.width as number) / 2);
+        setPosY((config.height as number) / 2);
 
-    //     // Initialize card properties via EventBus
-    //     console.log("[App] Card created, emitting initial properties via EventBus");
-    //     EventBus.emit("card:setId", cardId);
-    //     EventBus.emit("card:setType", cardType);
-    //     EventBus.emit("card:setSpecialty", cardSpecialty);
-    //   }
-    // }, 100);
+        // Initialize card properties via EventBus
+        console.log("[App] Card created, emitting initial properties via EventBus");
+        EventBus.emit("card:setId", cardId);
+        EventBus.emit("card:setType", cardType);
+        EventBus.emit("card:setRank", cardRank);
+        EventBus.emit("card:setIcon", cardIcon);
+      }
+    }, 100);
 
     // Cleanup on unmount
     return () => {
@@ -102,40 +100,6 @@ function App() {
   const handleFlip = () => {
     console.log("🟣 [App] handleFlip called, emitting card:flip");
     EventBus.emit("card:flip", undefined);
-  };
-
-  const handleToDeck = () => {
-    if (gameRef.current) {
-      const width = gameRef.current.config.width as number;
-      const height = gameRef.current.config.height as number;
-      const deckX = width / 2;
-      const deckY = height - 100;
-
-      console.log("🟣 [App] handleToDeck called, emitting card:move");
-      EventBus.emit("card:move", { x: deckX, y: deckY, rotation: -90, size: 0.5 });
-
-      setPosX(deckX);
-      setPosY(deckY);
-      setRotation(-90);
-      setSize(0.5);
-    }
-  };
-
-  const handleToHand = () => {
-    if (gameRef.current) {
-      const width = gameRef.current.config.width as number;
-      const height = gameRef.current.config.height as number;
-      const handX = width / 2;
-      const handY = height / 2;
-
-      console.log("🟣 [App] handleToHand called, emitting card:move");
-      EventBus.emit("card:move", { x: handX, y: handY, rotation: 0, size: 1 });
-
-      setPosX(handX);
-      setPosY(handY);
-      setRotation(0);
-      setSize(1);
-    }
   };
 
   const handleBrightEffect = () => {
@@ -176,16 +140,14 @@ function App() {
         className="flex-shrink-0"
       />
 
-      {/* Debug Panel - Hidden for now */}
-      {/* <DebugPanel
+      {/* Debug Panel */}
+      <DebugPanel
         onFlip={handleFlip}
-        onToDeck={handleToDeck}
-        onToHand={handleToHand}
         onBrightEffect={handleBrightEffect}
         onToggleHighlight={handleToggleHighlight}
         onSetBadge={handleSetBadge}
         onToggleReflection={handleToggleReflection}
-      /> */}
+      />
     </div>
   );
 }

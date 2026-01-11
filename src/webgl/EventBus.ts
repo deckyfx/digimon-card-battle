@@ -1,4 +1,4 @@
-import type { CardType, CardSpecialty } from "./objects/Card";
+import type { CardType, CardRank, CardIcon, CardDisplayState } from "./objects/Card";
 
 /**
  * Event types that can be emitted
@@ -6,16 +6,16 @@ import type { CardType, CardSpecialty } from "./objects/Card";
 export type GameEvents = {
   // Card properties
   "card:setId": string;
-  "card:setType": CardType;
-  "card:setSpecialty": CardSpecialty; // Still needed for game logic
-  "card:setSpecialtyIcon": string; // Icon path for display
-  "card:setBorderColor": number; // Hex color value (e.g., 0xdd3333)
-  "card:setTypeIconVisible": boolean; // Show/hide type icon
-  "card:setSpecialtyIconVisible": boolean; // Show/hide specialty icon
+  "card:setType": CardType; // Determines frame border asset
+  "card:setRank": CardRank; // Determines rank badge icon (left)
+  "card:setIcon": CardIcon; // Determines modifier icon (right)
+  "card:setRankIconVisible": boolean; // Show/hide rank icon
+  "card:setIconVisible": boolean; // Show/hide modifier icon
 
   // Card movement and actions
   "card:move": { x: number; y: number; rotation: number; size: number; duration?: number };
   "card:flip": void;
+  "card:setDisplayState": { state: CardDisplayState; animate?: boolean; duration?: number };
   "card:toggleHighlight": void;
   "card:setBadge": { type: "ok" | "half" | "quarter" | null; duration?: number };
   "card:toggleReflection": void;

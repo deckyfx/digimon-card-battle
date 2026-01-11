@@ -1,17 +1,16 @@
 import { create } from "zustand";
-import type { CardType, CardSpecialty } from "../objects/Card";
+import type { CardType, CardRank, CardIcon } from "../objects/Card";
 
 interface DebugState {
-  // Card position & transform
+  // Card position
   posX: number;
   posY: number;
-  rotation: number;
-  size: number;
 
   // Card properties
   cardId: string;
   cardType: CardType;
-  cardSpecialty: CardSpecialty;
+  cardRank: CardRank;
+  cardIcon: CardIcon;
 
   // Bright effect parameters
   particleCount: number;
@@ -26,11 +25,10 @@ interface DebugState {
   // Actions
   setPosX: (value: number) => void;
   setPosY: (value: number) => void;
-  setRotation: (value: number) => void;
-  setSize: (value: number) => void;
   setCardId: (value: string) => void;
   setCardType: (value: CardType) => void;
-  setCardSpecialty: (value: CardSpecialty) => void;
+  setCardRank: (value: CardRank) => void;
+  setCardIcon: (value: CardIcon) => void;
   setParticleCount: (value: number) => void;
   setSpawnRadius: (value: number) => void;
   setParticleDuration: (value: number) => void;
@@ -45,11 +43,10 @@ export const useDebugStore = create<DebugState>((set) => ({
   // Initial values
   posX: 512,
   posY: 384,
-  rotation: 0,
-  size: 1,
   cardId: "002",
-  cardType: "R",
-  cardSpecialty: "Fire",
+  cardType: "Fire",
+  cardRank: "R",
+  cardIcon: "Fire",
   particleCount: 200,
   spawnRadius: 100,
   particleDuration: 500,
@@ -62,11 +59,10 @@ export const useDebugStore = create<DebugState>((set) => ({
   // Actions
   setPosX: (value) => set({ posX: value }),
   setPosY: (value) => set({ posY: value }),
-  setRotation: (value) => set({ rotation: value }),
-  setSize: (value) => set({ size: value }),
   setCardId: (value) => set({ cardId: value }),
   setCardType: (value) => set({ cardType: value }),
-  setCardSpecialty: (value) => set({ cardSpecialty: value }),
+  setCardRank: (value) => set({ cardRank: value }),
+  setCardIcon: (value) => set({ cardIcon: value }),
   setParticleCount: (value) => set({ particleCount: value }),
   setSpawnRadius: (value) => set({ spawnRadius: value }),
   setParticleDuration: (value) => set({ particleDuration: value }),

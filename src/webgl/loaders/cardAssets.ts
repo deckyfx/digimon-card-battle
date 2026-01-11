@@ -8,11 +8,11 @@ import Phaser from "phaser";
 /**
  * Load all card images (backs and faces)
  * @param scene - Phaser scene to load assets into
- * @param cardRange - Range of card IDs to load (default: 0-100)
+ * @param cardRange - Range of card IDs to load (default: 0-300)
  */
 export function loadCardImages(
   scene: Phaser.Scene,
-  cardRange: { min: number; max: number } = { min: 0, max: 100 }
+  cardRange: { min: number; max: number } = { min: 0, max: 300 }
 ): void {
   // Load card back
   scene.load.image("assets/cards/back.png", "/webgl/assets/cards/back.png");
@@ -25,27 +25,29 @@ export function loadCardImages(
 }
 
 /**
- * Load all card type badge icons
+ * Load all card rank badge icons (left side)
  * @param scene - Phaser scene to load assets into
  */
 export function loadTypeBadges(scene: Phaser.Scene): void {
   scene.load.svg("assets/icons/badge-r.svg", "/webgl/assets/icons/badge-r.svg");
   scene.load.svg("assets/icons/badge-c.svg", "/webgl/assets/icons/badge-c.svg");
+  scene.load.svg("assets/icons/badge-u.svg", "/webgl/assets/icons/badge-u.svg");
+  scene.load.svg("assets/icons/badge-a.svg", "/webgl/assets/icons/badge-a.svg");
   scene.load.svg("assets/icons/badge-rp.svg", "/webgl/assets/icons/badge-rp.svg");
-  scene.load.svg("assets/icons/badge-digivolve.svg", "/webgl/assets/icons/badge-digivolve.svg");
-  scene.load.svg("assets/icons/badge-option.svg", "/webgl/assets/icons/badge-option.svg");
 }
 
 /**
- * Load all card specialty icons
+ * Load all card modifier icons (right side)
  * @param scene - Phaser scene to load assets into
  */
-export function loadSpecialtyIcons(scene: Phaser.Scene): void {
-  scene.load.svg("assets/icons/specialty-fire.svg", "/webgl/assets/icons/specialty-fire.svg");
-  scene.load.svg("assets/icons/specialty-ice.svg", "/webgl/assets/icons/specialty-ice.svg");
-  scene.load.svg("assets/icons/specialty-nature.svg", "/webgl/assets/icons/specialty-nature.svg");
-  scene.load.svg("assets/icons/specialty-darkness.svg", "/webgl/assets/icons/specialty-darkness.svg");
-  scene.load.svg("assets/icons/specialty-rare.svg", "/webgl/assets/icons/specialty-rare.svg");
+export function loadModifierIcons(scene: Phaser.Scene): void {
+  scene.load.svg("assets/icons/icon-fire.svg", "/webgl/assets/icons/icon-fire.svg");
+  scene.load.svg("assets/icons/icon-ice.svg", "/webgl/assets/icons/icon-ice.svg");
+  scene.load.svg("assets/icons/icon-nature.svg", "/webgl/assets/icons/icon-nature.svg");
+  scene.load.svg("assets/icons/icon-darkness.svg", "/webgl/assets/icons/icon-darkness.svg");
+  scene.load.svg("assets/icons/icon-rare.svg", "/webgl/assets/icons/icon-rare.svg");
+  scene.load.svg("assets/icons/icon-digivolve.svg", "/webgl/assets/icons/icon-digivolve.svg");
+  scene.load.svg("assets/icons/icon-option.svg", "/webgl/assets/icons/icon-option.svg");
 }
 
 /**
@@ -59,6 +61,19 @@ export function loadBadgeSelectIcons(scene: Phaser.Scene): void {
 }
 
 /**
+ * Load all card frame images (specialty-based borders)
+ * @param scene - Phaser scene to load assets into
+ */
+export function loadCardFrames(scene: Phaser.Scene): void {
+  scene.load.image("assets/card-frames/card-fire.png", "/webgl/assets/card-frames/card-fire.png");
+  scene.load.image("assets/card-frames/card-ice.png", "/webgl/assets/card-frames/card-ice.png");
+  scene.load.image("assets/card-frames/card-nature.png", "/webgl/assets/card-frames/card-nature.png");
+  scene.load.image("assets/card-frames/card-darkness.png", "/webgl/assets/card-frames/card-darkness.png");
+  scene.load.image("assets/card-frames/card-rare.png", "/webgl/assets/card-frames/card-rare.png");
+  scene.load.image("assets/card-frames/card-option.png", "/webgl/assets/card-frames/card-option.png");
+}
+
+/**
  * Load all card-related assets
  * @param scene - Phaser scene to load assets into
  * @param cardRange - Optional range of card IDs to load
@@ -69,6 +84,7 @@ export function loadAllCardAssets(
 ): void {
   loadCardImages(scene, cardRange);
   loadTypeBadges(scene);
-  loadSpecialtyIcons(scene);
+  loadModifierIcons(scene);
   loadBadgeSelectIcons(scene);
+  loadCardFrames(scene);
 }

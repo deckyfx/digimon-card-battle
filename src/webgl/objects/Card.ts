@@ -2,50 +2,89 @@ import Phaser from "phaser";
 import { EventBus } from "../EventBus";
 
 /**
- * Card types enum
+ * Card type - determines frame border asset
  */
-export type CardType = "R" | "C" | "U" | "A" | "Rp" | "Up";
+export type CardType =
+  | "Fire"
+  | "Ice"
+  | "Nature"
+  | "Darkness"
+  | "Rare"
+  | "Option";
 
 /**
- * Card specialty enum
+ * Card rank - determines badge icon on top left
  */
-export type CardSpecialty = "Fire" | "Ice" | "Nature" | "Darkness" | "Rare";
+export type CardRank = "R" | "C" | "U" | "A" | "Rp" | "None";
 
 /**
- * Predefined border colors for cards
+ * Card icon - determines modifier icon on top right
  */
-export const BorderColors = {
-  Fire: 0xdd3333,      // Red
-  Ice: 0x3388dd,       // Blue
-  Nature: 0x33aa33,    // Green
-  Darkness: 0x222222,  // Very dark gray
-  Rare: 0xffdd44,      // Bright yellow
-  Option: 0x888888,    // Gray (for Option cards)
-  Digivolve: 0xddaa33, // Gold (for Digivolve cards)
-} as const;
+export type CardIcon =
+  | "Fire"
+  | "Ice"
+  | "Nature"
+  | "Darkness"
+  | "Rare"
+  | "Digivolve"
+  | "Option"
+  | "None";
 
 /**
  * Card Object
  * Represents a playable card with face up/down states and flip animation
  */
+/**
+ * Card display states (affects dimensions)
+ */
+export type CardDisplayState = "normal" | "stocked" | "pilled";
+
+/**
+ * Card dimension presets for 16:9 display
+ * (Width-skewed from original 1:1 TV ratio)
+ *
+ * Usage contexts:
+ * - normal: Hand cards & Active Digimon (full size)
+ * - stocked: DP slots (half size)
+ * - pilled: Deck pile & Trash pile (rotated -90°)
+ */
+export const CardDimensions = {
+  normal: { width: 160, height: 145, rotation: 0 }, // Hand & Active Digimon
+  stocked: { width: 80, height: 73, rotation: 0 }, // DP slots
+  pilled: { width: 60, height: 96, rotation: -90 }, // Deck & Trash piles
+} as const;
+
+/**
+ * Card face image dimensions for each display state
+ * These are the actual image dimensions (before rotation)
+ */
+export const CardImageDimensions = {
+  normal: { width: 145, height: 110 },
+  stocked: { width: 72, height: 55 },
+  pilled: { width: 54, height: 70 },
+} as const;
+
 export class Card extends Phaser.GameObjects.Container {
-  private cardWidth = 140;
-  private cardHeight = this.cardWidth * 1.25; // Auto-calculated: 4:5 ratio (width * 5/4)
+  // Base dimensions (mutable based on display state)
+  private cardWidth: number = CardDimensions.normal.width; // 160
+  private cardHeight: number = CardDimensions.normal.height; // 145
+  private currentDisplayState: CardDisplayState = "normal";
   private isFaceUp = false;
 
   // Card properties
   private _cardId: string = "002";
-  private _cardType: CardType = "R";
-  private _borderColor: number = BorderColors.Fire; // Default to Fire red
-  private _typeIconVisible: boolean = true; // Track type icon visibility
-  private _specialtyIconVisible: boolean = true; // Track specialty icon visibility
+  private _cardType: CardType = "Fire"; // Determines frame border asset
+  private _cardRank: CardRank = "R"; // Determines badge icon
+  private _cardIcon: CardIcon = "Fire"; // Determines modifier icon (top right)
+  private _rankIconVisible: boolean = true; // Track rank icon visibility
+  private _iconVisible: boolean = true; // Track modifier icon visibility
 
   // Visual elements
+  private frameImage!: Phaser.GameObjects.Image; // Card frame (type-based)
   private faceUpImage!: Phaser.GameObjects.Image;
   private faceDownImage!: Phaser.GameObjects.Image;
-  private borderRect!: Phaser.GameObjects.Rectangle;
-  private typeIcon!: Phaser.GameObjects.Image;
-  private specialtyIcon!: Phaser.GameObjects.Image;
+  private rankIcon!: Phaser.GameObjects.Image; // Top-left badge (rank-based)
+  private modifierIcon!: Phaser.GameObjects.Image; // Top-right modifier icon (icon-based)
   private glowOverlay!: Phaser.GameObjects.Rectangle;
   private highlightActive: boolean = false;
   private highlightGlow?: Phaser.GameObjects.Rectangle;
@@ -54,6 +93,14 @@ export class Card extends Phaser.GameObjects.Container {
   private reflectionTimer?: Phaser.Time.TimerEvent;
   private badgeImage?: Phaser.GameObjects.Image;
   private badgeBounceTween?: Phaser.Tweens.Tween;
+
+  // Card face image dimensions (actual image size)
+  private readonly CARD_IMAGE_WIDTH = 145;
+  private readonly CARD_IMAGE_HEIGHT = 110;
+
+  // Card face image positioning (offset from center)
+  private readonly CARD_IMAGE_X = 0; // Horizontal offset (0 = centered)
+  private readonly CARD_IMAGE_Y = 0; // Vertical offset (0 = centered)
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
@@ -85,48 +132,48 @@ export class Card extends Phaser.GameObjects.Container {
       this.updateFaceImage();
     });
 
-    // Listen for card type changes from React
+    // Listen for card type changes (determines frame border)
     EventBus.on("card:setType", (value: CardType) => {
       console.log(`🟢 [Card] EventBus received - card:setType: ${value}`);
       this._cardType = value;
-      this.updateTypeIcon();
+      this.updateFrame();
     });
 
-    // Listen for specialty icon changes from game logic
-    EventBus.on("card:setSpecialtyIcon", (iconPath: string) => {
-      console.log(`🟢 [Card] EventBus received - card:setSpecialtyIcon: ${iconPath}`);
-      if (this.specialtyIcon && this.scene.textures.exists(iconPath)) {
-        this.specialtyIcon.setTexture(iconPath);
-        console.log(`✅ Updated specialty icon to: ${iconPath}`);
-      } else {
-        console.error(`❌ Texture not found: ${iconPath}`);
+    // Listen for card rank changes (determines badge icon)
+    EventBus.on("card:setRank", (value: CardRank) => {
+      console.log(`🟢 [Card] EventBus received - card:setRank: ${value}`);
+      this._cardRank = value;
+      this.updateRankIcon();
+    });
+
+    // Listen for card icon changes (determines modifier icon on right)
+    EventBus.on("card:setIcon", (value: CardIcon) => {
+      console.log(`🟢 [Card] EventBus received - card:setIcon: ${value}`);
+      this._cardIcon = value;
+      this.updateIcon();
+    });
+
+    // Listen for rank icon visibility changes
+    EventBus.on("card:setRankIconVisible", (visible: boolean) => {
+      console.log(
+        `🟢 [Card] EventBus received - card:setRankIconVisible: ${visible}`
+      );
+      this._rankIconVisible = visible;
+      // Only show if face up and visibility enabled (will be scaled in non-normal states)
+      if (this.rankIcon && this.isFaceUp) {
+        this.rankIcon.setAlpha(visible ? 1 : 0);
       }
     });
 
-    // Listen for border color changes from game logic
-    EventBus.on("card:setBorderColor", (color: number) => {
-      console.log(`🟢 [Card] EventBus received - card:setBorderColor: ${color.toString(16)}`);
-      this._borderColor = color;
-      if (this.borderRect) {
-        this.borderRect.setFillStyle(color);
-      }
-    });
-
-    // Listen for type icon visibility changes
-    EventBus.on("card:setTypeIconVisible", (visible: boolean) => {
-      console.log(`🟢 [Card] EventBus received - card:setTypeIconVisible: ${visible}`);
-      this._typeIconVisible = visible;
-      if (this.typeIcon && this.isFaceUp) {
-        this.typeIcon.setVisible(visible);
-      }
-    });
-
-    // Listen for specialty icon visibility changes
-    EventBus.on("card:setSpecialtyIconVisible", (visible: boolean) => {
-      console.log(`🟢 [Card] EventBus received - card:setSpecialtyIconVisible: ${visible}`);
-      this._specialtyIconVisible = visible;
-      if (this.specialtyIcon && this.isFaceUp) {
-        this.specialtyIcon.setVisible(visible);
+    // Listen for modifier icon visibility changes
+    EventBus.on("card:setIconVisible", (visible: boolean) => {
+      console.log(
+        `🟢 [Card] EventBus received - card:setIconVisible: ${visible}`
+      );
+      this._iconVisible = visible;
+      // Only show if face up and visibility enabled (will be scaled in non-normal states)
+      if (this.modifierIcon && this.isFaceUp) {
+        this.modifierIcon.setAlpha(visible ? 1 : 0);
       }
     });
 
@@ -188,9 +235,24 @@ export class Card extends Phaser.GameObjects.Container {
       this.brightEffect(options);
     });
 
+    // Listen for display state changes
+    EventBus.on(
+      "card:setDisplayState",
+      (data: {
+        state: CardDisplayState;
+        animate?: boolean;
+        duration?: number;
+      }) => {
+        console.log(
+          `🟢 [Card] EventBus received - card:setDisplayState:`,
+          data
+        );
+        this.setDisplayState(data.state, data.animate, data.duration);
+      }
+    );
+
     console.log("✅ [Card] EventBus listeners registered!");
   }
-
 
   private createParticleTexture(): void {
     // Create soft glow circle (for center flash)
@@ -246,52 +308,68 @@ export class Card extends Phaser.GameObjects.Container {
     this.faceDownImage.setOrigin(0.5);
     this.faceDownImage.setDisplaySize(this.cardWidth, this.cardHeight);
 
-    // Border for face-up cards (color determined by game logic)
-    this.borderRect = this.scene.add.rectangle(
-      0,
-      0,
-      this.cardWidth,
-      this.cardHeight,
-      this._borderColor
-    );
-    this.borderRect.setOrigin(0.5);
+    // Create card frame (specialty-based)
+    const framePath = this.getFramePath();
+    this.frameImage = this.scene.add.image(0, 0, framePath);
+    this.frameImage.setOrigin(0.5);
+    this.frameImage.setDisplaySize(this.cardWidth, this.cardHeight);
 
-    // Face up image (card face) - maintain 1:1 aspect ratio with insets
-    // Side borders: 4px each
-    // Card: 140x175, Image: 132x132 (1:1 ratio)
-    // Actual top/bottom space: (175 - 132) / 2 = 21.5px each
-    const sideInset = 4;
-    const imageSize = this.cardWidth - sideInset * 2; // 132px square (maintains 1:1 ratio)
-
+    // Face up image (card face) - manually positioned
+    // Dimensions: 145x110 (width x height)
+    // Position: adjustable via CARD_IMAGE_X and CARD_IMAGE_Y constants
     const facePath = `assets/cards/${this._cardId}.png`;
-    this.faceUpImage = this.scene.add.image(0, 0, facePath);
+    console.log(
+      `🎴 [Card] Creating face image: ${facePath}, size: ${this.CARD_IMAGE_WIDTH}x${this.CARD_IMAGE_HEIGHT}, pos: (${this.CARD_IMAGE_X}, ${this.CARD_IMAGE_Y})`
+    );
+    this.faceUpImage = this.scene.add.image(
+      this.CARD_IMAGE_X,
+      this.CARD_IMAGE_Y,
+      facePath
+    );
     this.faceUpImage.setOrigin(0.5);
-    this.faceUpImage.setDisplaySize(imageSize, imageSize); // Square, not stretched
-
-    // Type icon (top left) - positioned to overlap with image, not border
-    // Image starts at: -cardHeight/2 + topBorder
-    const topBorder = (this.cardHeight - imageSize) / 2;
-    const badgeY = -this.cardHeight / 2 + topBorder + 10; // 15px into the image area
-
-    const typeIconPath = this.getTypeIconPath(this._cardType);
-    this.typeIcon = this.scene.add.image(
-      -this.cardWidth / 2 + 15,
-      badgeY,
-      typeIconPath
+    this.faceUpImage.setDisplaySize(
+      this.CARD_IMAGE_WIDTH,
+      this.CARD_IMAGE_HEIGHT
     );
-    this.typeIcon.setOrigin(0.5);
-    this.typeIcon.setDisplaySize(40, 40);
-
-    // Specialty icon (top right) - same Y position as type icon
-    // Default to Fire icon, game logic will update via EventBus
-    const defaultSpecialtyIconPath = "assets/icons/specialty-fire.svg";
-    this.specialtyIcon = this.scene.add.image(
-      this.cardWidth / 2 - 20,
-      badgeY,
-      defaultSpecialtyIconPath
+    console.log(
+      `🎴 [Card] Face image created, visible: ${this.faceUpImage.visible}, alpha: ${this.faceUpImage.alpha}`
     );
-    this.specialtyIcon.setOrigin(0.5);
-    this.specialtyIcon.setDisplaySize(40, 40);
+
+    // Rank icon (top left) - positioned based on current display state
+    // Initial positions match the display state (default: normal)
+    const { iconSize, badgeY, rankIconX, modifierIconX } = this.getIconLayout(this.currentDisplayState);
+
+    const rankIconPath = this.getRankIconPath(this._cardRank);
+    // Create rank icon with placeholder texture (will be updated based on rank)
+    const initialRankTexture = rankIconPath || "assets/icons/badge-r.svg";
+    this.rankIcon = this.scene.add.image(
+      rankIconX,
+      badgeY,
+      initialRankTexture
+    );
+    this.rankIcon.setOrigin(0.5);
+    this.rankIcon.setDisplaySize(iconSize, iconSize);
+    // Hide if rank is None (will be properly set by setFaceDown)
+    if (rankIconPath === null) {
+      this.rankIcon.setAlpha(0);
+    }
+
+    // Modifier icon (top right) - same Y position as rank icon
+    // Determined by card icon property (independent of card type)
+    const modifierIconPath = this.getIconPath();
+    const initialModifierTexture =
+      modifierIconPath || "assets/icons/icon-fire.svg";
+    this.modifierIcon = this.scene.add.image(
+      modifierIconX,
+      badgeY,
+      initialModifierTexture
+    );
+    this.modifierIcon.setOrigin(0.5);
+    this.modifierIcon.setDisplaySize(iconSize, iconSize);
+    // Hide if icon is None (will be properly set by setFaceDown)
+    if (modifierIconPath === null) {
+      this.modifierIcon.setAlpha(0);
+    }
 
     // Create glow overlay (white, initially invisible)
     this.glowOverlay = this.scene.add.rectangle(
@@ -305,13 +383,13 @@ export class Card extends Phaser.GameObjects.Container {
     this.glowOverlay.setOrigin(0.5);
     this.glowOverlay.setBlendMode(Phaser.BlendModes.ADD);
 
-    // Add all elements to container (layer order matters)
+    // Add all elements to container (layer order matters - first is bottom)
     this.add([
-      this.faceDownImage, // Card back
-      this.borderRect, // Colored border (under face image)
-      this.faceUpImage, // Card face image (1:1 ratio)
-      this.typeIcon, // Type badge on top
-      this.specialtyIcon, // Specialty badge on top
+      this.faceDownImage, // Card back (bottom layer)
+      this.faceUpImage, // Card face image (below frame)
+      this.frameImage, // Card frame with transparent center (overlays face image)
+      this.rankIcon, // Rank badge on top left
+      this.modifierIcon, // Specialty badge on top right
     ]);
     this.add(this.glowOverlay); // Glow on top
 
@@ -320,20 +398,167 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Get icon path for card type
+   * Get icon positioning and sizing for a display state
    */
-  private getTypeIconPath(type: CardType): string {
-    const typeMap: Record<CardType, string> = {
-      R: "assets/icons/badge-r.svg",
-      C: "assets/icons/badge-c.svg",
-      U: "assets/icons/badge-digivolve.svg",
-      A: "assets/icons/badge-option.svg",
-      Rp: "assets/icons/badge-rp.svg",
-      Up: "assets/icons/badge-digivolve.svg",
-    };
-    return typeMap[type];
+  private getIconLayout(state: CardDisplayState): {
+    iconSize: number;
+    badgeY: number;
+    rankIconX: number;
+    modifierIconX: number;
+  } {
+    const dimensions = CardDimensions[state];
+    const width = dimensions.width;
+
+    switch (state) {
+      case "normal":
+        return {
+          iconSize: 40,
+          badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 10,
+          rankIconX: -width / 2 + 25,
+          modifierIconX: width / 2 - 20,
+        };
+      case "stocked":
+        return {
+          iconSize: 20,
+          badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 32,
+          rankIconX: -width / 2 + 10,
+          modifierIconX: width / 2 - 10,
+        };
+      case "pilled":
+        return {
+          iconSize: 15,
+          badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 25,
+          rankIconX: -width / 2 + 10,
+          modifierIconX: width / 2 - 8,
+        };
+    }
   }
 
+  /**
+   * Get frame image path based on card type
+   */
+  private getFramePath(): string {
+    // Map card type to frame assets
+    switch (this._cardType) {
+      case "Fire":
+        return "assets/card-frames/card-fire.png";
+      case "Ice":
+        return "assets/card-frames/card-ice.png";
+      case "Nature":
+        return "assets/card-frames/card-nature.png";
+      case "Darkness":
+        return "assets/card-frames/card-darkness.png";
+      case "Rare":
+        return "assets/card-frames/card-rare.png";
+      case "Option":
+        return "assets/card-frames/card-option.png";
+      default:
+        return "assets/card-frames/card-fire.png";
+    }
+  }
+
+  /**
+   * Get modifier icon path based on card icon property
+   * None type shows no modifier icon
+   */
+  private getIconPath(): string | null {
+    switch (this._cardIcon) {
+      case "Fire":
+        return "assets/icons/icon-fire.svg";
+      case "Ice":
+        return "assets/icons/icon-ice.svg";
+      case "Nature":
+        return "assets/icons/icon-nature.svg";
+      case "Darkness":
+        return "assets/icons/icon-darkness.svg";
+      case "Rare":
+        return "assets/icons/icon-rare.svg";
+      case "Digivolve":
+        return "assets/icons/icon-digivolve.svg";
+      case "Option":
+        return "assets/icons/icon-option.svg";
+      case "None":
+        return null; // None type shows no modifier icon
+      default:
+        return "assets/icons/icon-fire.svg";
+    }
+  }
+
+  /**
+   * Update frame when card type changes
+   */
+  private updateFrame(): void {
+    const framePath = this.getFramePath();
+    if (this.frameImage && this.scene.textures.exists(framePath)) {
+      this.frameImage.setTexture(framePath);
+      console.log(`✅ Updated card frame to: ${framePath}`);
+    } else {
+      console.error(`❌ Frame texture not found: ${framePath}`);
+    }
+  }
+
+  /**
+   * Update modifier icon when card icon property changes
+   */
+  private updateIcon(): void {
+    const iconPath = this.getIconPath();
+    // Only show if face up, visibility enabled, and icon exists (will be scaled in non-normal states)
+    const shouldShow = this.isFaceUp && this._iconVisible && iconPath !== null;
+
+    if (iconPath && this.scene.textures.exists(iconPath)) {
+      this.modifierIcon.setTexture(iconPath);
+      this.modifierIcon.setAlpha(shouldShow ? 1 : 0);
+      console.log(
+        `✅ Updated modifier icon to: ${iconPath}, visible: ${shouldShow}`
+      );
+    } else if (iconPath === null) {
+      // None type - hide modifier icon
+      this.modifierIcon.setAlpha(0);
+      console.log(`✅ Modifier icon hidden for None type`);
+    } else {
+      console.error(`❌ Icon texture not found: ${iconPath}`);
+    }
+  }
+
+  /**
+   * Get icon path for card rank
+   * Returns null for "None" rank (no badge shown)
+   */
+  private getRankIconPath(rank: CardRank): string | null {
+    const rankMap: Record<CardRank, string | null> = {
+      R: "assets/icons/badge-r.svg",
+      C: "assets/icons/badge-c.svg",
+      U: "assets/icons/badge-u.svg",
+      A: "assets/icons/badge-a.svg",
+      Rp: "assets/icons/badge-rp.svg",
+      None: null, // No badge for None rank
+    };
+    return rankMap[rank];
+  }
+
+  /**
+   * Update rank icon when card rank changes
+   */
+  private updateRankIcon(): void {
+    const rankPath = this.getRankIconPath(this._cardRank);
+    // Only show if face up, visibility enabled, and rank exists (will be scaled in non-normal states)
+    const shouldShow =
+      this.isFaceUp && this._rankIconVisible && rankPath !== null;
+
+    if (rankPath && this.scene.textures.exists(rankPath)) {
+      this.rankIcon.setTexture(rankPath);
+      this.rankIcon.setAlpha(shouldShow ? 1 : 0);
+      console.log(
+        `✅ Updated rank icon to: ${rankPath}, visible: ${shouldShow}`
+      );
+    } else if (rankPath === null) {
+      // None rank - hide rank icon
+      this.rankIcon.setAlpha(0);
+      console.log(`✅ Rank icon hidden for None rank`);
+    } else {
+      console.error(`❌ Rank texture not found: ${rankPath}`);
+    }
+  }
 
   /**
    * Update face image based on card ID
@@ -359,23 +584,6 @@ export class Card extends Phaser.GameObjects.Container {
       console.error(`❌ Texture not found: ${facePath}`);
     }
   }
-
-  /**
-   * Update type icon based on card type
-   */
-  private updateTypeIcon(): void {
-    const typeIconPath = this.getTypeIconPath(this._cardType);
-    console.log(`🔵 [Card] updateTypeIcon called, path: ${typeIconPath}`);
-
-    // Check if texture exists before setting
-    if (this.scene.textures.exists(typeIconPath)) {
-      this.typeIcon.setTexture(typeIconPath);
-      console.log(`✅ Updated type icon to: ${typeIconPath}`);
-    } else {
-      console.error(`❌ Texture not found: ${typeIconPath}`);
-    }
-  }
-
 
   /**
    * Create pulsing glow border effect
@@ -500,11 +708,18 @@ export class Card extends Phaser.GameObjects.Container {
    */
   private setFaceUp(): void {
     this.faceDownImage.setVisible(false);
-    this.borderRect.setVisible(true); // Show specialty border
+    this.frameImage.setVisible(true); // Show card type frame
     this.faceUpImage.setVisible(true);
+    // Icons visible when face up (will be scaled down in non-normal states)
     // Respect visibility state for icons
-    this.typeIcon.setVisible(this._typeIconVisible);
-    this.specialtyIcon.setVisible(this._specialtyIconVisible);
+    this.rankIcon.setAlpha(
+      this._rankIconVisible && this.getRankIconPath(this._cardRank) !== null
+        ? 1
+        : 0
+    );
+    this.modifierIcon.setAlpha(
+      this._iconVisible && this.getIconPath() !== null ? 1 : 0
+    );
   }
 
   /**
@@ -512,9 +727,9 @@ export class Card extends Phaser.GameObjects.Container {
    */
   private setFaceDown(): void {
     this.faceUpImage.setVisible(false);
-    this.borderRect.setVisible(false); // Hide specialty border
-    this.typeIcon.setVisible(false);
-    this.specialtyIcon.setVisible(false);
+    this.frameImage.setVisible(false); // Hide card type frame
+    this.rankIcon.setAlpha(0);
+    this.modifierIcon.setAlpha(0);
     this.faceDownImage.setVisible(true);
   }
 
@@ -541,6 +756,146 @@ export class Card extends Phaser.GameObjects.Container {
     if (this.isFaceUp) {
       this.flip();
     }
+  }
+
+  /**
+   * Set card display state (normal, stocked, pilled)
+   * Updates dimensions and rotation to match the state
+   * @param state - Display state to set
+   * @param animate - Whether to animate the transition (default: false)
+   * @param duration - Animation duration in ms (default: 300)
+   */
+  public setDisplayState(
+    state: CardDisplayState,
+    animate: boolean = false,
+    duration: number = 300
+  ): void {
+    if (this.currentDisplayState === state) {
+      return; // Already in this state
+    }
+
+    console.log(
+      `🎴 [Card] Changing display state: ${this.currentDisplayState} → ${state}`
+    );
+
+    const dimensions = CardDimensions[state];
+    const newWidth = dimensions.width;
+    const newHeight = dimensions.height;
+    const newRotation = dimensions.rotation;
+
+    // Get explicit card face image dimensions for this state
+    const imageDimensions = CardImageDimensions[state];
+    const newCardImageWidth = imageDimensions.width;
+    const newCardImageHeight = imageDimensions.height;
+
+    // Icons visible when face up
+    const showIcons = this.isFaceUp;
+
+    // Get icon layout for the new state
+    const { iconSize: newIconSize, badgeY, rankIconX, modifierIconX } = this.getIconLayout(state);
+
+    if (animate) {
+      // Animate dimension changes
+      // Note: We can't directly tween width/height, so we use display size
+      this.scene.tweens.add({
+        targets: this.faceDownImage,
+        displayWidth: newWidth,
+        displayHeight: newHeight,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      // Animate frame image
+      this.scene.tweens.add({
+        targets: this.frameImage,
+        displayWidth: newWidth,
+        displayHeight: newHeight,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      // Animate card face image scaling
+      this.scene.tweens.add({
+        targets: this.faceUpImage,
+        displayWidth: newCardImageWidth,
+        displayHeight: newCardImageHeight,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      this.scene.tweens.add({
+        targets: this.glowOverlay,
+        displayWidth: newWidth,
+        displayHeight: newHeight,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      // Animate icon scaling and positioning
+      this.scene.tweens.add({
+        targets: this.rankIcon,
+        x: rankIconX,
+        y: badgeY,
+        displayWidth: newIconSize,
+        displayHeight: newIconSize,
+        alpha: showIcons ? 1 : 0,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      this.scene.tweens.add({
+        targets: this.modifierIcon,
+        x: modifierIconX,
+        y: badgeY,
+        displayWidth: newIconSize,
+        displayHeight: newIconSize,
+        alpha: showIcons ? 1 : 0,
+        duration: duration,
+        ease: "Power2",
+      });
+
+      // Tween rotation
+      this.scene.tweens.add({
+        targets: this,
+        angle: newRotation,
+        duration: duration,
+        ease: "Power2",
+      });
+    } else {
+      // Immediate update
+      this.faceDownImage.setDisplaySize(newWidth, newHeight);
+      this.frameImage.setDisplaySize(newWidth, newHeight);
+      this.faceUpImage.setDisplaySize(newCardImageWidth, newCardImageHeight);
+      this.glowOverlay.setDisplaySize(newWidth, newHeight);
+
+      // Update icon positions, sizes, and visibility
+      this.rankIcon.setPosition(rankIconX, badgeY);
+      this.rankIcon.setDisplaySize(newIconSize, newIconSize);
+      this.rankIcon.setAlpha(showIcons ? 1 : 0);
+
+      this.modifierIcon.setPosition(modifierIconX, badgeY);
+      this.modifierIcon.setDisplaySize(newIconSize, newIconSize);
+      this.modifierIcon.setAlpha(showIcons ? 1 : 0);
+
+      // Update rotation
+      this.setAngle(newRotation);
+    }
+
+    // Update internal state
+    this.cardWidth = newWidth;
+    this.cardHeight = newHeight;
+    this.currentDisplayState = state;
+
+    console.log(
+      `✅ [Card] Display state updated to ${state} (${newWidth}x${newHeight}, ${newRotation}°), card image: ${newCardImageWidth}x${newCardImageHeight}, icons: ${newIconSize}px at (${rankIconX}, ${badgeY}), (${modifierIconX}, ${badgeY})`
+    );
+  }
+
+  /**
+   * Get current display state
+   */
+  public getDisplayState(): CardDisplayState {
+    return this.currentDisplayState;
   }
 
   /**

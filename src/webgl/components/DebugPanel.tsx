@@ -1,11 +1,9 @@
 import { useDebugStore } from "../store/debugStore";
 import { EventBus } from "../EventBus";
-import { BorderColors, type CardType, type CardSpecialty } from "../objects/Card";
+import type { CardType, CardRank, CardIcon } from "../objects/Card";
 
 interface DebugPanelProps {
   onFlip: () => void;
-  onToDeck: () => void;
-  onToHand: () => void;
   onBrightEffect: () => void;
   onToggleHighlight: () => void;
   onSetBadge: (type: "ok" | "half" | "quarter" | null, duration?: number) => void;
@@ -18,8 +16,6 @@ interface DebugPanelProps {
  */
 export function DebugPanel({
   onFlip,
-  onToDeck,
-  onToHand,
   onBrightEffect,
   onToggleHighlight,
   onSetBadge,
@@ -28,11 +24,10 @@ export function DebugPanel({
   const {
     posX,
     posY,
-    rotation,
-    size,
     cardId,
     cardType,
-    cardSpecialty,
+    cardRank,
+    cardIcon,
     particleCount,
     spawnRadius,
     particleDuration,
@@ -43,11 +38,10 @@ export function DebugPanel({
     text,
     setPosX,
     setPosY,
-    setRotation,
-    setSize,
     setCardId,
     setCardType,
-    setCardSpecialty,
+    setCardRank,
+    setCardIcon,
     setParticleCount,
     setSpawnRadius,
     setParticleDuration,
@@ -84,36 +78,27 @@ export function DebugPanel({
         />
       </div>
 
-      {/* Rotation Control */}
-      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Rotation</h3>
+      {/* Card Display State */}
+      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Display State (16:9 Dimensions)</h3>
       <div className="mb-4">
-        <label className="block text-xs text-slate-400 mb-1">Angle (degrees)</label>
+        <label className="block text-xs text-slate-400 mb-1">Card State</label>
         <select
-          value={rotation}
-          onChange={(e) => setRotation(parseInt(e.target.value))}
+          onChange={(e) => {
+            const state = e.target.value as "normal" | "stocked" | "pilled";
+            console.log(`🟢 DebugPanel: Setting display state to "${state}"`);
+            EventBus.emit("card:setDisplayState", { state, animate: true, duration: 300 });
+          }}
           className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
         >
-          <option value={0}>0° (Normal)</option>
-          <option value={90}>90° (Right)</option>
-          <option value={-90}>-90° (Left)</option>
-          <option value={180}>180° (Upside Down)</option>
+          <option value="normal">Normal - 160x145 (Hand/Active)</option>
+          <option value="stocked">Stocked - 80x73 (DP Slots)</option>
+          <option value="pilled">Pilled - 60x96, -90° (Deck/Trash)</option>
         </select>
-      </div>
-
-      {/* Size Control */}
-      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Size</h3>
-      <div className="mb-4">
-        <label className="block text-xs text-slate-400 mb-1">Scale</label>
-        <select
-          value={size}
-          onChange={(e) => setSize(parseFloat(e.target.value))}
-          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
-        >
-          <option value={1}>1.0 (Full Size)</option>
-          <option value={0.5}>0.5 (Half Size)</option>
-          <option value={0.75}>0.75 (3/4 Size)</option>
-          <option value={1.5}>1.5 (1.5x Size)</option>
-        </select>
+        <div className="mt-2 text-xs text-slate-500">
+          <div>• Normal: Hand & Active Digimon</div>
+          <div>• Stocked: DP slots</div>
+          <div>• Pilled: Deck & Trash piles</div>
+        </div>
       </div>
 
       {/* Card Properties */}
@@ -135,81 +120,65 @@ export function DebugPanel({
         />
       </div>
       <div className="mb-4">
-        <label className="block text-xs text-slate-400 mb-1">Card Type (Top Left)</label>
+        <label className="block text-xs text-slate-400 mb-1">Card Type (Frame Border)</label>
         <select
           value={cardType}
           onChange={(e) => {
-            const value = e.target.value as CardType | "None";
-            if (value === "None") {
-              EventBus.emit("card:setTypeIconVisible", false);
-            } else {
-              setCardType(value);
-              EventBus.emit("card:setType", value);
-              EventBus.emit("card:setTypeIconVisible", true);
-            }
+            const value = e.target.value as CardType;
+            console.log(`🟢 DebugPanel: Setting cardType to "${value}"`);
+            setCardType(value);
+            EventBus.emit("card:setType", value);
           }}
           className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
         >
-          <option value="None">None (Hidden)</option>
-          <option value="R">R (Rookie)</option>
-          <option value="C">C (Champion)</option>
-          <option value="U">U (Ultimate)</option>
-          <option value="A">A (Armor)</option>
-          <option value="Rp">Rp (Rookie Plus)</option>
-          <option value="Up">Up (Digivolve Option)</option>
-        </select>
-      </div>
-      <div className="mb-4">
-        <label className="block text-xs text-slate-400 mb-1">Specialty Icon (Top Right)</label>
-        <select
-          value={cardSpecialty}
-          onChange={(e) => {
-            const value = e.target.value as CardSpecialty | "None";
-            if (value === "None") {
-              EventBus.emit("card:setSpecialtyIconVisible", false);
-            } else {
-              setCardSpecialty(value);
-              EventBus.emit("card:setSpecialty", value);
-              // Directly set icon path
-              const iconPaths: Record<CardSpecialty, string> = {
-                Fire: "assets/icons/specialty-fire.svg",
-                Ice: "assets/icons/specialty-ice.svg",
-                Nature: "assets/icons/specialty-nature.svg",
-                Darkness: "assets/icons/specialty-darkness.svg",
-                Rare: "assets/icons/specialty-rare.svg",
-              };
-              EventBus.emit("card:setSpecialtyIcon", iconPaths[value]);
-              EventBus.emit("card:setSpecialtyIconVisible", true);
-            }
-          }}
-          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
-        >
-          <option value="None">None (Hidden)</option>
           <option value="Fire">🔥 Fire</option>
           <option value="Ice">❄️ Ice</option>
           <option value="Nature">🌿 Nature</option>
           <option value="Darkness">🌑 Darkness</option>
           <option value="Rare">⭐ Rare</option>
+          <option value="Option">⚙️ Option</option>
         </select>
       </div>
-
-      {/* Border Color Control */}
       <div className="mb-4">
-        <label className="block text-xs text-slate-400 mb-1">Border Color</label>
+        <label className="block text-xs text-slate-400 mb-1">Card Rank (Top Left Badge)</label>
         <select
+          value={cardRank}
           onChange={(e) => {
-            const color = parseInt(e.target.value);
-            EventBus.emit("card:setBorderColor", color);
+            const value = e.target.value as CardRank;
+            console.log(`🟢 DebugPanel: Setting cardRank to "${value}"`);
+            setCardRank(value);
+            EventBus.emit("card:setRank", value);
           }}
           className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
         >
-          <option value={BorderColors.Fire}>🔥 Fire (Red)</option>
-          <option value={BorderColors.Ice}>❄️ Ice (Blue)</option>
-          <option value={BorderColors.Nature}>🌿 Nature (Green)</option>
-          <option value={BorderColors.Darkness}>🌑 Darkness (Dark Gray)</option>
-          <option value={BorderColors.Rare}>⭐ Rare (Yellow)</option>
-          <option value={BorderColors.Option}>⚙️ Option (Gray)</option>
-          <option value={BorderColors.Digivolve}>✨ Digivolve (Gold)</option>
+          <option value="R">R (Rookie)</option>
+          <option value="C">C (Champion)</option>
+          <option value="U">U (Ultimate)</option>
+          <option value="A">A (Armor)</option>
+          <option value="Rp">Rp (Rookie Partner)</option>
+          <option value="None">None (Hidden)</option>
+        </select>
+      </div>
+      <div className="mb-4">
+        <label className="block text-xs text-slate-400 mb-1">Card Icon (Top Right Modifier)</label>
+        <select
+          value={cardIcon}
+          onChange={(e) => {
+            const value = e.target.value as CardIcon;
+            console.log(`🟢 DebugPanel: Setting cardIcon to "${value}"`);
+            setCardIcon(value);
+            EventBus.emit("card:setIcon", value);
+          }}
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
+        >
+          <option value="Fire">🔥 Fire</option>
+          <option value="Ice">❄️ Ice</option>
+          <option value="Nature">🌿 Nature</option>
+          <option value="Darkness">🌑 Darkness</option>
+          <option value="Rare">⭐ Rare</option>
+          <option value="Digivolve">🔄 Digivolve</option>
+          <option value="Option">⚙️ Option</option>
+          <option value="None">None (Hidden)</option>
         </select>
       </div>
 
@@ -220,23 +189,6 @@ export function DebugPanel({
           className="w-full px-4 py-2 bg-slate-600 hover:bg-slate-700 text-white font-bold rounded cursor-pointer transition-colors"
         >
           Flip Card
-        </button>
-      </div>
-
-      {/* Quick Actions */}
-      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Quick Actions</h3>
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <button
-          onClick={onToDeck}
-          className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded cursor-pointer transition-colors"
-        >
-          To Deck
-        </button>
-        <button
-          onClick={onToHand}
-          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded cursor-pointer transition-colors"
-        >
-          To Hand
         </button>
       </div>
 
