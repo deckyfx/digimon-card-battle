@@ -51,8 +51,8 @@ function App() {
     // Phaser game configuration
     const config: Phaser.Types.Core.GameConfig = {
       type: Phaser.AUTO,
-      width: 1024,
-      height: 768,
+      width: 1280,
+      height: 720,
       parent: gameContainerRef.current,
       backgroundColor: "#1a1a2e",
       physics: {
@@ -73,22 +73,22 @@ function App() {
     gameRef.current = new Phaser.Game(config);
 
     // Wait a bit for scene to initialize, then get card reference
-    setTimeout(() => {
-      const scene = gameRef.current?.scene.getScene("BattleBoardScene") as BattleBoardScene;
-      if (scene && scene.demoCard) {
-        cardRef.current = scene.demoCard;
+    // setTimeout(() => {
+    //   const scene = gameRef.current?.scene.getScene("BattleBoardScene") as BattleBoardScene;
+    //   if (scene && scene.demoCard) {
+    //     cardRef.current = scene.demoCard;
 
-        // Set initial state
-        setPosX((config.width as number) / 2);
-        setPosY((config.height as number) / 2);
+    //     // Set initial state
+    //     setPosX((config.width as number) / 2);
+    //     setPosY((config.height as number) / 2);
 
-        // Initialize card properties via EventBus
-        console.log("[App] Card created, emitting initial properties via EventBus");
-        EventBus.emit("card:setId", cardId);
-        EventBus.emit("card:setType", cardType);
-        EventBus.emit("card:setSpecialty", cardSpecialty);
-      }
-    }, 100);
+    //     // Initialize card properties via EventBus
+    //     console.log("[App] Card created, emitting initial properties via EventBus");
+    //     EventBus.emit("card:setId", cardId);
+    //     EventBus.emit("card:setType", cardType);
+    //     EventBus.emit("card:setSpecialty", cardSpecialty);
+    //   }
+    // }, 100);
 
     // Cleanup on unmount
     return () => {
@@ -169,15 +169,15 @@ function App() {
 
   return (
     <div className="flex h-screen" style={{ background: "#1a1a2e" }}>
-      {/* Game Canvas Container */}
+      {/* Game Canvas Container - 1280x720 (16:9 aspect ratio) */}
       <div
         ref={gameContainerRef}
-        style={{ width: "1024px", height: "768px" }}
+        style={{ width: "1280px", height: "720px" }}
         className="flex-shrink-0"
       />
 
-      {/* Debug Panel */}
-      <DebugPanel
+      {/* Debug Panel - Hidden for now */}
+      {/* <DebugPanel
         onFlip={handleFlip}
         onToDeck={handleToDeck}
         onToHand={handleToHand}
@@ -185,7 +185,7 @@ function App() {
         onToggleHighlight={handleToggleHighlight}
         onSetBadge={handleSetBadge}
         onToggleReflection={handleToggleReflection}
-      />
+      /> */}
     </div>
   );
 }
