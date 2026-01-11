@@ -4,6 +4,9 @@ import type { CardType, CardRank, CardIcon, CardDisplayState } from "./objects/C
  * Event types that can be emitted
  */
 export type GameEvents = {
+  // System events (Phaser → React)
+  "system:cardDataLoaded": { count: number }; // Emitted when card data is loaded in PreloaderScene
+
   // Card properties
   "card:setId": string;
   "card:setType": CardType; // Determines frame border asset

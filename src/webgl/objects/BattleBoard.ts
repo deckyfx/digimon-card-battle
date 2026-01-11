@@ -1,13 +1,9 @@
 import Phaser from "phaser";
-
-/**
- * Board state types
- */
-export type BoardState =
-  | "normal"
-  | "p1-support"
-  | "p2-support"
-  | "both-support";
+import { BattleBoardEventBus } from "../BattleBoardEventBus";
+import { useBattleBoardStore } from "../store/battleBoardStore";
+import { FONTS } from "../loaders/fontAssets";
+import { type Card as CardData } from "../loaders/cardData";
+import { Card } from "./Card";
 
 /**
  * UI Zone definitions for the battle board
@@ -222,7 +218,7 @@ export const UI_ZONES = {
   // Deck & Trash count displays
   OPPONENT_TRASH_COUNT: {
     x: 1075,
-    y: 120,
+    y: 199, // Swapped with deck count
     width: 63,
     height: 35,
     color: 0xd35400, // Dark Orange
@@ -230,7 +226,7 @@ export const UI_ZONES = {
   },
   OPPONENT_DECK_COUNT: {
     x: 1075, // Same x as trash count
-    y: 199,
+    y: 120, // Swapped with trash count
     width: 63,
     height: 35,
     color: 0xe67e22, // Orange
@@ -271,7 +267,7 @@ export const UI_ZONES = {
   },
   // Support card slots (normal card size: 160x145)
   // Measured bounding box: x=478, y=329, width=165, height=167
-  PLAYER_SUPPORT_SLOT_1: {
+  PLAYER_SUPPORT_SLOT: {
     x: 473,
     y: 320,
     width: 158, // CardDimensions.normal.width
@@ -279,7 +275,7 @@ export const UI_ZONES = {
     color: 0x9b59b6, // Purple
     label: "Player Supp 1",
   },
-  OPPONENT_SUPPORT_SLOT_1: {
+  OPPONENT_SUPPORT_SLOT: {
     x: 642,
     y: 283,
     width: 160,
@@ -288,8 +284,8 @@ export const UI_ZONES = {
     label: "Opp Supp 1",
   },
 
-  // Digimon name zones (horizontal mirror)
-  PLAYER_DIGIMON_NAME: {
+  // Player Active Area - Elements that shift when support is revealed
+  PLAYER_ACTIVE_DIGIMON_NAME: {
     x: 217,
     y: 266,
     width: 384,
@@ -297,16 +293,7 @@ export const UI_ZONES = {
     color: 0x3498db, // Blue
     label: "Player Digi Name",
   },
-  OPPONENT_DIGIMON_NAME: {
-    x: 663,
-    y: 266,
-    width: 384,
-    height: 20,
-    color: 0x2980b9, // Dark Blue
-    label: "Opp Digi Name",
-  },
-  // DP count zones (horizontal mirror)
-  PLAYER_DP_COUNT: {
+  PLAYER_ACTIVE_DP_COUNT: {
     x: 168,
     y: 294,
     width: 63,
@@ -314,16 +301,7 @@ export const UI_ZONES = {
     color: 0xe74c3c, // Red
     label: "Player DP",
   },
-  OPPONENT_DP_COUNT: {
-    x: 1035,
-    y: 294,
-    width: 63,
-    height: 35,
-    color: 0xc0392b, // Dark Red
-    label: "Opp DP",
-  },
-  // DP pile zones (stocked card size: 75x70, horizontal mirror)
-  PLAYER_DP_PILE: {
+  PLAYER_ACTIVE_DP_PILE: {
     x: 162,
     y: 345,
     width: 75, // CardDimensions.stocked.width
@@ -331,19 +309,7 @@ export const UI_ZONES = {
     color: 0xf39c12, // Orange
     label: "Player DP Pile",
   },
-  OPPONENT_DP_PILE: {
-    x: 1035,
-    y: 345,
-    width: 75,
-    height: 70,
-    color: 0xe67e22, // Dark Orange
-    label: "Opp DP Pile",
-  },
-  // DP indicator zones (8 squares in 4x2 grid, horizontal mirror)
-  // Bounding box: x=168, y=425, width=62, height=23 (shifted -3, -2)
-  // Calculated: box_width=14, box_height=10, h_gap=2, v_gap=3
-  // Row 1 (top): Indicators 1-4
-  PLAYER_DP_INDICATOR_1: {
+  PLAYER_ACTIVE_DP_INDICATOR_1: {
     x: 168, // 171 - 3
     y: 425, // 427 - 2
     width: 14,
@@ -351,7 +317,7 @@ export const UI_ZONES = {
     color: 0x1abc9c, // Turquoise
     label: "P DP 1",
   },
-  PLAYER_DP_INDICATOR_2: {
+  PLAYER_ACTIVE_DP_INDICATOR_2: {
     x: 184, // 187 - 3
     y: 425,
     width: 14,
@@ -359,7 +325,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 2",
   },
-  PLAYER_DP_INDICATOR_3: {
+  PLAYER_ACTIVE_DP_INDICATOR_3: {
     x: 200, // 203 - 3
     y: 425,
     width: 14,
@@ -367,7 +333,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 3",
   },
-  PLAYER_DP_INDICATOR_4: {
+  PLAYER_ACTIVE_DP_INDICATOR_4: {
     x: 216, // 219 - 3
     y: 425,
     width: 14,
@@ -375,8 +341,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 4",
   },
-  // Row 2 (bottom): Indicators 5-8
-  PLAYER_DP_INDICATOR_5: {
+  PLAYER_ACTIVE_DP_INDICATOR_5: {
     x: 168, // 171 - 3
     y: 438, // 440 - 2
     width: 14,
@@ -384,7 +349,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 5",
   },
-  PLAYER_DP_INDICATOR_6: {
+  PLAYER_ACTIVE_DP_INDICATOR_6: {
     x: 184, // 187 - 3
     y: 438,
     width: 14,
@@ -392,7 +357,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 6",
   },
-  PLAYER_DP_INDICATOR_7: {
+  PLAYER_ACTIVE_DP_INDICATOR_7: {
     x: 200, // 203 - 3
     y: 438,
     width: 14,
@@ -400,7 +365,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 7",
   },
-  PLAYER_DP_INDICATOR_8: {
+  PLAYER_ACTIVE_DP_INDICATOR_8: {
     x: 216, // 219 - 3
     y: 438,
     width: 14,
@@ -408,73 +373,7 @@ export const UI_ZONES = {
     color: 0x1abc9c,
     label: "P DP 8",
   },
-  // Opponent DP indicators (horizontally mirrored, shifted -6, -2)
-  OPPONENT_DP_INDICATOR_1: {
-    x: 1041, // 1047 - 6
-    y: 425, // 427 - 2
-    width: 14,
-    height: 10,
-    color: 0x16a085, // Dark Turquoise
-    label: "O DP 1",
-  },
-  OPPONENT_DP_INDICATOR_2: {
-    x: 1057, // 1063 - 6
-    y: 425,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 2",
-  },
-  OPPONENT_DP_INDICATOR_3: {
-    x: 1073, // 1079 - 6
-    y: 425,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 3",
-  },
-  OPPONENT_DP_INDICATOR_4: {
-    x: 1089, // 1095 - 6
-    y: 425,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 4",
-  },
-  OPPONENT_DP_INDICATOR_5: {
-    x: 1041, // 1047 - 6
-    y: 438, // 440 - 2
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 5",
-  },
-  OPPONENT_DP_INDICATOR_6: {
-    x: 1057, // 1063 - 6
-    y: 438,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 6",
-  },
-  OPPONENT_DP_INDICATOR_7: {
-    x: 1073, // 1079 - 6
-    y: 438,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 7",
-  },
-  OPPONENT_DP_INDICATOR_8: {
-    x: 1089, // 1095 - 6
-    y: 438,
-    width: 14,
-    height: 10,
-    color: 0x16a085,
-    label: "O DP 8",
-  },
-  // Digimon attack zones (C, T, X stacked vertically, horizontal mirror)
-  PLAYER_ATTACK_C: {
+  PLAYER_ACTIVE_ATTACK_C: {
     x: 313, // 318 - 5
     y: 303, // 313 - 10
     width: 118,
@@ -482,7 +381,7 @@ export const UI_ZONES = {
     color: 0xe74c3c, // Red
     label: "P Atk C",
   },
-  PLAYER_ATTACK_T: {
+  PLAYER_ACTIVE_ATTACK_T: {
     x: 313,
     y: 345,
     width: 118,
@@ -490,7 +389,7 @@ export const UI_ZONES = {
     color: 0xc0392b, // Dark Red
     label: "P Atk T",
   },
-  PLAYER_ATTACK_X: {
+  PLAYER_ACTIVE_ATTACK_X: {
     x: 313,
     y: 386,
     width: 118,
@@ -498,32 +397,7 @@ export const UI_ZONES = {
     color: 0xa93226, // Darker Red
     label: "P Atk X",
   },
-  OPPONENT_ATTACK_C: {
-    x: 911, // 916 - 5
-    y: 303, // 313 - 10
-    width: 118,
-    height: 33,
-    color: 0x3498db, // Blue
-    label: "O Atk C",
-  },
-  OPPONENT_ATTACK_T: {
-    x: 911,
-    y: 345,
-    width: 118,
-    height: 33,
-    color: 0x2980b9, // Dark Blue
-    label: "O Atk T",
-  },
-  OPPONENT_ATTACK_X: {
-    x: 911,
-    y: 386,
-    width: 118,
-    height: 33,
-    color: 0x1f618d, // Darker Blue
-    label: "O Atk X",
-  },
-  // X Effect zones (horizontal mirror)
-  PLAYER_X_EFFECT: {
+  PLAYER_ACTIVE_X_EFFECT: {
     x: 247,
     y: 424,
     width: 186,
@@ -531,17 +405,7 @@ export const UI_ZONES = {
     color: 0x9b59b6, // Purple
     label: "P X Effect",
   },
-  OPPONENT_X_EFFECT: {
-    x: 845,
-    y: 424,
-    width: 186,
-    height: 26,
-    color: 0x8e44ad, // Dark Purple
-    label: "O X Effect",
-  },
-  // Digimon card zones (normal card size with extra space for stacking up to 3 cards)
-  // Base card: 160x145, Zone: 186x167 (extra width/height for stacked visual effect)
-  PLAYER_DIGIMON_CARD: {
+  PLAYER_ACTIVE_DIGIMON_CARD: {
     x: 441,
     y: 300,
     width: 170,
@@ -549,7 +413,129 @@ export const UI_ZONES = {
     color: 0xf39c12, // Orange
     label: "P Digimon",
   },
-  OPPONENT_DIGIMON_CARD: {
+
+  // Opponent Active Area - Elements that shift when support is revealed
+  OPPONENT_ACTIVE_DIGIMON_NAME: {
+    x: 663,
+    y: 266,
+    width: 384,
+    height: 20,
+    color: 0x2980b9, // Dark Blue
+    label: "Opp Digi Name",
+  },
+  OPPONENT_ACTIVE_DP_COUNT: {
+    x: 1035,
+    y: 294,
+    width: 63,
+    height: 35,
+    color: 0xc0392b, // Dark Red
+    label: "Opp DP",
+  },
+  OPPONENT_ACTIVE_DP_PILE: {
+    x: 1035,
+    y: 345,
+    width: 75,
+    height: 70,
+    color: 0xe67e22, // Dark Orange
+    label: "Opp DP Pile",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_1: {
+    x: 1041, // 1047 - 6
+    y: 425, // 427 - 2
+    width: 14,
+    height: 10,
+    color: 0x16a085, // Dark Turquoise
+    label: "O DP 1",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_2: {
+    x: 1057, // 1063 - 6
+    y: 425,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 2",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_3: {
+    x: 1073, // 1079 - 6
+    y: 425,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 3",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_4: {
+    x: 1089, // 1095 - 6
+    y: 425,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 4",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_5: {
+    x: 1041, // 1047 - 6
+    y: 438, // 440 - 2
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 5",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_6: {
+    x: 1057, // 1063 - 6
+    y: 438,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 6",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_7: {
+    x: 1073, // 1079 - 6
+    y: 438,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 7",
+  },
+  OPPONENT_ACTIVE_DP_INDICATOR_8: {
+    x: 1089, // 1095 - 6
+    y: 438,
+    width: 14,
+    height: 10,
+    color: 0x16a085,
+    label: "O DP 8",
+  },
+  OPPONENT_ACTIVE_ATTACK_C: {
+    x: 911, // 916 - 5
+    y: 303, // 313 - 10
+    width: 118,
+    height: 33,
+    color: 0x3498db, // Blue
+    label: "O Atk C",
+  },
+  OPPONENT_ACTIVE_ATTACK_T: {
+    x: 911,
+    y: 345,
+    width: 118,
+    height: 33,
+    color: 0x2980b9, // Dark Blue
+    label: "O Atk T",
+  },
+  OPPONENT_ACTIVE_ATTACK_X: {
+    x: 911,
+    y: 386,
+    width: 118,
+    height: 33,
+    color: 0x1f618d, // Darker Blue
+    label: "O Atk X",
+  },
+  OPPONENT_ACTIVE_X_EFFECT: {
+    x: 845,
+    y: 424,
+    width: 186,
+    height: 26,
+    color: 0x8e44ad, // Dark Purple
+    label: "O X Effect",
+  },
+  OPPONENT_ACTIVE_DIGIMON_CARD: {
     x: 670, // Horizontal mirror: 1280 - 441 - 186 = 653
     y: 300,
     width: 170,
@@ -576,7 +562,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private readonly boardHeight = 720;
 
   // Animation constants
-  private readonly SLIDE_DISTANCE = 163; // Distance to slide active areas when revealing support
+  private readonly SLIDE_DISTANCE = 160; // Distance to slide active areas when revealing support
 
   // Visual elements - Layered rendering (5 layers)
   private layer0?: Phaser.GameObjects.Image; // Base background
@@ -588,14 +574,75 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private zoneGraphics?: Phaser.GameObjects.Graphics; // Debug zone visualization
   private zoneLabels: Phaser.GameObjects.Text[] = []; // Zone label text objects
 
+  // Info text objects
+  private infoTopText?: Phaser.GameObjects.Text;
+  private infoBottomText?: Phaser.GameObjects.Text;
+  private opponentInfo1Text?: Phaser.GameObjects.Text;
+  private opponentInfo2Text?: Phaser.GameObjects.Text;
+  private playerInfo1Text?: Phaser.GameObjects.Text;
+  private playerInfo2Text?: Phaser.GameObjects.Text;
+
+  // Deck count text objects
+  private playerDeckCountText?: Phaser.GameObjects.Text;
+  private opponentDeckCountText?: Phaser.GameObjects.Text;
+
   // Board state management
-  private currentState: BoardState = "normal";
+  private playerSupportVisible: boolean = false;
+  private opponentSupportVisible: boolean = false;
   private isTransitioning: boolean = false;
+
+  // Debug visualization
+  private zonesVisible: boolean = true;
+
+  // Game state - Card objects (Phaser)
+  private playerHandCards: Map<number, any> = new Map(); // index -> Card object
+  private opponentHandCards: Map<number, any> = new Map();
+  private playerActiveCards: any[] = []; // Stack of Card objects
+  private opponentActiveCards: any[] = [];
+  private playerTopDPCard: any | null = null;
+  private playerTopTrashCard: any | null = null;
+  private opponentTopDPCard: any | null = null;
+  private opponentTopTrashCard: any | null = null;
+
+  // NEW: Deck card data arrays
+  private playerDeck: CardData[] = [];
+  private opponentDeck: CardData[] = [];
+  private playerTrash: CardData[] = [];
+  private opponentTrash: CardData[] = [];
+  private playerDP: CardData[] = [];
+  private opponentDP: CardData[] = [];
+
+  // Deck pile visual card objects (rendered when deck has cards)
+  private playerDeckPileCard: Card | null = null;
+  private opponentDeckPileCard: Card | null = null;
+
+  // Game state - Data (synced with Zustand)
+  private infoTop: string = "Battle Arena";
+  private infoBottom: string = "Press Ready to Start";
+  private opponentInfo1: string = "Opponent";
+  private opponentInfo2: string = "Deck: Unknown";
+  private playerInfo1: string = "Player";
+  private playerInfo2: string = "Deck: Starter Deck";
+  private playerIsTurn: boolean = false;
+  private opponentIsTurn: boolean = false;
+
+  // Counts are now derived from arrays (kept for compatibility, can be removed later)
+  private get playerDeckCount(): number { return this.playerDeck.length; }
+  private get opponentDeckCount(): number { return this.opponentDeck.length; }
+  private get playerTrashCount(): number { return this.playerTrash.length; }
+  private get opponentTrashCount(): number { return this.opponentTrash.length; }
+  private get playerDPCount(): number { return this.playerDP.length; }
+  private get opponentDPCount(): number { return this.opponentDP.length; }
+
+  // Win counts (not derivable, still needed)
+  private playerWinCount: number = 0;
+  private opponentWinCount: number = 0;
 
   constructor(scene: Phaser.Scene, x: number = 0, y: number = 0) {
     super(scene, x, y);
 
     this.initializeBoard();
+    this.setupEventListeners();
 
     // Add to scene's display list
     scene.add.existing(this as unknown as Phaser.GameObjects.GameObject);
@@ -613,11 +660,220 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Render zone visualizations for debugging
     this.renderZones();
 
-    // TODO: Add player areas
-    // TODO: Add active areas
-    // TODO: Add UI overlays
+    // Create info text displays
+    this.createInfoTexts();
 
     console.log("✅ [BattleBoard] Board initialized");
+  }
+
+  /**
+   * Setup EventBus listeners for state synchronization
+   */
+  private setupEventListeners(): void {
+    console.log("🎮 [BattleBoard] Setting up EventBus listeners...");
+
+    // Info area events
+    BattleBoardEventBus.on("board:setInfoTop", (info) => {
+      this.infoTop = info;
+      useBattleBoardStore.getState().setInfoTop(info);
+      if (this.infoTopText) {
+        this.infoTopText.setText(info);
+      }
+      console.log(`[BattleBoard] InfoTop updated: ${info}`);
+    });
+
+    BattleBoardEventBus.on("board:setInfoBottom", (info) => {
+      this.infoBottom = info;
+      useBattleBoardStore.getState().setInfoBottom(info);
+      if (this.infoBottomText) {
+        this.infoBottomText.setText(info);
+      }
+      console.log(`[BattleBoard] InfoBottom updated: ${info}`);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentInfo1", (info) => {
+      this.opponentInfo1 = info;
+      useBattleBoardStore.getState().setOpponentInfo1(info);
+      if (this.opponentInfo1Text) {
+        this.opponentInfo1Text.setText(info);
+      }
+      console.log(`[BattleBoard] OpponentInfo1 updated: ${info}`);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentInfo2", (info) => {
+      this.opponentInfo2 = info;
+      useBattleBoardStore.getState().setOpponentInfo2(info);
+      if (this.opponentInfo2Text) {
+        this.opponentInfo2Text.setText(info);
+      }
+      console.log(`[BattleBoard] OpponentInfo2 updated: ${info}`);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerInfo1", (info) => {
+      this.playerInfo1 = info;
+      useBattleBoardStore.getState().setPlayerInfo1(info);
+      if (this.playerInfo1Text) {
+        this.playerInfo1Text.setText(info);
+      }
+      console.log(`[BattleBoard] PlayerInfo1 updated: ${info}`);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerInfo2", (info) => {
+      this.playerInfo2 = info;
+      useBattleBoardStore.getState().setPlayerInfo2(info);
+      if (this.playerInfo2Text) {
+        this.playerInfo2Text.setText(info);
+      }
+      console.log(`[BattleBoard] PlayerInfo2 updated: ${info}`);
+    });
+
+    // Turn events
+    BattleBoardEventBus.on("board:setPlayerTurn", (isTurn) => {
+      this.playerIsTurn = isTurn;
+      useBattleBoardStore.getState().setPlayerTurn(isTurn);
+      console.log(`[BattleBoard] Player turn: ${isTurn}`);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentTurn", (isTurn) => {
+      this.opponentIsTurn = isTurn;
+      useBattleBoardStore.getState().setOpponentTurn(isTurn);
+      console.log(`[BattleBoard] Opponent turn: ${isTurn}`);
+    });
+
+    // NEW: Deck array events (populate with Card data)
+    BattleBoardEventBus.on("board:setPlayerDeck", (cards: CardData[]) => {
+      this.playerDeck = cards;
+      useBattleBoardStore.getState().setPlayerDeckCount(cards.length);
+      this.renderDeckPiles(); // Render deck pile visual
+      this.updateDeckCountText(); // Update deck count text with color
+      console.log(`[BattleBoard] Player deck set: ${cards.length} cards`);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentDeck", (cards: CardData[]) => {
+      this.opponentDeck = cards;
+      useBattleBoardStore.getState().setOpponentDeckCount(cards.length);
+      this.renderDeckPiles(); // Render deck pile visual
+      this.updateDeckCountText(); // Update deck count text with color
+      console.log(`[BattleBoard] Opponent deck set: ${cards.length} cards`);
+    });
+
+    // Counter events (deprecated - counts are now derived from arrays)
+    // Kept for backward compatibility with existing code
+    BattleBoardEventBus.on("board:setPlayerDeckCount", (count) => {
+      // Just update UI display, actual count comes from this.playerDeck.length
+      useBattleBoardStore.getState().setPlayerDeckCount(count);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerTrashCount", (count) => {
+      useBattleBoardStore.getState().setPlayerTrashCount(count);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerDPCount", (count) => {
+      useBattleBoardStore.getState().setPlayerDPCount(count);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentDeckCount", (count) => {
+      useBattleBoardStore.getState().setOpponentDeckCount(count);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentTrashCount", (count) => {
+      useBattleBoardStore.getState().setOpponentTrashCount(count);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentDPCount", (count) => {
+      useBattleBoardStore.getState().setOpponentDPCount(count);
+    });
+
+    // Hand events
+    BattleBoardEventBus.on("board:setPlayerHand", ({ index, cardId }) => {
+      useBattleBoardStore.getState().setPlayerHand(index, cardId);
+      console.log(`[BattleBoard] Player hand[${index}] = ${cardId}`);
+      // TODO: Create/update Card object at hand position
+    });
+
+    BattleBoardEventBus.on("board:setOpponentHand", ({ index, cardId }) => {
+      useBattleBoardStore.getState().setOpponentHand(index, cardId);
+      console.log(`[BattleBoard] Opponent hand[${index}] = ${cardId}`);
+      // TODO: Create/update Card object at hand position
+    });
+
+    // Support visibility events
+    BattleBoardEventBus.on("board:setPlayerSupport", (visible) => {
+      this.setPlayerSupportVisible(visible);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentSupport", (visible) => {
+      this.setOpponentSupportVisible(visible);
+    });
+
+    // Debug zone visibility event
+    BattleBoardEventBus.on("board:setZonesVisible", (visible) => {
+      this.setZonesVisible(visible);
+    });
+
+    BattleBoardEventBus.on("board:reset", () => {
+      useBattleBoardStore.getState().reset();
+      this.resetBoard();
+    });
+
+    console.log("✅ [BattleBoard] EventBus listeners ready");
+  }
+
+  /**
+   * Reset board to initial state
+   */
+  private resetBoard(): void {
+    console.log("🔄 [BattleBoard] Resetting board...");
+
+    // Clear all card objects
+    this.playerHandCards.clear();
+    this.opponentHandCards.clear();
+    this.playerActiveCards = [];
+    this.opponentActiveCards = [];
+    this.playerTopDPCard = null;
+    this.playerTopTrashCard = null;
+    this.opponentTopDPCard = null;
+    this.opponentTopTrashCard = null;
+
+    // Clear deck pile visuals
+    if (this.playerDeckPileCard) {
+      this.playerDeckPileCard.destroy();
+      this.playerDeckPileCard = null;
+    }
+    if (this.opponentDeckPileCard) {
+      this.opponentDeckPileCard.destroy();
+      this.opponentDeckPileCard = null;
+    }
+
+    // Clear deck arrays
+    this.playerDeck = [];
+    this.opponentDeck = [];
+    this.playerTrash = [];
+    this.opponentTrash = [];
+    this.playerDP = [];
+    this.opponentDP = [];
+
+    // Reset state
+    this.infoTop = "Battle Arena";
+    this.infoBottom = "Press Ready to Start";
+    this.opponentInfo1 = "Opponent";
+    this.opponentInfo2 = "Deck: Unknown";
+    this.playerInfo1 = "Player";
+    this.playerInfo2 = "Deck: Starter Deck";
+    this.playerIsTurn = false;
+    this.opponentIsTurn = false;
+    // Note: counts are now derived from arrays, no need to set them
+    this.playerWinCount = 0;
+    this.opponentWinCount = 0;
+
+    // Reset support visibility to false
+    this.setPlayerSupportVisible(false);
+    this.setOpponentSupportVisible(false);
+
+    // Update deck count text (will show 0 in red)
+    this.updateDeckCountText();
+
+    console.log("✅ [BattleBoard] Board reset complete");
   }
 
   /**
@@ -703,39 +959,79 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Support zones are only shown when support is revealed
    */
   private renderZones(): void {
-    // Create graphics for zone visualization
+    // Clear and destroy old zone graphics and labels
+    if (this.zoneGraphics) {
+      this.zoneGraphics.clear();
+      this.zoneGraphics.destroy();
+    }
+
+    // Destroy old labels
+    this.zoneLabels.forEach((label) => label.destroy());
+    this.zoneLabels = [];
+
+    // Create new graphics for zone visualization
     this.zoneGraphics = this.scene.add.graphics();
     this.zoneGraphics.setDepth(100); // Above all board layers
 
     // Render each zone
     Object.entries(UI_ZONES).forEach(([key, zone]) => {
       if (zone.width > 0 && zone.height > 0) {
-        // Check if this is a support zone
-        const isSupportZone = key.includes("SUPPORT_SLOT");
+        // Check if this is a support zone and determine visibility
+        const isPlayerSupportSlot = key === "PLAYER_SUPPORT_SLOT";
+        const isOpponentSupportSlot = key === "OPPONENT_SUPPORT_SLOT";
 
-        // Only render support zones when support is revealed (not in normal state)
-        const shouldRender = !isSupportZone || this.currentState !== "normal";
+        // Player support slot only shows when player support is visible
+        if (isPlayerSupportSlot && !this.playerSupportVisible) {
+          return; // Don't render
+        }
 
-        if (!shouldRender) return;
+        // Opponent support slot only shows when opponent support is visible
+        if (isOpponentSupportSlot && !this.opponentSupportVisible) {
+          return; // Don't render
+        }
+
+        // Check if this is an active area element and calculate x offset based on support visibility
+        const isPlayerActive = key.startsWith("PLAYER_ACTIVE_");
+        const isOpponentActive = key.startsWith("OPPONENT_ACTIVE_");
+        const isActiveZone = key === "PLAYER_ACTIVE_ZONE" || key === "OPPONENT_ACTIVE_ZONE";
+        let xOffset = 0;
+
+        if (isPlayerActive && this.playerSupportVisible) {
+          // Player active elements slide left when player support visible
+          xOffset = -this.SLIDE_DISTANCE;
+        } else if (isOpponentActive && this.opponentSupportVisible) {
+          // Opponent active elements slide right when opponent support visible
+          xOffset = this.SLIDE_DISTANCE;
+        } else if (isActiveZone) {
+          // Handle the active zone boxes themselves (for backward compatibility)
+          if (key === "PLAYER_ACTIVE_ZONE" && this.playerSupportVisible) {
+            xOffset = -this.SLIDE_DISTANCE;
+          } else if (key === "OPPONENT_ACTIVE_ZONE" && this.opponentSupportVisible) {
+            xOffset = this.SLIDE_DISTANCE;
+          }
+        }
+
+        // Calculate final x position with offset
+        const finalX = zone.x + xOffset;
 
         // Draw filled rectangle with semi-transparent color
         this.zoneGraphics!.fillStyle(zone.color, 0.3);
-        this.zoneGraphics!.fillRect(zone.x, zone.y, zone.width, zone.height);
+        this.zoneGraphics!.fillRect(finalX, zone.y, zone.width, zone.height);
 
         // Draw border
         this.zoneGraphics!.lineStyle(2, zone.color, 1);
-        this.zoneGraphics!.strokeRect(zone.x, zone.y, zone.width, zone.height);
+        this.zoneGraphics!.strokeRect(finalX, zone.y, zone.width, zone.height);
 
         // Add label text (skip for small DP indicator boxes)
         const isDPIndicator = key.includes("DP_INDICATOR");
         if (!isDPIndicator) {
           const labelText = this.scene.add.text(
-            zone.x + 5,
+            finalX + 5, // Use finalX so label follows the zone
             zone.y + 5,
             zone.label,
             {
               fontSize: "12px",
-              fontFamily: "Arial",
+              fontFamily: FONTS.UI,
               color: "#ffffff",
               backgroundColor: "#00000088",
               padding: { x: 4, y: 2 },
@@ -753,6 +1049,183 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     this.add(this.zoneGraphics);
     console.log("✨ [BattleBoard] All zones rendered");
+  }
+
+  /**
+   * Create info text displays for the 6 text zones
+   */
+  private createInfoTexts(): void {
+    console.log("📝 [BattleBoard] Creating info text displays...");
+
+    // Get zone definitions for positioning
+    const topZone = UI_ZONES.INFO_AREA_TOP;
+    const bottomZone = UI_ZONES.INFO_AREA_BOTTOM;
+    const oppInfo1Zone = UI_ZONES.OPPONENT_INFO_1;
+    const oppInfo2Zone = UI_ZONES.OPPONENT_INFO_2;
+    const playerInfo1Zone = UI_ZONES.PLAYER_INFO_1;
+    const playerInfo2Zone = UI_ZONES.PLAYER_INFO_2;
+
+    // Create top info text (left-aligned)
+    this.infoTopText = this.scene.add.text(
+      topZone.x + 10,
+      topZone.y + topZone.height / 2,
+      this.infoTop,
+      {
+        fontSize: "20px",
+        fontFamily: FONTS.HEADING,
+        color: "#ffffff",
+      }
+    );
+    this.infoTopText.setOrigin(0, 0.5);
+    this.infoTopText.setDepth(102);
+    this.add(this.infoTopText);
+
+    // Create bottom info text (left-aligned)
+    this.infoBottomText = this.scene.add.text(
+      bottomZone.x + 10,
+      bottomZone.y + bottomZone.height / 2,
+      this.infoBottom,
+      {
+        fontSize: "20px",
+        fontFamily: FONTS.HEADING,
+        color: "#ffffff",
+      }
+    );
+    this.infoBottomText.setOrigin(0, 0.5);
+    this.infoBottomText.setDepth(102);
+    this.add(this.infoBottomText);
+
+    // Create opponent info 1 text (center-aligned, Rajdhani)
+    this.opponentInfo1Text = this.scene.add.text(
+      oppInfo1Zone.x + oppInfo1Zone.width / 2,
+      oppInfo1Zone.y + oppInfo1Zone.height / 2,
+      this.opponentInfo1,
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentInfo1Text.setOrigin(0.5, 0.5);
+    this.opponentInfo1Text.setDepth(102);
+    this.add(this.opponentInfo1Text);
+
+    // Create opponent info 2 text (center-aligned, Rajdhani)
+    this.opponentInfo2Text = this.scene.add.text(
+      oppInfo2Zone.x + oppInfo2Zone.width / 2,
+      oppInfo2Zone.y + oppInfo2Zone.height / 2,
+      this.opponentInfo2,
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentInfo2Text.setOrigin(0.5, 0.5);
+    this.opponentInfo2Text.setDepth(102);
+    this.add(this.opponentInfo2Text);
+
+    // Create player info 1 text (center-aligned, Rajdhani)
+    this.playerInfo1Text = this.scene.add.text(
+      playerInfo1Zone.x + playerInfo1Zone.width / 2,
+      playerInfo1Zone.y + playerInfo1Zone.height / 2,
+      this.playerInfo1,
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerInfo1Text.setOrigin(0.5, 0.5);
+    this.playerInfo1Text.setDepth(102);
+    this.add(this.playerInfo1Text);
+
+    // Create player info 2 text (center-aligned, Rajdhani)
+    this.playerInfo2Text = this.scene.add.text(
+      playerInfo2Zone.x + playerInfo2Zone.width / 2,
+      playerInfo2Zone.y + playerInfo2Zone.height / 2,
+      this.playerInfo2,
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerInfo2Text.setOrigin(0.5, 0.5);
+    this.playerInfo2Text.setDepth(102);
+    this.add(this.playerInfo2Text);
+
+    // Create deck count texts
+    const playerDeckCountZone = UI_ZONES.PLAYER_DECK_COUNT;
+    const opponentDeckCountZone = UI_ZONES.OPPONENT_DECK_COUNT;
+
+    // Player deck count text (center-aligned, Rajdhani)
+    this.playerDeckCountText = this.scene.add.text(
+      playerDeckCountZone.x + playerDeckCountZone.width / 2,
+      playerDeckCountZone.y + playerDeckCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ff0000", // Red for 0
+      }
+    );
+    this.playerDeckCountText.setOrigin(0.5, 0.5);
+    this.playerDeckCountText.setDepth(102);
+    this.add(this.playerDeckCountText);
+
+    // Opponent deck count text (center-aligned, Rajdhani)
+    this.opponentDeckCountText = this.scene.add.text(
+      opponentDeckCountZone.x + opponentDeckCountZone.width / 2,
+      opponentDeckCountZone.y + opponentDeckCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ff0000", // Red for 0
+      }
+    );
+    this.opponentDeckCountText.setOrigin(0.5, 0.5);
+    this.opponentDeckCountText.setDepth(102);
+    this.add(this.opponentDeckCountText);
+
+    console.log("✅ [BattleBoard] Info texts created");
+  }
+
+  /**
+   * Update deck count text with color coding
+   * Color: >10 white, <10 yellow, 0 red
+   */
+  private updateDeckCountText(): void {
+    // Update player deck count
+    if (this.playerDeckCountText) {
+      const playerCount = this.playerDeckCount;
+      this.playerDeckCountText.setText(playerCount.toString());
+
+      // Color coding
+      if (playerCount === 0) {
+        this.playerDeckCountText.setColor("#ff0000"); // Red
+      } else if (playerCount < 10) {
+        this.playerDeckCountText.setColor("#ffff00"); // Yellow
+      } else {
+        this.playerDeckCountText.setColor("#ffffff"); // White
+      }
+    }
+
+    // Update opponent deck count
+    if (this.opponentDeckCountText) {
+      const opponentCount = this.opponentDeckCount;
+      this.opponentDeckCountText.setText(opponentCount.toString());
+
+      // Color coding
+      if (opponentCount === 0) {
+        this.opponentDeckCountText.setColor("#ff0000"); // Red
+      } else if (opponentCount < 10) {
+        this.opponentDeckCountText.setColor("#ffff00"); // Yellow
+      } else {
+        this.opponentDeckCountText.setColor("#ffffff"); // White
+      }
+    }
   }
 
   /**
@@ -784,260 +1257,184 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Get current board state
-   */
-  public getState(): BoardState {
-    return this.currentState;
-  }
-
-  /**
-   * Set board state with animated transition
-   * @param newState - Target board state
+   * Set player support visibility
+   * Controls Layer 1 (mask) and Layer 3 (active area slide)
+   * @param visible - Whether player support should be visible
    * @param duration - Animation duration in ms (default: 400)
    */
-  public setBoardState(newState: BoardState, duration: number = 400): void {
-    if (this.currentState === newState || this.isTransitioning) {
-      console.log(
-        `⚠️ [BattleBoard] Already in ${newState} state or transitioning`
-      );
+  public setPlayerSupportVisible(visible: boolean, duration: number = 400): void {
+    if (this.playerSupportVisible === visible) {
       return;
     }
 
-    console.log(
-      `🎬 [BattleBoard] Transitioning: ${this.currentState} → ${newState}`
-    );
-    this.isTransitioning = true;
+    console.log(`🎬 [BattleBoard] Player support: ${this.playerSupportVisible} → ${visible}`);
+    this.playerSupportVisible = visible;
+    useBattleBoardStore.getState().setPlayerSupportVisible(visible);
 
-    // Execute transition based on target state
-    switch (newState) {
-      case "normal":
-        this.transitionToNormal(duration);
-        break;
-      case "p1-support":
-        this.transitionToP1Support(duration);
-        break;
-      case "p2-support":
-        this.transitionToP2Support(duration);
-        break;
-      case "both-support":
-        this.transitionToBothSupport(duration);
-        break;
+    // Update Layer 1 (P1 mask) - hide when support visible
+    if (this.layer1) {
+      this.scene.tweens.add({
+        targets: this.layer1,
+        alpha: visible ? 0 : 1, // Hide mask when support visible
+        duration: duration,
+        ease: "Power2",
+      });
     }
 
-    this.currentState = newState;
+    // Update Layer 3 (P1 active area) - slide left when support visible
+    if (this.layer3) {
+      this.scene.tweens.add({
+        targets: this.layer3,
+        x: visible ? -this.SLIDE_DISTANCE : 0,
+        duration: duration,
+        ease: "Power2",
+      });
+    }
+
+    // Re-render zones to update visibility
+    this.renderZones();
   }
 
   /**
-   * Transition to normal state
-   * - Both masks (Layer 1 & 2) hidden (alpha=0) - support collapsed
-   * - Both active areas (Layer 3 & 4) at default positions (x=0)
+   * Set opponent support visibility
+   * Controls Layer 2 (mask) and Layer 4 (active area slide)
+   * @param visible - Whether opponent support should be visible
+   * @param duration - Animation duration in ms (default: 400)
    */
-  private transitionToNormal(duration: number): void {
-    console.log("🔄 [BattleBoard] Transitioning to NORMAL state");
-
-    if (this.layer1) {
-      // Show P1 mask (support collapsed)
-      this.scene.tweens.add({
-        targets: this.layer1,
-        alpha: 1,
-        duration: duration,
-        ease: "Power2",
-      });
+  public setOpponentSupportVisible(visible: boolean, duration: number = 400): void {
+    if (this.opponentSupportVisible === visible) {
+      return;
     }
 
+    console.log(`🎬 [BattleBoard] Opponent support: ${this.opponentSupportVisible} → ${visible}`);
+    this.opponentSupportVisible = visible;
+    useBattleBoardStore.getState().setOpponentSupportVisible(visible);
+
+    // Update Layer 2 (P2 mask) - hide when support visible
     if (this.layer2) {
-      // Show P2 mask (support collapsed)
       this.scene.tweens.add({
         targets: this.layer2,
-        alpha: 1,
+        alpha: visible ? 0 : 1, // Hide mask when support visible
         duration: duration,
         ease: "Power2",
       });
     }
 
-    if (this.layer3) {
-      // Slide Layer 3 (P1 active) back to default position
-      this.scene.tweens.add({
-        targets: this.layer3,
-        x: 0,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
-
+    // Update Layer 4 (P2 active area) - slide right when support visible
     if (this.layer4) {
-      // Slide Layer 4 (P2 active) back to default position
       this.scene.tweens.add({
         targets: this.layer4,
-        x: 0,
+        x: visible ? this.SLIDE_DISTANCE : 0,
         duration: duration,
         ease: "Power2",
-        onComplete: () => {
-          this.isTransitioning = false;
-          console.log(
-            "✅ [BattleBoard] NORMAL state active (support collapsed)"
-          );
-        },
       });
     }
+
+    // Re-render zones to update visibility
+    this.renderZones();
   }
 
   /**
-   * Transition to P1 support state
-   * - P1 Mask (Layer 1) fades in (alpha=1) - P1 support revealed
-   * - P2 Mask (Layer 2) stays hidden (alpha=0) - P2 support collapsed
-   * - Layer 3 (P1 active) slides left -100px (reveals P1 support slots)
+   * Set zone visibility (for debug purposes)
+   * @param visible - Whether to show zones and labels
    */
-  private transitionToP1Support(duration: number): void {
-    console.log("🔄 [BattleBoard] Transitioning to P1-SUPPORT state");
+  public setZonesVisible(visible: boolean): void {
+    this.zonesVisible = visible;
+    useBattleBoardStore.getState().setZonesVisible(visible);
 
-    if (this.layer1) {
-      // Hide P1 mask (P1 support revealed)
-      this.scene.tweens.add({
-        targets: this.layer1,
-        alpha: 0,
-        duration: duration,
-        ease: "Power2",
-      });
+    // Show/hide zone graphics
+    if (this.zoneGraphics) {
+      this.zoneGraphics.setVisible(visible);
     }
 
-    if (this.layer2) {
-      // Ensure P2 mask is shown (P2 support collapsed)
-      this.scene.tweens.add({
-        targets: this.layer2,
-        alpha: 1,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
+    // Show/hide zone labels
+    this.zoneLabels.forEach((label) => {
+      label.setVisible(visible);
+    });
 
-    if (this.layer3) {
-      // Slide Layer 3 (P1 active) left
-      this.scene.tweens.add({
-        targets: this.layer3,
-        x: -this.SLIDE_DISTANCE,
-        duration: duration,
-        ease: "Power2",
-        onComplete: () => {
-          this.isTransitioning = false;
-          console.log(
-            "✅ [BattleBoard] P1-SUPPORT state active (P1 support revealed)"
-          );
-        },
-      });
-    }
+    console.log(`🎨 [BattleBoard] Zone visibility: ${visible ? "ON" : "OFF"}`);
   }
 
   /**
-   * Transition to P2 support state
-   * - P1 Mask (Layer 1) stays hidden (alpha=0) - P1 support collapsed
-   * - P2 Mask (Layer 2) fades in (alpha=1) - P2 support revealed
-   * - Layer 4 (P2 active) slides right +100px (reveals P2 support slots)
+   * Render deck pile visuals
+   * Creates face-down Card objects in deck pile zones when decks contain cards
    */
-  private transitionToP2Support(duration: number): void {
-    console.log("🔄 [BattleBoard] Transitioning to P2-SUPPORT state");
+  private renderDeckPiles(): void {
+    console.log("🎴 [BattleBoard] Rendering deck piles...");
 
-    if (this.layer1) {
-      // Ensure P1 mask is shown (P1 support collapsed)
-      this.scene.tweens.add({
-        targets: this.layer1,
-        alpha: 1,
-        duration: duration,
-        ease: "Power2",
-      });
+    // Player Deck Pile
+    if (this.playerDeck.length > 0) {
+      // Create card if it doesn't exist
+      if (!this.playerDeckPileCard) {
+        const zone = UI_ZONES.PLAYER_DECK_PILE;
+
+        // Calculate center position of zone
+        const centerX = zone.x + zone.width / 2;
+        const centerY = zone.y + zone.height / 2;
+
+        // Create a Card object (face down by default)
+        const card = new Card(this.scene, centerX, centerY);
+
+        // Set to pilled display state (60x96, rotated -90°)
+        card.setDisplayState("pilled", false);
+
+        // Ensure it's face down
+        card.showFaceDown();
+
+        // Set depth
+        card.setDepth(50);
+
+        this.playerDeckPileCard = card;
+        this.add(card);
+
+        console.log(`✅ [BattleBoard] Player deck pile card created at (${centerX}, ${centerY}) - ${this.playerDeck.length} cards in deck`);
+      }
+    } else {
+      // Destroy card if deck is empty
+      if (this.playerDeckPileCard) {
+        this.playerDeckPileCard.destroy();
+        this.playerDeckPileCard = null;
+        console.log("🗑️ [BattleBoard] Player deck pile card removed (deck empty)");
+      }
     }
 
-    if (this.layer2) {
-      // Hide P2 mask (P2 support revealed)
-      this.scene.tweens.add({
-        targets: this.layer2,
-        alpha: 0,
-        duration: duration,
-        ease: "Power2",
-      });
+    // Opponent Deck Pile
+    if (this.opponentDeck.length > 0) {
+      // Create card if it doesn't exist
+      if (!this.opponentDeckPileCard) {
+        const zone = UI_ZONES.OPPONENT_DECK_PILE;
+
+        // Calculate center position of zone
+        const centerX = zone.x + zone.width / 2;
+        const centerY = zone.y + zone.height / 2;
+
+        // Create a Card object (face down by default)
+        const card = new Card(this.scene, centerX, centerY);
+
+        // Set to pilled display state (60x96, rotated -90°)
+        card.setDisplayState("pilled", false);
+
+        // Ensure it's face down
+        card.showFaceDown();
+
+        // Set depth
+        card.setDepth(50);
+
+        this.opponentDeckPileCard = card;
+        this.add(card);
+
+        console.log(`✅ [BattleBoard] Opponent deck pile card created at (${centerX}, ${centerY}) - ${this.opponentDeck.length} cards in deck`);
+      }
+    } else {
+      // Destroy card if deck is empty
+      if (this.opponentDeckPileCard) {
+        this.opponentDeckPileCard.destroy();
+        this.opponentDeckPileCard = null;
+        console.log("🗑️ [BattleBoard] Opponent deck pile card removed (deck empty)");
+      }
     }
 
-    if (this.layer3) {
-      // Ensure Layer 3 (P1 active) is at x=0
-      this.scene.tweens.add({
-        targets: this.layer3,
-        x: 0,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
-
-    if (this.layer4) {
-      // Slide Layer 4 (P2 active) right
-      this.scene.tweens.add({
-        targets: this.layer4,
-        x: this.SLIDE_DISTANCE,
-        duration: duration,
-        ease: "Power2",
-        onComplete: () => {
-          this.isTransitioning = false;
-          console.log(
-            "✅ [BattleBoard] P2-SUPPORT state active (P2 support revealed)"
-          );
-        },
-      });
-    }
-  }
-
-  /**
-   * Transition to both supports revealed state
-   * - Both masks (Layer 1 & 2) visible (alpha=1) - both supports revealed
-   * - Layer 3 (P1 active) slides left -100px
-   * - Layer 4 (P2 active) slides right +100px
-   */
-  private transitionToBothSupport(duration: number): void {
-    console.log("🔄 [BattleBoard] Transitioning to BOTH-SUPPORT state");
-
-    if (this.layer1) {
-      // Hide P1 mask (P1 support revealed)
-      this.scene.tweens.add({
-        targets: this.layer1,
-        alpha: 0,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
-
-    if (this.layer2) {
-      // Hide P2 mask (P2 support revealed)
-      this.scene.tweens.add({
-        targets: this.layer2,
-        alpha: 0,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
-
-    if (this.layer3) {
-      // Slide Layer 3 (P1 active) left
-      this.scene.tweens.add({
-        targets: this.layer3,
-        x: -this.SLIDE_DISTANCE,
-        duration: duration,
-        ease: "Power2",
-      });
-    }
-
-    if (this.layer4) {
-      // Slide Layer 4 (P2 active) right
-      this.scene.tweens.add({
-        targets: this.layer4,
-        x: this.SLIDE_DISTANCE,
-        duration: duration,
-        ease: "Power2",
-        onComplete: () => {
-          this.isTransitioning = false;
-          console.log(
-            "✅ [BattleBoard] BOTH-SUPPORT state active (both supports revealed)"
-          );
-        },
-      });
-    }
+    console.log("✨ [BattleBoard] Deck piles rendering complete");
   }
 
   /**
@@ -1066,6 +1463,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     if (this.zoneGraphics) {
       this.zoneGraphics.destroy();
     }
+
+    // Destroy info text objects
+    if (this.infoTopText) this.infoTopText.destroy();
+    if (this.infoBottomText) this.infoBottomText.destroy();
+    if (this.opponentInfo1Text) this.opponentInfo1Text.destroy();
+    if (this.opponentInfo2Text) this.opponentInfo2Text.destroy();
+    if (this.playerInfo1Text) this.playerInfo1Text.destroy();
+    if (this.playerInfo2Text) this.playerInfo2Text.destroy();
+
+    // Destroy deck count text objects
+    if (this.playerDeckCountText) this.playerDeckCountText.destroy();
+    if (this.opponentDeckCountText) this.opponentDeckCountText.destroy();
 
     super.destroy(fromScene);
   }

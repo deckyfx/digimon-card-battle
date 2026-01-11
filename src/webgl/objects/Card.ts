@@ -642,29 +642,18 @@ export class Card extends Phaser.GameObjects.Container {
     this.setSize(this.cardWidth, this.cardHeight);
     this.setInteractive({ useHandCursor: true });
 
-    // Add click/tap handler
-    this.on("pointerdown", () => {
-      this.flip();
-    });
-
-    // Add hover effect
+    // Highlight on hover
     this.on("pointerover", () => {
-      this.scene.tweens.add({
-        targets: this,
-        y: this.y - 10,
-        duration: 200,
-        ease: "Power2",
-      });
+      this.setHighlight(true);
     });
 
     this.on("pointerout", () => {
-      this.scene.tweens.add({
-        targets: this,
-        y: this.y + 10,
-        duration: 200,
-        ease: "Power2",
-      });
+      this.setHighlight(false);
     });
+
+    // Note: Click-to-flip disabled
+    // - Players should not manually flip cards (game logic controls this)
+    // - Highlight pulsing glow indicates hover/selection
   }
 
   /**
@@ -831,6 +820,17 @@ export class Card extends Phaser.GameObjects.Container {
         ease: "Power2",
       });
 
+      // Animate highlight glow dimensions
+      if (this.highlightGlow) {
+        this.scene.tweens.add({
+          targets: this.highlightGlow,
+          displayWidth: newWidth + 10,
+          displayHeight: newHeight + 10,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
       // Animate icon scaling and positioning
       this.scene.tweens.add({
         targets: this.rankIcon,
@@ -867,6 +867,11 @@ export class Card extends Phaser.GameObjects.Container {
       this.frameImage.setDisplaySize(newWidth, newHeight);
       this.faceUpImage.setDisplaySize(newCardImageWidth, newCardImageHeight);
       this.glowOverlay.setDisplaySize(newWidth, newHeight);
+
+      // Update highlight glow dimensions
+      if (this.highlightGlow) {
+        this.highlightGlow.setDisplaySize(newWidth + 10, newHeight + 10);
+      }
 
       // Update icon positions, sizes, and visibility
       this.rankIcon.setPosition(rankIconX, badgeY);

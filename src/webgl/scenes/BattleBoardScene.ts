@@ -2,8 +2,6 @@ import Phaser from "phaser";
 import { SHOW_FPS_COUNTER } from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
-import { loadAllCardAssets } from "../loaders/cardAssets";
-import { loadAllBoardAssets } from "../loaders/boardAssets";
 
 /**
  * Battle Board Scene
@@ -24,13 +22,8 @@ export class BattleBoardScene extends Phaser.Scene {
     super({ key: "BattleBoardScene" });
   }
 
-  preload(): void {
-    // Load all card assets (images, badges, icons)
-    loadAllCardAssets(this);
-
-    // Load all board assets (background, UI, zones)
-    loadAllBoardAssets(this);
-  }
+  // Note: All assets are now loaded in PreloaderScene
+  // No preload() needed here - assets are already available
 
   create(): void {
     const { width, height } = this.cameras.main;
@@ -103,14 +96,8 @@ export class BattleBoardScene extends Phaser.Scene {
         const width = Math.abs(pointer.x - this.dragStartX);
         const height = Math.abs(pointer.y - this.dragStartY);
 
-        // If drag distance is minimal (< 5px), treat as a click to cycle board state
-        if (width < 5 && height < 5) {
-          console.log("🖱️ [Click] Cycling board state");
-          this.cycleBoardState();
-        } else {
-          // Otherwise, treat as a drag for zone plotting
-          console.log(`🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(y)}, width: ${Math.round(width)}, height: ${Math.round(height)}`);
-        }
+        // Log drag completion for zone plotting
+        console.log(`🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(y)}, width: ${Math.round(width)}, height: ${Math.round(height)}`);
 
         this.isDragging = false;
 
@@ -124,38 +111,6 @@ export class BattleBoardScene extends Phaser.Scene {
     });
 
     console.log("🎮 [Scene] Mouse event logging enabled for zone coordinate plotting");
-  }
-
-  /**
-   * Cycle through board states to test all combinations:
-   * normal → p1-support → p2-support → both-support → normal
-   */
-  private cycleBoardState(): void {
-    if (!this.battleBoard) return;
-
-    const currentState = this.battleBoard.getState();
-    let nextState: "normal" | "p1-support" | "p2-support" | "both-support";
-
-    switch (currentState) {
-      case "normal":
-        nextState = "p1-support";
-        break;
-      case "p1-support":
-        nextState = "p2-support";
-        break;
-      case "p2-support":
-        nextState = "both-support";
-        break;
-      case "both-support":
-        nextState = "normal";
-        break;
-    }
-
-    console.log(`🖱️ [Scene] Cycling: ${currentState} → ${nextState}`);
-    this.battleBoard.setBoardState(nextState);
-
-    // Update zone visibility to show/hide support zones based on new state
-    this.battleBoard.updateZoneVisibility();
   }
 
   override update(): void {

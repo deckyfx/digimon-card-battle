@@ -1,9 +1,11 @@
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import Phaser from "phaser";
+import { PreloaderScene } from "./scenes/PreloaderScene";
 import { BattleBoardScene } from "./scenes/BattleBoardScene";
 import { Card } from "./objects/Card";
 import { DebugPanel } from "./components/DebugPanel";
+import { BattleBoardDebugPanel } from "./components/BattleBoardDebugPanel";
 import { useDebugStore } from "./store/debugStore";
 import { EventBus } from "./EventBus";
 import "./styles.css";
@@ -24,14 +26,6 @@ function App() {
     cardType,
     cardRank,
     cardIcon,
-    particleCount,
-    spawnRadius,
-    particleDuration,
-    growEffect,
-    flashDuration,
-    direction,
-    movement,
-    text,
     setPosX,
     setPosY,
   } = useDebugStore();
@@ -42,6 +36,7 @@ function App() {
     EventBus.emit("card:move", { x: posX, y: posY, rotation: 0, size: 1 });
   }, [posX, posY]);
 
+  // Initialize game
   useEffect(() => {
     if (!gameContainerRef.current) return;
 
@@ -59,7 +54,8 @@ function App() {
           debug: false,
         },
       },
-      scene: [BattleBoardScene],
+      // Start with PreloaderScene, it will transition to BattleBoardScene
+      scene: [PreloaderScene, BattleBoardScene],
       scale: {
         mode: Phaser.Scale.NONE,
         autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -97,40 +93,6 @@ function App() {
     };
   }, []);
 
-  const handleFlip = () => {
-    console.log("🟣 [App] handleFlip called, emitting card:flip");
-    EventBus.emit("card:flip", undefined);
-  };
-
-  const handleBrightEffect = () => {
-    console.log("🟣 [App] handleBrightEffect called");
-    EventBus.emit("card:brightEffect", {
-      particleCount,
-      spawnRadius,
-      particleDuration,
-      growEffect,
-      flashDuration,
-      direction,
-      movement,
-      text,
-    });
-  };
-
-  const handleToggleHighlight = () => {
-    console.log("🟣 [App] handleToggleHighlight called");
-    EventBus.emit("card:toggleHighlight", undefined);
-  };
-
-  const handleSetBadge = (type: "ok" | "half" | "quarter" | null, duration: number = 0) => {
-    console.log("🟣 [App] handleSetBadge called:", type, duration);
-    EventBus.emit("card:setBadge", { type, duration });
-  };
-
-  const handleToggleReflection = () => {
-    console.log("🟣 [App] handleToggleReflection called");
-    EventBus.emit("card:toggleReflection", undefined);
-  };
-
   return (
     <div className="flex h-screen" style={{ background: "#1a1a2e" }}>
       {/* Game Canvas Container - 1280x720 (16:9 aspect ratio) */}
@@ -140,7 +102,10 @@ function App() {
         className="flex-shrink-0"
       />
 
-      {/* Debug Panel */}
+      {/* BattleBoard Debug Panel */}
+      <BattleBoardDebugPanel />
+
+      {/* Card Debug Panel */}
       {/* <DebugPanel
         onFlip={handleFlip}
         onBrightEffect={handleBrightEffect}
