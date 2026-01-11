@@ -36,7 +36,7 @@ export class BattleBoardScene extends Phaser.Scene {
     const { width, height } = this.cameras.main;
 
     // Create battle board (handles all board rendering)
-    // this.battleBoard = new BattleBoard(this, 0, 0);
+    this.battleBoard = new BattleBoard(this, 0, 0);
 
     // Create graphics for zone plotting rectangle
     this.zoneGraphics = this.add.graphics();
@@ -55,7 +55,7 @@ export class BattleBoardScene extends Phaser.Scene {
     }
 
     // Create demo card for testing
-    this.demoCard = new Card(this, width / 2, height / 2);
+    // this.demoCard = new Card(this, width / 2, height / 2);
 
     // Scene is ready for development
     console.log("Scene created:", width, "x", height);
@@ -103,7 +103,14 @@ export class BattleBoardScene extends Phaser.Scene {
         const width = Math.abs(pointer.x - this.dragStartX);
         const height = Math.abs(pointer.y - this.dragStartY);
 
-        console.log(`🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(y)}, width: ${Math.round(width)}, height: ${Math.round(height)}`);
+        // If drag distance is minimal (< 5px), treat as a click to cycle board state
+        if (width < 5 && height < 5) {
+          console.log("🖱️ [Click] Cycling board state");
+          this.cycleBoardState();
+        } else {
+          // Otherwise, treat as a drag for zone plotting
+          console.log(`🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(y)}, width: ${Math.round(width)}, height: ${Math.round(height)}`);
+        }
 
         this.isDragging = false;
 
@@ -146,6 +153,9 @@ export class BattleBoardScene extends Phaser.Scene {
 
     console.log(`🖱️ [Scene] Cycling: ${currentState} → ${nextState}`);
     this.battleBoard.setBoardState(nextState);
+
+    // Update zone visibility to show/hide support zones based on new state
+    this.battleBoard.updateZoneVisibility();
   }
 
   override update(): void {
@@ -156,9 +166,9 @@ export class BattleBoardScene extends Phaser.Scene {
     }
 
     // Update battle board
-    // if (this.battleBoard) {
-    //   this.battleBoard.updateBoard();
-    // }
+    if (this.battleBoard) {
+      this.battleBoard.updateBoard();
+    }
 
     // Game loop
   }

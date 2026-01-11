@@ -141,13 +141,13 @@ function App() {
       />
 
       {/* Debug Panel */}
-      <DebugPanel
+      {/* <DebugPanel
         onFlip={handleFlip}
         onBrightEffect={handleBrightEffect}
         onToggleHighlight={handleToggleHighlight}
         onSetBadge={handleSetBadge}
         onToggleReflection={handleToggleReflection}
-      />
+      /> */}
     </div>
   );
 }

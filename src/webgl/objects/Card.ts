@@ -49,8 +49,8 @@ export type CardDisplayState = "normal" | "stocked" | "pilled";
  * - pilled: Deck pile & Trash pile (rotated -90°)
  */
 export const CardDimensions = {
-  normal: { width: 160, height: 145, rotation: 0 }, // Hand & Active Digimon
-  stocked: { width: 80, height: 73, rotation: 0 }, // DP slots
+  normal: { width: 158, height: 146, rotation: 0 }, // Hand & Active Digimon
+  stocked: { width: 75, height: 70, rotation: 0 }, // DP slots
   pilled: { width: 60, height: 96, rotation: -90 }, // Deck & Trash piles
 } as const;
 
@@ -59,8 +59,8 @@ export const CardDimensions = {
  * These are the actual image dimensions (before rotation)
  */
 export const CardImageDimensions = {
-  normal: { width: 145, height: 110 },
-  stocked: { width: 72, height: 55 },
+  normal: { width: 143, height: 110 },
+  stocked: { width: 67, height: 52 },
   pilled: { width: 54, height: 70 },
 } as const;
 
