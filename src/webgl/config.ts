@@ -28,11 +28,11 @@ export const SHOW_DEBUG_BATTLE_BOARD_ZONES = false;
  * Enables: CardDebugPanel, demo card rendering
  * Disables: BattleBoard, BattleBoardDebugPanel
  */
-export const DEBUG_CARD_OBJECT = true;
+export const DEBUG_CARD_OBJECT = false;
 
 /**
  * Debug BattleBoard object (full battle board)
  * Enables: BattleBoard, BattleBoardDebugPanel
  * Disables: Demo card, CardDebugPanel
  */
-export const DEBUG_BATTLEBOARD_OBJECT = false;
+export const DEBUG_BATTLEBOARD_OBJECT = true;

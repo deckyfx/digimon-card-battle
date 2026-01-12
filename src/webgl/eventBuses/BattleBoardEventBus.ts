@@ -1,4 +1,5 @@
 import { type Card as CardData } from "../loaders/cardData";
+import { type CardPosition } from "../objects/BattleBoard";
 
 /**
  * BattleBoard Event types for communication between React and Phaser
@@ -25,32 +26,6 @@ export type BattleBoardEvents = {
   // NEW: Deck array events (populate with CardData)
   "board:setPlayerDeck": CardData[];
   "board:setOpponentDeck": CardData[];
-  "board:setPlayerTrash": CardData[];
-  "board:setOpponentTrash": CardData[];
-  "board:setPlayerDP": CardData[];
-  "board:setOpponentDP": CardData[];
-
-  // Counter events (deprecated - counts now derived from arrays above)
-  "board:setPlayerDeckCount": number;
-  "board:setPlayerTrashCount": number;
-  "board:setPlayerDPCount": number;
-  "board:setOpponentDeckCount": number;
-  "board:setOpponentTrashCount": number;
-  "board:setOpponentDPCount": number;
-
-  // Hand events
-  "board:setPlayerHand": { index: number; cardId: string | null };
-  "board:setOpponentHand": { index: number; cardId: string | null };
-
-  // Active area events
-  "board:setPlayerActives": string[];
-  "board:setOpponentActives": string[];
-
-  // Pile top card events
-  "board:setPlayerTopDP": string | null;
-  "board:setPlayerTopTrash": string | null;
-  "board:setOpponentTopDP": string | null;
-  "board:setOpponentTopTrash": string | null;
 
   // Win count events
   "board:setPlayerWinCount": number;
@@ -63,12 +38,73 @@ export type BattleBoardEvents = {
   // Debug zone visibility event
   "board:setZonesVisible": boolean;
 
-  // Board reset event
-  "board:reset": void;
-
   // Draw card events (debug/game logic)
   "board:drawPlayerCard": void;
   "board:drawOpponentCard": void;
+
+  // Trash card events (debug/game logic)
+  "board:trashPlayerCard": CardPosition;
+  "board:trashOpponentCard": CardPosition;
+
+  // Move to DP events (debug/game logic)
+  "board:moveToDPPlayerCard": CardPosition;
+  "board:moveToDPOpponentCard": CardPosition;
+
+  // Move DP to trash events (debug/game logic)
+  "board:moveDPToTrashPlayer": void;
+  "board:moveDPToTrashOpponent": void;
+
+  // Move trash to deck events (debug/game logic)
+  "board:moveTrashToDeckPlayer": void;
+  "board:moveTrashToDeckOpponent": void;
+
+  // Move deck to trash events (debug/game logic)
+  "board:moveDeckToTrashPlayer": void;
+  "board:moveDeckToTrashOpponent": void;
+
+  // Move DP to hand events (cycle on click)
+  "board:moveDPToHandPlayer": void;
+  "board:moveDPToHandOpponent": void;
+
+  // Move hand to support events
+  "board:moveHandToSupportPlayer": CardPosition;
+  "board:moveHandToSupportOpponent": CardPosition;
+
+  // Move deck to support events
+  "board:moveDeckToSupportPlayer": void;
+  "board:moveDeckToSupportOpponent": void;
+
+  // Move support to trash events
+  "board:moveSupportToTrashPlayer": void;
+  "board:moveSupportToTrashOpponent": void;
+
+  // Move support to hand events (cycle on click)
+  "board:moveSupportToHandPlayer": void;
+  "board:moveSupportToHandOpponent": void;
+
+  // Move support to deck events
+  "board:moveSupportToDeckPlayer": void;
+  "board:moveSupportToDeckOpponent": void;
+
+  // Flip support card events
+  "board:flipSupportPlayer": void;
+  "board:flipSupportOpponent": void;
+
+  // Move hand to active events
+  "board:moveHandToActivePlayer": CardPosition;
+  "board:moveHandToActiveOpponent": CardPosition;
+
+  // Move active to trash events
+  "board:moveActiveToTrashPlayer": void;
+  "board:moveActiveToTrashOpponent": void;
+
+  // Set attack power events (for testing, values can change during game)
+  "board:setPlayerAttackC": number;
+  "board:setPlayerAttackT": number;
+  "board:setPlayerAttackX": number;
+  "board:setOpponentAttackC": number;
+  "board:setOpponentAttackT": number;
+  "board:setOpponentAttackX": number;
 
   // Card creation/destruction events (Phaser side)
   "board:createCard": {

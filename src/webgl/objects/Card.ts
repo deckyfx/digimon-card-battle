@@ -680,6 +680,12 @@ export class Card extends Phaser.GameObjects.Container {
     this.faceDownImage.setVisible(false);
     this.frameImage.setVisible(true); // Show card type frame
     this.faceUpImage.setVisible(true);
+
+    // IMPORTANT: Update card image dimensions to match current display state
+    // This ensures the image is properly sized after flipping
+    const imageDimensions = CardImageDimensions[this.currentDisplayState];
+    this.faceUpImage.setDisplaySize(imageDimensions.width, imageDimensions.height);
+
     // Icons visible when face up (will be scaled down in non-normal states)
     // Respect visibility state for icons
     this.rankIcon.setAlpha(
@@ -701,6 +707,11 @@ export class Card extends Phaser.GameObjects.Container {
     this.rankIcon.setAlpha(0);
     this.modifierIcon.setAlpha(0);
     this.faceDownImage.setVisible(true);
+
+    // IMPORTANT: Update face down image dimensions to match current display state
+    // Face down image uses the same frame dimensions as the card
+    const dimensions = CardDimensions[this.currentDisplayState];
+    this.faceDownImage.setDisplaySize(dimensions.width, dimensions.height);
   }
 
   /**

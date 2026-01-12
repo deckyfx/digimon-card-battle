@@ -1,8 +1,7 @@
 import { useBattleBoardStore } from "../store/battleBoardStore";
 import { BattleBoardEventBus } from "../eventBuses/BattleBoardEventBus";
 import { cardData } from "../loaders/cardData";
-import { CardEventBus } from "../eventBuses/CardEventBus";
-import { useState, useEffect, Suspense } from "react";
+import { useState } from "react";
 
 /**
  * Debug Panel for BattleBoard
@@ -16,23 +15,34 @@ export function BattleBoardDebugPanel() {
     opponentInfo2,
     playerInfo1,
     playerInfo2,
-    playerIsTurn,
-    playerName,
-    playerDeckName,
-    playerDeckCount,
-    playerTrashCount,
-    playerDPCount,
-    playerWinCount,
-    opponentIsTurn,
-    opponentName,
-    opponentDeckName,
-    opponentDeckCount,
-    opponentTrashCount,
-    opponentDPCount,
-    opponentWinCount,
     playerSupportVisible,
     opponentSupportVisible,
+    zonesVisible,
   } = useBattleBoardStore();
+
+  // Track which hand position to trash next (cycles 0-3)
+  const [playerTrashIndex, setPlayerTrashIndex] = useState(0);
+  const [opponentTrashIndex, setOpponentTrashIndex] = useState(0);
+
+  // Track which hand position to move to DP next (cycles 0-3)
+  const [playerDPIndex, setPlayerDPIndex] = useState(0);
+  const [opponentDPIndex, setOpponentDPIndex] = useState(0);
+
+  // Track which hand position to move to support next (cycles 0-3)
+  const [playerSupportIndex, setPlayerSupportIndex] = useState(0);
+  const [opponentSupportIndex, setOpponentSupportIndex] = useState(0);
+
+  // Track next hand target for DP → Hand (cycles 0-3)
+  const [playerDPToHandIndex, setPlayerDPToHandIndex] = useState(0);
+  const [opponentDPToHandIndex, setOpponentDPToHandIndex] = useState(0);
+
+  // Track next hand target for Support → Hand (cycles 0-3)
+  const [playerSupportToHandIndex, setPlayerSupportToHandIndex] = useState(0);
+  const [opponentSupportToHandIndex, setOpponentSupportToHandIndex] = useState(0);
+
+  // Track which hand position to move to active next (cycles 0-3)
+  const [playerActiveIndex, setPlayerActiveIndex] = useState(0);
+  const [opponentActiveIndex, setOpponentActiveIndex] = useState(0);
 
   // Test functions
   const handleInfoChange = (field: string, value: string) => {
@@ -68,26 +78,6 @@ export function BattleBoardDebugPanel() {
     BattleBoardEventBus.emit("board:setOpponentTurn", true);
   };
 
-  const testPlayerDraw = () => {
-    // Simulate drawing a card to hand position 0
-    BattleBoardEventBus.emit("board:setPlayerHand", {
-      index: 0,
-      cardId: "CARD_001",
-    });
-    BattleBoardEventBus.emit(
-      "board:setPlayerDeckCount",
-      Math.max(0, playerDeckCount - 1)
-    );
-  };
-
-  const testPlayerDP = () => {
-    // Increment player DP count
-    BattleBoardEventBus.emit(
-      "board:setPlayerDPCount",
-      Math.min(8, playerDPCount + 1)
-    );
-  };
-
   const togglePlayerSupport = () => {
     const newPlayerSupport = !playerSupportVisible;
     BattleBoardEventBus.emit("board:setPlayerSupport", newPlayerSupport);
@@ -98,8 +88,9 @@ export function BattleBoardDebugPanel() {
     BattleBoardEventBus.emit("board:setOpponentSupport", newOpponentSupport);
   };
 
-  const testReset = () => {
-    BattleBoardEventBus.emit("board:reset", undefined);
+  const toggleZonesVisible = () => {
+    const newZonesVisible = !zonesVisible;
+    BattleBoardEventBus.emit("board:setZonesVisible", newZonesVisible);
   };
 
   const drawPlayerCard = () => {
@@ -112,6 +103,162 @@ export function BattleBoardDebugPanel() {
     console.log("🎲 [DebugPanel] Draw Opponent Card button clicked - emitting event");
     BattleBoardEventBus.emit("board:drawOpponentCard", undefined);
     console.log("🎲 [DebugPanel] Event emitted");
+  };
+
+  const trashPlayerHandCard = () => {
+    console.log(`🗑️ [DebugPanel] Trash Player Hand Card button clicked - hand-${playerTrashIndex}`);
+    // Trash the current hand position and cycle to next (0->1->2->3->0)
+    const position = `hand-${playerTrashIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:trashPlayerCard", position);
+    setPlayerTrashIndex((playerTrashIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const trashOpponentHandCard = () => {
+    console.log(`🗑️ [DebugPanel] Trash Opponent Hand Card button clicked - hand-${opponentTrashIndex}`);
+    // Trash the current hand position and cycle to next (0->1->2->3->0)
+    const position = `hand-${opponentTrashIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:trashOpponentCard", position);
+    setOpponentTrashIndex((opponentTrashIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveToDPPlayerCard = () => {
+    console.log(`🎴 [DebugPanel] Move Player Hand to DP button clicked - hand-${playerDPIndex}`);
+    // Move the current hand position to DP and cycle to next (0->1->2->3->0)
+    const position = `hand-${playerDPIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:moveToDPPlayerCard", position);
+    setPlayerDPIndex((playerDPIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveToDPOpponentCard = () => {
+    console.log(`🎴 [DebugPanel] Move Opponent Hand to DP button clicked - hand-${opponentDPIndex}`);
+    // Move the current hand position to DP and cycle to next (0->1->2->3->0)
+    const position = `hand-${opponentDPIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:moveToDPOpponentCard", position);
+    setOpponentDPIndex((opponentDPIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveDPToTrashPlayer = () => {
+    console.log(`🗑️ [DebugPanel] Move Player DP to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveDPToTrashPlayer", undefined);
+  };
+
+  const moveDPToTrashOpponent = () => {
+    console.log(`🗑️ [DebugPanel] Move Opponent DP to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveDPToTrashOpponent", undefined);
+  };
+
+  const moveTrashToDeckPlayer = () => {
+    console.log(`📦 [DebugPanel] Move Player Trash to Deck button clicked`);
+    BattleBoardEventBus.emit("board:moveTrashToDeckPlayer", undefined);
+  };
+
+  const moveTrashToDeckOpponent = () => {
+    console.log(`📦 [DebugPanel] Move Opponent Trash to Deck button clicked`);
+    BattleBoardEventBus.emit("board:moveTrashToDeckOpponent", undefined);
+  };
+
+  const moveDeckToTrashPlayer = () => {
+    console.log(`🗑️ [DebugPanel] Move Player Deck to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveDeckToTrashPlayer", undefined);
+  };
+
+  const moveDeckToTrashOpponent = () => {
+    console.log(`🗑️ [DebugPanel] Move Opponent Deck to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveDeckToTrashOpponent", undefined);
+  };
+
+  const moveDPToHandPlayer = () => {
+    console.log(`🎴 [DebugPanel] Move Player DP to Hand button clicked - target hand-${playerDPToHandIndex}`);
+    BattleBoardEventBus.emit("board:moveDPToHandPlayer", undefined);
+    setPlayerDPToHandIndex((playerDPToHandIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveDPToHandOpponent = () => {
+    console.log(`🎴 [DebugPanel] Move Opponent DP to Hand button clicked - target hand-${opponentDPToHandIndex}`);
+    BattleBoardEventBus.emit("board:moveDPToHandOpponent", undefined);
+    setOpponentDPToHandIndex((opponentDPToHandIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveHandToSupportPlayer = () => {
+    console.log(`🛡️ [DebugPanel] Move Player Hand to Support button clicked - hand-${playerSupportIndex}`);
+    // Move the current hand position to support and cycle to next (0->1->2->3->0)
+    const position = `hand-${playerSupportIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:moveHandToSupportPlayer", position);
+    setPlayerSupportIndex((playerSupportIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveHandToSupportOpponent = () => {
+    console.log(`🛡️ [DebugPanel] Move Opponent Hand to Support button clicked - hand-${opponentSupportIndex}`);
+    // Move the current hand position to support and cycle to next (0->1->2->3->0)
+    const position = `hand-${opponentSupportIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:moveHandToSupportOpponent", position);
+    setOpponentSupportIndex((opponentSupportIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveDeckToSupportPlayer = () => {
+    console.log(`🛡️ [DebugPanel] Move Player Deck to Support button clicked`);
+    BattleBoardEventBus.emit("board:moveDeckToSupportPlayer", undefined);
+  };
+
+  const moveDeckToSupportOpponent = () => {
+    console.log(`🛡️ [DebugPanel] Move Opponent Deck to Support button clicked`);
+    BattleBoardEventBus.emit("board:moveDeckToSupportOpponent", undefined);
+  };
+
+  const moveSupportToHandPlayer = () => {
+    console.log(`🛡️ [DebugPanel] Move Player Support to Hand button clicked - target hand-${playerSupportToHandIndex}`);
+    BattleBoardEventBus.emit("board:moveSupportToHandPlayer", undefined);
+    setPlayerSupportToHandIndex((playerSupportToHandIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveSupportToHandOpponent = () => {
+    console.log(`🛡️ [DebugPanel] Move Opponent Support to Hand button clicked - target hand-${opponentSupportToHandIndex}`);
+    BattleBoardEventBus.emit("board:moveSupportToHandOpponent", undefined);
+    setOpponentSupportToHandIndex((opponentSupportToHandIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveSupportToTrashPlayer = () => {
+    console.log(`🗑️ [DebugPanel] Move Player Support to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveSupportToTrashPlayer", undefined);
+  };
+
+  const moveSupportToTrashOpponent = () => {
+    console.log(`🗑️ [DebugPanel] Move Opponent Support to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveSupportToTrashOpponent", undefined);
+  };
+
+  const flipSupportPlayer = () => {
+    console.log(`🔄 [DebugPanel] Flip Player Support button clicked`);
+    BattleBoardEventBus.emit("board:flipSupportPlayer", undefined);
+  };
+
+  const flipSupportOpponent = () => {
+    console.log(`🔄 [DebugPanel] Flip Opponent Support button clicked`);
+    BattleBoardEventBus.emit("board:flipSupportOpponent", undefined);
+  };
+
+  const moveHandToActivePlayer = () => {
+    const handPosition = `hand-${playerActiveIndex}` as any;
+    console.log(`🎴 [DebugPanel] Move Player Hand to Active button clicked - source ${handPosition}`);
+    BattleBoardEventBus.emit("board:moveHandToActivePlayer", handPosition);
+    setPlayerActiveIndex((playerActiveIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveHandToActiveOpponent = () => {
+    const handPosition = `hand-${opponentActiveIndex}` as any;
+    console.log(`🎴 [DebugPanel] Move Opponent Hand to Active button clicked - source ${handPosition}`);
+    BattleBoardEventBus.emit("board:moveHandToActiveOpponent", handPosition);
+    setOpponentActiveIndex((opponentActiveIndex + 1) % 4); // Cycle 0-3
+  };
+
+  const moveActiveToTrashPlayer = () => {
+    console.log(`🗑️ [DebugPanel] Move Player Active to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveActiveToTrashPlayer", undefined);
+  };
+
+  const moveActiveToTrashOpponent = () => {
+    console.log(`🗑️ [DebugPanel] Move Opponent Active to Trash button clicked`);
+    BattleBoardEventBus.emit("board:moveActiveToTrashOpponent", undefined);
   };
 
   const givePlayerDeck = () => {
@@ -142,53 +289,6 @@ export function BattleBoardDebugPanel() {
     BattleBoardEventBus.emit("board:setOpponentDeck", deckCards);
   };
 
-  // Card selector state
-  const [selectedCardId, setSelectedCardId] = useState<string>("001");
-  const [availableCards, setAvailableCards] = useState<Array<{ number: string; name: string; specialty: string }>>([]);
-
-  // Listen for card data loaded event from Phaser
-  useEffect(() => {
-    const handleCardDataLoaded = (data: { count: number }) => {
-      console.log(`[DebugPanel] Card data loaded event received: ${data.count} cards`);
-
-      // Now populate the dropdown
-      const cards = cardData.getAllCards().map((card) => ({
-        number: card.number,
-        name: card.name,
-        specialty: card.specialty,
-      }));
-      setAvailableCards(cards);
-
-      console.log(`[DebugPanel] Populated card selector with ${cards.length} cards`);
-    };
-
-    // Subscribe to event
-    CardEventBus.on("system:cardDataLoaded", handleCardDataLoaded);
-
-    // Cleanup listener on unmount
-    return () => {
-      CardEventBus.off("system:cardDataLoaded", handleCardDataLoaded);
-    };
-  }, []);
-
-  const handleCardSelect = (cardId: string) => {
-    setSelectedCardId(cardId);
-    const card = cardData.getCard(cardId);
-    if (card) {
-      console.log(`[Debug] Selected card: ${card.number} - ${card.name} (${card.specialty})`);
-    }
-  };
-
-  const handleAddToPlayerHand = (handIndex: number) => {
-    const card = cardData.getCard(selectedCardId);
-    if (card) {
-      console.log(`[Debug] Adding ${card.name} to player hand position ${handIndex}`);
-      BattleBoardEventBus.emit("board:setPlayerHand", {
-        index: handIndex,
-        cardId: selectedCardId,
-      });
-    }
-  };
 
   return (
     <div
@@ -262,156 +362,6 @@ export function BattleBoardDebugPanel() {
         </div>
       </div>
 
-      {/* Player State */}
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2 text-green-400">
-          Player State
-        </h3>
-        <div className="bg-gray-800 p-3 rounded space-y-2 text-sm">
-          <div>
-            <span className="text-gray-400">Name:</span> {playerName}
-          </div>
-          <div>
-            <span className="text-gray-400">Deck:</span> {playerDeckName}
-          </div>
-          <div>
-            <span className="text-gray-400">Is Turn:</span>{" "}
-            {playerIsTurn ? "✅ Yes" : "❌ No"}
-          </div>
-          <div>
-            <span className="text-gray-400">Deck Count:</span>{" "}
-            {playerDeckCount}
-          </div>
-          <div>
-            <span className="text-gray-400">Trash Count:</span>{" "}
-            {playerTrashCount}
-          </div>
-          <div>
-            <span className="text-gray-400">DP Count:</span> {playerDPCount}/8
-          </div>
-          <div>
-            <span className="text-gray-400">Win Count:</span> {playerWinCount}
-            /3
-          </div>
-        </div>
-      </div>
-
-      {/* Opponent State */}
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2 text-red-400">
-          Opponent State
-        </h3>
-        <div className="bg-gray-800 p-3 rounded space-y-2 text-sm">
-          <div>
-            <span className="text-gray-400">Name:</span> {opponentName}
-          </div>
-          <div>
-            <span className="text-gray-400">Deck:</span> {opponentDeckName}
-          </div>
-          <div>
-            <span className="text-gray-400">Is Turn:</span>{" "}
-            {opponentIsTurn ? "✅ Yes" : "❌ No"}
-          </div>
-          <div>
-            <span className="text-gray-400">Deck Count:</span>{" "}
-            {opponentDeckCount}
-          </div>
-          <div>
-            <span className="text-gray-400">Trash Count:</span>{" "}
-            {opponentTrashCount}
-          </div>
-          <div>
-            <span className="text-gray-400">DP Count:</span>{" "}
-            {opponentDPCount}/8
-          </div>
-          <div>
-            <span className="text-gray-400">Win Count:</span>{" "}
-            {opponentWinCount}/3
-          </div>
-        </div>
-      </div>
-
-      {/* Card Selector */}
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold mb-2 text-purple-400">
-          Card Selector
-        </h3>
-        <Suspense
-          fallback={
-            <div className="bg-gray-800 p-3 rounded">
-              <div className="w-full px-2 py-1 bg-gray-700 text-gray-400 rounded text-xs text-center">
-                <span className="inline-block animate-spin mr-2">⏳</span>
-                Loading cards from database...
-              </div>
-            </div>
-          }
-        >
-          <div className="bg-gray-800 p-3 rounded space-y-3 text-sm">
-            <div>
-              <label className="text-gray-400 block mb-1">
-                Select Card {availableCards.length > 0 && `(${availableCards.length})`}:
-              </label>
-              {availableCards.length === 0 ? (
-                <div className="w-full px-2 py-1 bg-gray-700 text-gray-400 rounded text-xs text-center">
-                  <span className="inline-block animate-spin mr-2">⏳</span>
-                  Loading cards...
-                </div>
-              ) : (
-                <select
-                  value={selectedCardId}
-                  onChange={(e) => handleCardSelect(e.target.value)}
-                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
-                >
-                  {availableCards.map((card) => (
-                    <option key={card.number} value={card.number}>
-                      {card.number} - {card.name}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-
-          {/* Card Details */}
-          {selectedCardId && cardData.isLoaded() && (
-            <div className="text-xs text-gray-300 bg-gray-700 p-2 rounded">
-              {(() => {
-                const card = cardData.getCard(selectedCardId);
-                if (!card) return null;
-                return (
-                  <div>
-                    <div><span className="text-gray-400">Name:</span> {card.name}</div>
-                    <div><span className="text-gray-400">Type:</span> {card.type}</div>
-                    <div><span className="text-gray-400">Level:</span> {card.level}</div>
-                    <div><span className="text-gray-400">Specialty:</span> {card.specialty}</div>
-                    <div><span className="text-gray-400">HP:</span> {card.hp}</div>
-                    <div><span className="text-gray-400">Circle:</span> {card.cAttack} ({card.cPow})</div>
-                  </div>
-                );
-              })()}
-            </div>
-          )}
-
-            {/* Add to Hand buttons */}
-            <div className="grid grid-cols-4 gap-1">
-              {[0, 1, 2, 3].map((index) => (
-                <button
-                  key={index}
-                  onClick={() => handleAddToPlayerHand(index)}
-                  disabled={availableCards.length === 0}
-                  className={`px-2 py-1 rounded text-xs ${
-                    availableCards.length === 0
-                      ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                      : "bg-blue-600 hover:bg-blue-700"
-                  }`}
-                >
-                  Hand {index}
-                </button>
-              ))}
-            </div>
-          </div>
-        </Suspense>
-      </div>
-
       {/* Test Controls */}
       <div className="mb-6">
         <h3 className="text-lg font-semibold mb-2 text-yellow-400">
@@ -430,20 +380,8 @@ export function BattleBoardDebugPanel() {
           >
             Set Opponent Turn
           </button>
-          <button
-            onClick={testPlayerDraw}
-            className="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded text-sm"
-          >
-            Player Draw Card
-          </button>
-          <button
-            onClick={testPlayerDP}
-            className="w-full px-4 py-2 bg-orange-600 hover:bg-orange-700 rounded text-sm"
-          >
-            Player +1 DP
-          </button>
 
-          {/* Support Toggle Buttons - Horizontal Split */}
+          {/* Support Zone Toggle Buttons - Horizontal Split */}
           <div className="flex gap-2">
             <button
               onClick={togglePlayerSupport}
@@ -471,33 +409,31 @@ export function BattleBoardDebugPanel() {
             </button>
           </div>
 
+          {/* Debug Zones Toggle */}
+          <button
+            onClick={toggleZonesVisible}
+            className={`w-full px-4 py-2 rounded text-sm ${
+              zonesVisible
+                ? "bg-purple-600 hover:bg-purple-700"
+                : "bg-gray-600 hover:bg-gray-700"
+            }`}
+          >
+            {zonesVisible ? "✅ Debug Zones Visible" : "❌ Debug Zones Hidden"}
+          </button>
+
           {/* Deck Population Buttons - Horizontal Split */}
           <div className="flex gap-2">
             <button
               onClick={givePlayerDeck}
-              disabled={availableCards.length === 0}
-              className={`flex-1 px-3 py-2 rounded text-xs ${
-                availableCards.length === 0
-                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                  : "bg-blue-600 hover:bg-blue-700"
-              }`}
+              className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded text-xs"
             >
               Player Deck
-              <br />
-              (Cards 0-29)
             </button>
             <button
               onClick={giveOpponentDeck}
-              disabled={availableCards.length === 0}
-              className={`flex-1 px-3 py-2 rounded text-xs ${
-                availableCards.length === 0
-                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                  : "bg-red-600 hover:bg-red-700"
-              }`}
+              className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-xs"
             >
               Opponent Deck
-              <br />
-              (Cards 29-58)
             </button>
           </div>
 
@@ -505,12 +441,7 @@ export function BattleBoardDebugPanel() {
           <div className="flex gap-2">
             <button
               onClick={drawPlayerCard}
-              disabled={availableCards.length === 0}
-              className={`flex-1 px-3 py-2 rounded text-xs ${
-                availableCards.length === 0
-                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                  : "bg-cyan-600 hover:bg-cyan-700"
-              }`}
+              className="flex-1 px-3 py-2 bg-cyan-600 hover:bg-cyan-700 rounded text-xs"
             >
               Player
               <br />
@@ -518,12 +449,7 @@ export function BattleBoardDebugPanel() {
             </button>
             <button
               onClick={drawOpponentCard}
-              disabled={availableCards.length === 0}
-              className={`flex-1 px-3 py-2 rounded text-xs ${
-                availableCards.length === 0
-                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
-                  : "bg-pink-600 hover:bg-pink-700"
-              }`}
+              className="flex-1 px-3 py-2 bg-pink-600 hover:bg-pink-700 rounded text-xs"
             >
               Opponent
               <br />
@@ -531,12 +457,259 @@ export function BattleBoardDebugPanel() {
             </button>
           </div>
 
-          <button
-            onClick={testReset}
-            className="w-full px-4 py-2 bg-gray-600 hover:bg-gray-700 rounded text-sm"
-          >
-            Reset Board
-          </button>
+          {/* Trash Hand Card Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={trashPlayerHandCard}
+              className="flex-1 px-3 py-2 bg-orange-600 hover:bg-orange-700 rounded text-xs"
+            >
+              🗑️ Player Hand ({playerTrashIndex + 1})
+              <br />→ Trash
+            </button>
+            <button
+              onClick={trashOpponentHandCard}
+              className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-xs"
+            >
+              🗑️ Opponent Hand ({opponentTrashIndex + 1})
+              <br />→ Trash
+            </button>
+          </div>
+
+          {/* Move to DP Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveToDPPlayerCard}
+              className="flex-1 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 rounded text-xs"
+            >
+              🎴 Player Hand ({playerDPIndex + 1})
+              <br />→ DP
+            </button>
+            <button
+              onClick={moveToDPOpponentCard}
+              className="flex-1 px-3 py-2 bg-violet-600 hover:bg-violet-700 rounded text-xs"
+            >
+              🎴 Opponent Hand ({opponentDPIndex + 1})
+              <br />→ DP
+            </button>
+          </div>
+
+          {/* Move DP to Trash Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveDPToTrashPlayer}
+              className="flex-1 px-3 py-2 bg-amber-600 hover:bg-amber-700 rounded text-xs"
+            >
+              🗑️ Player
+              <br />
+              DP → Trash
+            </button>
+            <button
+              onClick={moveDPToTrashOpponent}
+              className="flex-1 px-3 py-2 bg-red-700 hover:bg-red-800 rounded text-xs"
+            >
+              🗑️ Opponent
+              <br />
+              DP → Trash
+            </button>
+          </div>
+
+          {/* Move Trash to Deck Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveTrashToDeckPlayer}
+              className="flex-1 px-3 py-2 bg-lime-600 hover:bg-lime-700 rounded text-xs"
+            >
+              📦 Player
+              <br />
+              Trash → Deck
+            </button>
+            <button
+              onClick={moveTrashToDeckOpponent}
+              className="flex-1 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 rounded text-xs"
+            >
+              📦 Opponent
+              <br />
+              Trash → Deck
+            </button>
+          </div>
+
+          {/* Move Deck to Trash Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveDeckToTrashPlayer}
+              className="flex-1 px-3 py-2 bg-rose-600 hover:bg-rose-700 rounded text-xs"
+            >
+              🗑️ Player
+              <br />
+              Deck → Trash
+            </button>
+            <button
+              onClick={moveDeckToTrashOpponent}
+              className="flex-1 px-3 py-2 bg-pink-700 hover:bg-pink-800 rounded text-xs"
+            >
+              🗑️ Opponent
+              <br />
+              Deck → Trash
+            </button>
+          </div>
+
+          {/* Move DP to Hand Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveDPToHandPlayer}
+              className="flex-1 px-3 py-2 bg-teal-600 hover:bg-teal-700 rounded text-xs"
+            >
+              🎴 Player
+              <br />
+              DP → Hand ({playerDPToHandIndex + 1})
+            </button>
+            <button
+              onClick={moveDPToHandOpponent}
+              className="flex-1 px-3 py-2 bg-cyan-700 hover:bg-cyan-800 rounded text-xs"
+            >
+              🎴 Opponent
+              <br />
+              DP → Hand ({opponentDPToHandIndex + 1})
+            </button>
+          </div>
+
+          {/* Move Hand to Support Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveHandToSupportPlayer}
+              className="flex-1 px-3 py-2 bg-sky-600 hover:bg-sky-700 rounded text-xs"
+            >
+              🛡️ Player Hand ({playerSupportIndex + 1})
+              <br />→ Support
+            </button>
+            <button
+              onClick={moveHandToSupportOpponent}
+              className="flex-1 px-3 py-2 bg-blue-700 hover:bg-blue-800 rounded text-xs"
+            >
+              🛡️ Opponent Hand ({opponentSupportIndex + 1})
+              <br />→ Support
+            </button>
+          </div>
+
+          {/* Move Deck to Support Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveDeckToSupportPlayer}
+              className="flex-1 px-3 py-2 bg-slate-600 hover:bg-slate-700 rounded text-xs"
+            >
+              🛡️ Player
+              <br />
+              Deck → Support
+            </button>
+            <button
+              onClick={moveDeckToSupportOpponent}
+              className="flex-1 px-3 py-2 bg-gray-700 hover:bg-gray-800 rounded text-xs"
+            >
+              🛡️ Opponent
+              <br />
+              Deck → Support
+            </button>
+          </div>
+
+          {/* Move Support to Hand Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveSupportToHandPlayer}
+              className="flex-1 px-3 py-2 bg-fuchsia-600 hover:bg-fuchsia-700 rounded text-xs"
+            >
+              🛡️ Player
+              <br />
+              Support → Hand ({playerSupportToHandIndex + 1})
+            </button>
+            <button
+              onClick={moveSupportToHandOpponent}
+              className="flex-1 px-3 py-2 bg-purple-700 hover:bg-purple-800 rounded text-xs"
+            >
+              🛡️ Opponent
+              <br />
+              Support → Hand ({opponentSupportToHandIndex + 1})
+            </button>
+          </div>
+
+          {/* Move Support to Trash Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveSupportToTrashPlayer}
+              className="flex-1 px-3 py-2 bg-orange-700 hover:bg-orange-800 rounded text-xs"
+            >
+              🗑️ Player
+              <br />
+              Support → Trash
+            </button>
+            <button
+              onClick={moveSupportToTrashOpponent}
+              className="flex-1 px-3 py-2 bg-red-800 hover:bg-red-900 rounded text-xs"
+            >
+              🗑️ Opponent
+              <br />
+              Support → Trash
+            </button>
+          </div>
+
+          {/* Flip Support Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={flipSupportPlayer}
+              className="flex-1 px-3 py-2 bg-yellow-600 hover:bg-yellow-700 rounded text-xs"
+            >
+              🔄 Player
+              <br />
+              Flip Support
+            </button>
+            <button
+              onClick={flipSupportOpponent}
+              className="flex-1 px-3 py-2 bg-amber-700 hover:bg-amber-800 rounded text-xs"
+            >
+              🔄 Opponent
+              <br />
+              Flip Support
+            </button>
+          </div>
+
+          {/* Move Hand to Active Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveHandToActivePlayer}
+              className="flex-1 px-3 py-2 bg-purple-600 hover:bg-purple-700 rounded text-xs"
+            >
+              🎴 Player
+              <br />
+              Hand → Active ({playerActiveIndex + 1})
+            </button>
+            <button
+              onClick={moveHandToActiveOpponent}
+              className="flex-1 px-3 py-2 bg-purple-800 hover:bg-purple-900 rounded text-xs"
+            >
+              🎴 Opponent
+              <br />
+              Hand → Active ({opponentActiveIndex + 1})
+            </button>
+          </div>
+
+          {/* Move Active to Trash Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={moveActiveToTrashPlayer}
+              className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-xs"
+            >
+              🗑️ Player
+              <br />
+              Active → Trash
+            </button>
+            <button
+              onClick={moveActiveToTrashOpponent}
+              className="flex-1 px-3 py-2 bg-red-800 hover:bg-red-900 rounded text-xs"
+            >
+              🗑️ Opponent
+              <br />
+              Active → Trash
+            </button>
+          </div>
         </div>
       </div>
     </div>

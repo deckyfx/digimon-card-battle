@@ -7,6 +7,32 @@ import { Card } from "./Card";
 import { SHOW_DEBUG_BATTLE_BOARD_ZONES } from "../config";
 
 /**
+ * Card ownership type
+ */
+export type CardOwner = "player" | "opponent";
+
+/**
+ * Card position type - where the card currently is
+ */
+export type CardPosition =
+  | "deck"
+  | "trash"
+  | "hand-0" | "hand-1" | "hand-2" | "hand-3"
+  | "active-0" | "active-1" | "active-2"
+  | "dp-0" | "dp-1" | "dp-2" | "dp-3" | "dp-4" | "dp-5" | "dp-6" | "dp-7"
+  | "support";
+
+/**
+ * Client-side card data with ownership and position info
+ */
+export interface ClientCard {
+  cardData: CardData;
+  owner: CardOwner;
+  position: CardPosition;
+  cardObject?: Card; // Reference to the Phaser Card object when rendered
+}
+
+/**
  * UI Zone definitions for the battle board
  * All coordinates are absolute positions on the 1280x720 canvas
  */
@@ -209,7 +235,7 @@ export const UI_ZONES = {
     label: "Player Trash",
   },
   PLAYER_DECK_PILE: {
-    x: 205,
+    x: 208,
     y: 549, // Placeholder - to be measured
     width: 96,
     height: 60,
@@ -375,25 +401,25 @@ export const UI_ZONES = {
     label: "P DP 8",
   },
   PLAYER_ACTIVE_ATTACK_C: {
-    x: 313, // 318 - 5
+    x: 315, // 318 - 5
     y: 303, // 313 - 10
-    width: 118,
+    width: 115,
     height: 33,
     color: 0xe74c3c, // Red
     label: "P Atk C",
   },
   PLAYER_ACTIVE_ATTACK_T: {
-    x: 313,
+    x: 315,
     y: 345,
-    width: 118,
+    width: 115,
     height: 33,
     color: 0xc0392b, // Dark Red
     label: "P Atk T",
   },
   PLAYER_ACTIVE_ATTACK_X: {
-    x: 313,
+    x: 315,
     y: 386,
-    width: 118,
+    width: 115,
     height: 33,
     color: 0xa93226, // Darker Red
     label: "P Atk X",
@@ -564,6 +590,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
   // Animation constants
   private readonly SLIDE_DISTANCE = 160; // Distance to slide active areas when revealing support
+  private readonly ACTIVE_STACK_OFFSET = 10; // Horizontal offset for stacked active cards (increments right for player, left for opponent)
 
   // Visual elements - Layered rendering (5 layers)
   private layer0?: Phaser.GameObjects.Image; // Base background
@@ -586,6 +613,66 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   // Deck count text objects
   private playerDeckCountText?: Phaser.GameObjects.Text;
   private opponentDeckCountText?: Phaser.GameObjects.Text;
+  private playerTrashCountText?: Phaser.GameObjects.Text;
+  private opponentTrashCountText?: Phaser.GameObjects.Text;
+
+  // DP total text objects
+  private playerDPTotalText?: Phaser.GameObjects.Text;
+  private opponentDPTotalText?: Phaser.GameObjects.Text;
+
+  // Active digimon name and X effect texts
+  private playerActiveDigimonNameText?: Phaser.GameObjects.Text;
+  private opponentActiveDigimonNameText?: Phaser.GameObjects.Text;
+  private playerActiveXEffectText?: Phaser.GameObjects.Text;
+  private opponentActiveXEffectText?: Phaser.GameObjects.Text;
+
+  // Active attack power texts
+  private playerAttackCText?: Phaser.GameObjects.Text;
+  private playerAttackTText?: Phaser.GameObjects.Text;
+  private playerAttackXText?: Phaser.GameObjects.Text;
+  private opponentAttackCText?: Phaser.GameObjects.Text;
+  private opponentAttackTText?: Phaser.GameObjects.Text;
+  private opponentAttackXText?: Phaser.GameObjects.Text;
+
+  // Current attack power values (for animation)
+  private playerCurrentAttackC: number = 0;
+  private playerCurrentAttackT: number = 0;
+  private playerCurrentAttackX: number = 0;
+  private opponentCurrentAttackC: number = 0;
+  private opponentCurrentAttackT: number = 0;
+  private opponentCurrentAttackX: number = 0;
+
+  // Attack power animation tweens
+  private playerAttackCTween?: Phaser.Tweens.Tween;
+  private playerAttackTTween?: Phaser.Tweens.Tween;
+  private playerAttackXTween?: Phaser.Tweens.Tween;
+  private opponentAttackCTween?: Phaser.Tweens.Tween;
+  private opponentAttackTTween?: Phaser.Tweens.Tween;
+  private opponentAttackXTween?: Phaser.Tweens.Tween;
+
+  // DP indicator graphics (8 indicators per player)
+  private playerDPIndicators: Phaser.GameObjects.Graphics[] = [];
+  private opponentDPIndicators: Phaser.GameObjects.Graphics[] = [];
+
+  // Current displayed DP values (for animation)
+  private playerCurrentDP: number = 0;
+  private opponentCurrentDP: number = 0;
+
+  // DP animation tweens (to cancel if new animation starts)
+  private playerDPTween?: Phaser.Tweens.Tween;
+  private opponentDPTween?: Phaser.Tweens.Tween;
+
+  // Card Groups for automatic depth management
+  private playerDeckGroup?: Phaser.GameObjects.Group;
+  private opponentDeckGroup?: Phaser.GameObjects.Group;
+  private playerTrashGroup?: Phaser.GameObjects.Group;
+  private opponentTrashGroup?: Phaser.GameObjects.Group;
+  private playerHandGroup?: Phaser.GameObjects.Group;
+  private opponentHandGroup?: Phaser.GameObjects.Group;
+  private playerDPGroup?: Phaser.GameObjects.Group;
+  private opponentDPGroup?: Phaser.GameObjects.Group;
+  private playerActiveGroup?: Phaser.GameObjects.Group;
+  private opponentActiveGroup?: Phaser.GameObjects.Group;
 
   // Board state management
   private playerSupportVisible: boolean = false;
@@ -595,40 +682,36 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   // Debug visualization (configured via config.ts)
   private zonesVisible: boolean = SHOW_DEBUG_BATTLE_BOARD_ZONES;
 
-  // NEW ARCHITECTURE: Zone-based card tracking
-  // Data layer - tracks which cards are in which zones
-  private playerZones = {
-    deck: [] as CardData[], // deck[0] = top card
-    hand: [null, null, null, null] as (string | null)[], // Fixed 4 slots, stores cardId
-    dp: [] as CardData[], // dp[0] = top card
-    active: [null, null, null] as (string | null)[], // Fixed 3 slots, stores cardId
-    trash: [] as CardData[], // trash[0] = top card
-  };
+  // Client-side card collections (30 cards each)
+  // Each card knows its owner and position
+  private playerCards: ClientCard[] = [];
+  private opponentCards: ClientCard[] = [];
 
-  private opponentZones = {
-    deck: [] as CardData[],
-    hand: [null, null, null, null] as (string | null)[],
-    dp: [] as CardData[],
-    active: [null, null, null] as (string | null)[],
-    trash: [] as CardData[],
-  };
-
-  // Visual layer - two-slot pile rendering (top + next card pre-rendered)
-  private pileCards = {
-    player: {
-      deck: { top: null as Card | null, next: null as Card | null },
-      dp: { top: null as Card | null, next: null as Card | null },
-      trash: { top: null as Card | null, next: null as Card | null },
-    },
-    opponent: {
-      deck: { top: null as Card | null, next: null as Card | null },
-      dp: { top: null as Card | null, next: null as Card | null },
-      trash: { top: null as Card | null, next: null as Card | null },
-    },
-  };
-
-  // Visual layer - slot cards (hand, active)
-  private slotCards: Map<string, Card> = new Map(); // key: "player-hand-0", value: Card object
+  // Derived counts from card positions
+  private get playerDeckCount(): number {
+    return this.playerCards.filter((c) => c.position === "deck").length;
+  }
+  private get opponentDeckCount(): number {
+    return this.opponentCards.filter((c) => c.position === "deck").length;
+  }
+  private get playerTrashCount(): number {
+    return this.playerCards.filter((c) => c.position === "trash").length;
+  }
+  private get opponentTrashCount(): number {
+    return this.opponentCards.filter((c) => c.position === "trash").length;
+  }
+  private get playerDPCount(): number {
+    return this.playerCards.filter((c) => c.position.startsWith("dp-")).length;
+  }
+  private get opponentDPCount(): number {
+    return this.opponentCards.filter((c) => c.position.startsWith("dp-")).length;
+  }
+  private get playerHandCount(): number {
+    return this.playerCards.filter((c) => c.position.startsWith("hand-")).length;
+  }
+  private get opponentHandCount(): number {
+    return this.opponentCards.filter((c) => c.position.startsWith("hand-")).length;
+  }
 
   // Game state - Data (synced with Zustand)
   private infoTop: string = "Battle Arena";
@@ -640,27 +723,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private playerIsTurn: boolean = false;
   private opponentIsTurn: boolean = false;
 
-  // Counts are now derived from zone arrays
-  private get playerDeckCount(): number {
-    return this.playerZones.deck.length;
-  }
-  private get opponentDeckCount(): number {
-    return this.opponentZones.deck.length;
-  }
-  private get playerTrashCount(): number {
-    return this.playerZones.trash.length;
-  }
-  private get opponentTrashCount(): number {
-    return this.opponentZones.trash.length;
-  }
-  private get playerDPCount(): number {
-    return this.playerZones.dp.length;
-  }
-  private get opponentDPCount(): number {
-    return this.opponentZones.dp.length;
-  }
-
-  // Win counts (not derivable, still needed)
+  // Win counts
   private playerWinCount: number = 0;
   private opponentWinCount: number = 0;
 
@@ -680,6 +743,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private initializeBoard(): void {
     console.log("🎮 [BattleBoard] Initializing battle board...");
 
+    // Create card groups for depth management
+    this.createCardGroups();
+
     // Draw background or load board image
     this.createBackground();
 
@@ -692,6 +758,46 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.createInfoTexts();
 
     console.log("✅ [BattleBoard] Board initialized");
+  }
+
+  /**
+   * Create Phaser Groups for each card pile
+   * Groups automatically manage depth order of cards
+   */
+  private createCardGroups(): void {
+    // Player groups
+    this.playerDeckGroup = this.scene.add.group();
+    this.playerTrashGroup = this.scene.add.group();
+    this.playerHandGroup = this.scene.add.group();
+    this.playerDPGroup = this.scene.add.group();
+    this.playerActiveGroup = this.scene.add.group();
+
+    // Opponent groups
+    this.opponentDeckGroup = this.scene.add.group();
+    this.opponentTrashGroup = this.scene.add.group();
+    this.opponentHandGroup = this.scene.add.group();
+    this.opponentDPGroup = this.scene.add.group();
+    this.opponentActiveGroup = this.scene.add.group();
+
+    console.log("✅ [BattleBoard] Card groups created");
+  }
+
+  /**
+   * Get the appropriate card group based on owner and position
+   */
+  private getCardGroup(owner: CardOwner, position: CardPosition): Phaser.GameObjects.Group | undefined {
+    if (position === "deck") {
+      return owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+    } else if (position === "trash") {
+      return owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
+    } else if (position.startsWith("hand-")) {
+      return owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+    } else if (position.startsWith("dp-")) {
+      return owner === "player" ? this.playerDPGroup : this.opponentDPGroup;
+    } else if (position.startsWith("active-")) {
+      return owner === "player" ? this.playerActiveGroup : this.opponentActiveGroup;
+    }
+    return undefined;
   }
 
   /**
@@ -768,67 +874,31 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       console.log(`[BattleBoard] Opponent turn: ${isTurn}`);
     });
 
-    // NEW: Deck array events (populate with Card data)
+    // Deck array events
     BattleBoardEventBus.on("board:setPlayerDeck", (cards: CardData[]) => {
-      this.playerZones.deck = cards;
-      useBattleBoardStore.getState().setPlayerDeckCount(cards.length);
-      this.updatePileVisuals("deck", "player"); // Render two-slot pile visual
-      this.updateDeckCountText(); // Update deck count text with color
       console.log(`[BattleBoard] Player deck set: ${cards.length} cards`);
+
+      // Initialize and render player cards
+      this.initializePlayerCards(cards);
+      this.renderPlayerCards();
+
+      // Update deck count text and store
+      useBattleBoardStore.getState().setPlayerDeckCount(this.playerDeckCount);
+      this.updateDeckCountText();
     });
 
     BattleBoardEventBus.on("board:setOpponentDeck", (cards: CardData[]) => {
-      this.opponentZones.deck = cards;
-      useBattleBoardStore.getState().setOpponentDeckCount(cards.length);
-      this.updatePileVisuals("deck", "opponent"); // Render two-slot pile visual
-      this.updateDeckCountText(); // Update deck count text with color
       console.log(`[BattleBoard] Opponent deck set: ${cards.length} cards`);
+
+      // Initialize and render opponent cards
+      this.initializeOpponentCards(cards);
+      this.renderOpponentCards();
+
+      // Update deck count text and store
+      useBattleBoardStore.getState().setOpponentDeckCount(this.opponentDeckCount);
+      this.updateDeckCountText();
     });
 
-    // Counter events (deprecated - counts are now derived from arrays)
-    // Kept for backward compatibility with existing code
-    BattleBoardEventBus.on("board:setPlayerDeckCount", (count) => {
-      // Just update UI display, actual count comes from this.playerDeck.length
-      useBattleBoardStore.getState().setPlayerDeckCount(count);
-    });
-
-    BattleBoardEventBus.on("board:setPlayerTrashCount", (count) => {
-      useBattleBoardStore.getState().setPlayerTrashCount(count);
-    });
-
-    BattleBoardEventBus.on("board:setPlayerDPCount", (count) => {
-      useBattleBoardStore.getState().setPlayerDPCount(count);
-    });
-
-    BattleBoardEventBus.on("board:setOpponentDeckCount", (count) => {
-      useBattleBoardStore.getState().setOpponentDeckCount(count);
-    });
-
-    BattleBoardEventBus.on("board:setOpponentTrashCount", (count) => {
-      useBattleBoardStore.getState().setOpponentTrashCount(count);
-    });
-
-    BattleBoardEventBus.on("board:setOpponentDPCount", (count) => {
-      useBattleBoardStore.getState().setOpponentDPCount(count);
-    });
-
-    // Hand events (NEW ARCHITECTURE - mostly handled by drawCardToHand now)
-    // These are kept for debug panel manual card placement
-    BattleBoardEventBus.on("board:setPlayerHand", ({ index, cardId }) => {
-      useBattleBoardStore.getState().setPlayerHand(index, cardId);
-      console.log(`[BattleBoard] Player hand[${index}] = ${cardId}`);
-
-      // Note: drawCardToHand() handles visual updates directly
-      // This event is now primarily for store synchronization
-    });
-
-    BattleBoardEventBus.on("board:setOpponentHand", ({ index, cardId }) => {
-      useBattleBoardStore.getState().setOpponentHand(index, cardId);
-      console.log(`[BattleBoard] Opponent hand[${index}] = ${cardId}`);
-
-      // Note: drawCardToHand() handles visual updates directly
-      // This event is now primarily for store synchronization
-    });
 
     // Support visibility events
     BattleBoardEventBus.on("board:setPlayerSupport", (visible) => {
@@ -844,7 +914,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.setZonesVisible(visible);
     });
 
-    // Draw card events (debug/game logic)
+    // Draw card events
     BattleBoardEventBus.on("board:drawPlayerCard", () => {
       this.drawCardToHand("player");
     });
@@ -853,395 +923,1720 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.drawCardToHand("opponent");
     });
 
-    BattleBoardEventBus.on("board:reset", () => {
-      useBattleBoardStore.getState().reset();
-      this.resetBoard();
+    // Trash card events
+    BattleBoardEventBus.on("board:trashPlayerCard", (source: CardPosition) => {
+      this.trashCard("player", source);
+    });
+
+    BattleBoardEventBus.on("board:trashOpponentCard", (source: CardPosition) => {
+      this.trashCard("opponent", source);
+    });
+
+    // Move to DP events
+    BattleBoardEventBus.on("board:moveToDPPlayerCard", (source: CardPosition) => {
+      this.moveToDPCard("player", source);
+    });
+
+    BattleBoardEventBus.on("board:moveToDPOpponentCard", (source: CardPosition) => {
+      this.moveToDPCard("opponent", source);
+    });
+
+    // Move DP to trash events
+    BattleBoardEventBus.on("board:moveDPToTrashPlayer", () => {
+      this.moveDPToTrash("player");
+    });
+
+    BattleBoardEventBus.on("board:moveDPToTrashOpponent", () => {
+      this.moveDPToTrash("opponent");
+    });
+
+    // Move trash to deck events
+    BattleBoardEventBus.on("board:moveTrashToDeckPlayer", () => {
+      this.moveTrashToDeck("player");
+    });
+
+    BattleBoardEventBus.on("board:moveTrashToDeckOpponent", () => {
+      this.moveTrashToDeck("opponent");
+    });
+
+    // Move deck to trash events
+    BattleBoardEventBus.on("board:moveDeckToTrashPlayer", () => {
+      this.moveDeckToTrash("player");
+    });
+
+    BattleBoardEventBus.on("board:moveDeckToTrashOpponent", () => {
+      this.moveDeckToTrash("opponent");
+    });
+
+    // Move DP to hand events (cycle)
+    BattleBoardEventBus.on("board:moveDPToHandPlayer", () => {
+      this.moveDPToHand("player");
+    });
+
+    BattleBoardEventBus.on("board:moveDPToHandOpponent", () => {
+      this.moveDPToHand("opponent");
+    });
+
+    // Move hand to support events
+    BattleBoardEventBus.on("board:moveHandToSupportPlayer", (source: CardPosition) => {
+      this.moveHandToSupport("player", source);
+    });
+
+    BattleBoardEventBus.on("board:moveHandToSupportOpponent", (source: CardPosition) => {
+      this.moveHandToSupport("opponent", source);
+    });
+
+    // Move deck to support events
+    BattleBoardEventBus.on("board:moveDeckToSupportPlayer", () => {
+      this.moveDeckToSupport("player");
+    });
+
+    BattleBoardEventBus.on("board:moveDeckToSupportOpponent", () => {
+      this.moveDeckToSupport("opponent");
+    });
+
+    // Move support to trash events
+    BattleBoardEventBus.on("board:moveSupportToTrashPlayer", () => {
+      this.moveSupportToTrash("player");
+    });
+
+    BattleBoardEventBus.on("board:moveSupportToTrashOpponent", () => {
+      this.moveSupportToTrash("opponent");
+    });
+
+    // Move support to hand events (cycle)
+    BattleBoardEventBus.on("board:moveSupportToHandPlayer", () => {
+      this.moveSupportToHand("player");
+    });
+
+    BattleBoardEventBus.on("board:moveSupportToHandOpponent", () => {
+      this.moveSupportToHand("opponent");
+    });
+
+    // Move support to deck events
+    BattleBoardEventBus.on("board:moveSupportToDeckPlayer", () => {
+      this.moveSupportToDeck("player");
+    });
+
+    BattleBoardEventBus.on("board:moveSupportToDeckOpponent", () => {
+      this.moveSupportToDeck("opponent");
+    });
+
+    // Flip support card events
+    BattleBoardEventBus.on("board:flipSupportPlayer", () => {
+      this.flipSupport("player");
+    });
+
+    BattleBoardEventBus.on("board:flipSupportOpponent", () => {
+      this.flipSupport("opponent");
+    });
+
+    // Move hand to active events
+    BattleBoardEventBus.on("board:moveHandToActivePlayer", (source: CardPosition) => {
+      this.moveHandToActive("player", source);
+    });
+
+    BattleBoardEventBus.on("board:moveHandToActiveOpponent", (source: CardPosition) => {
+      this.moveHandToActive("opponent", source);
+    });
+
+    // Move active to trash events
+    BattleBoardEventBus.on("board:moveActiveToTrashPlayer", () => {
+      this.moveActiveToTrash("player");
+    });
+
+    BattleBoardEventBus.on("board:moveActiveToTrashOpponent", () => {
+      this.moveActiveToTrash("opponent");
     });
 
     console.log("✅ [BattleBoard] EventBus listeners ready");
   }
 
   /**
-   * Reset board to initial state (NEW ARCHITECTURE)
+   * Helper methods to get cards by position
    */
-  private resetBoard(): void {
-    console.log("🔄 [BattleBoard] Resetting board...");
-
-    // Clear all slot cards (hand, active)
-    this.slotCards.forEach((card) => card.destroy());
-    this.slotCards.clear();
-
-    // Clear all pile visuals (deck, dp, trash) - two-slot system
-    Object.values(this.pileCards.player).forEach((pile) => {
-      if (pile.top) pile.top.destroy();
-      if (pile.next) pile.next.destroy();
-      pile.top = null;
-      pile.next = null;
-    });
-    Object.values(this.pileCards.opponent).forEach((pile) => {
-      if (pile.top) pile.top.destroy();
-      if (pile.next) pile.next.destroy();
-      pile.top = null;
-      pile.next = null;
-    });
-
-    // Clear zone data
-    this.playerZones.deck = [];
-    this.playerZones.hand = [null, null, null, null];
-    this.playerZones.dp = [];
-    this.playerZones.active = [null, null, null];
-    this.playerZones.trash = [];
-
-    this.opponentZones.deck = [];
-    this.opponentZones.hand = [null, null, null, null];
-    this.opponentZones.dp = [];
-    this.opponentZones.active = [null, null, null];
-    this.opponentZones.trash = [];
-
-    // Reset state
-    this.infoTop = "Battle Arena";
-    this.infoBottom = "Press Ready to Start";
-    this.opponentInfo1 = "Opponent";
-    this.opponentInfo2 = "Deck: Unknown";
-    this.playerInfo1 = "Player";
-    this.playerInfo2 = "Deck: Starter Deck";
-    this.playerIsTurn = false;
-    this.opponentIsTurn = false;
-    this.playerWinCount = 0;
-    this.opponentWinCount = 0;
-
-    // Reset support visibility to false
-    this.setPlayerSupportVisible(false);
-    this.setOpponentSupportVisible(false);
-
-    // Update deck count text (will show 0 in red)
-    this.updateDeckCountText();
-
-    console.log("✅ [BattleBoard] Board reset complete");
+  private getPlayerDeckCards(): ClientCard[] {
+    return this.playerCards.filter((c) => c.position === "deck");
+  }
+  private getOpponentDeckCards(): ClientCard[] {
+    return this.opponentCards.filter((c) => c.position === "deck");
+  }
+  private getPlayerHandCards(): ClientCard[] {
+    return this.playerCards.filter((c) => c.position.startsWith("hand-"));
+  }
+  private getOpponentHandCards(): ClientCard[] {
+    return this.opponentCards.filter((c) => c.position.startsWith("hand-"));
+  }
+  private getPlayerCard(position: CardPosition): ClientCard | undefined {
+    return this.playerCards.find((c) => c.position === position);
+  }
+  private getOpponentCard(position: CardPosition): ClientCard | undefined {
+    return this.opponentCards.find((c) => c.position === position);
   }
 
   /**
-   * Draw a card from deck to hand (NEW ARCHITECTURE with two-slot pile system)
-   * Animates card moving from deck pile to hand with smooth pile transitions
-   * @param player - "player" or "opponent"
+   * Initialize player card collection from deck data
    */
-  private drawCardToHand(player: "player" | "opponent"): void {
-    console.log(`🎯 [BattleBoard] drawCardToHand() called for ${player}`);
+  private initializePlayerCards(playerDeck: CardData[]): void {
+    console.log("🎴 [BattleBoard] Initializing player card collection...");
 
-    const zones = player === "player" ? this.playerZones : this.opponentZones;
-    const pileSlots = this.pileCards[player].deck;
+    // Initialize player cards (30 cards)
+    this.playerCards = playerDeck.map((cardData) => ({
+      cardData,
+      owner: "player" as CardOwner,
+      position: "deck" as CardPosition,
+      cardObject: undefined,
+    }));
 
-    console.log(`🎯 [BattleBoard] Deck has ${zones.deck.length} cards, pile has top: ${!!pileSlots.top}, next: ${!!pileSlots.next}`);
+    console.log(`✅ [BattleBoard] Initialized ${this.playerCards.length} player cards`);
+  }
 
-    // Check if deck has cards
-    if (zones.deck.length === 0) {
-      console.log(`[BattleBoard] ${player} deck is empty, cannot draw`);
+  /**
+   * Initialize opponent card collection from deck data
+   */
+  private initializeOpponentCards(opponentDeck: CardData[]): void {
+    console.log("🎴 [BattleBoard] Initializing opponent card collection...");
+
+    // Initialize opponent cards (30 cards)
+    this.opponentCards = opponentDeck.map((cardData) => ({
+      cardData,
+      owner: "opponent" as CardOwner,
+      position: "deck" as CardPosition,
+      cardObject: undefined,
+    }));
+
+    console.log(`✅ [BattleBoard] Initialized ${this.opponentCards.length} opponent cards`);
+  }
+
+  /**
+   * Get position coordinates for a card based on its position type
+   * Uses actual UI_ZONES coordinates and calculates center point
+   * @param position - The card position (deck, hand-0, active-1, etc.)
+   * @param owner - Who owns the card (player or opponent)
+   * @returns {x, y} coordinates for the card (center point of zone)
+   */
+  private getCardPosition(position: CardPosition, owner: CardOwner): { x: number; y: number } {
+    // Helper to calculate center point of zone with optional offset
+    const getCenter = (zone: { x: number; y: number; width: number; height: number }, xOffset: number = 0) => ({
+      x: zone.x + zone.width / 2 + xOffset,
+      y: zone.y + zone.height / 2,
+    });
+
+    // Player positions (bottom area)
+    if (owner === "player") {
+      if (position === "deck") return getCenter(UI_ZONES.PLAYER_DECK_PILE);
+      if (position === "trash") return getCenter(UI_ZONES.PLAYER_TRASH_PILE);
+      if (position === "support") return getCenter(UI_ZONES.PLAYER_SUPPORT_SLOT);
+
+      // Hand positions (4 slots)
+      if (position === "hand-0") return getCenter(UI_ZONES.PLAYER_HAND_1);
+      if (position === "hand-1") return getCenter(UI_ZONES.PLAYER_HAND_2);
+      if (position === "hand-2") return getCenter(UI_ZONES.PLAYER_HAND_3);
+      if (position === "hand-3") return getCenter(UI_ZONES.PLAYER_HAND_4);
+
+      // Active positions - slide left when player support visible, stack horizontally (right-ward)
+      // active-0: -15, active-1: -5, active-2: +5 (each card shifts right by 10)
+      const playerOffset = this.playerSupportVisible ? -this.SLIDE_DISTANCE : 0;
+      if (position === "active-0") return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12);
+      if (position === "active-1") return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12 + this.ACTIVE_STACK_OFFSET);
+      if (position === "active-2") return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12 + (this.ACTIVE_STACK_OFFSET * 2));
+
+      // DP positions - slide left when player support visible
+      if (position.startsWith("dp-")) return getCenter(UI_ZONES.PLAYER_ACTIVE_DP_PILE, playerOffset);
+    }
+
+    // Opponent positions (top area)
+    if (owner === "opponent") {
+      if (position === "deck") return getCenter(UI_ZONES.OPPONENT_DECK_PILE);
+      if (position === "trash") return getCenter(UI_ZONES.OPPONENT_TRASH_PILE);
+      if (position === "support") return getCenter(UI_ZONES.OPPONENT_SUPPORT_SLOT);
+
+      // Hand positions (4 slots)
+      if (position === "hand-0") return getCenter(UI_ZONES.OPPONENT_HAND_1);
+      if (position === "hand-1") return getCenter(UI_ZONES.OPPONENT_HAND_2);
+      if (position === "hand-2") return getCenter(UI_ZONES.OPPONENT_HAND_3);
+      if (position === "hand-3") return getCenter(UI_ZONES.OPPONENT_HAND_4);
+
+      // Active positions - slide right when opponent support visible, stack horizontally (left-ward)
+      // active-0: +15, active-1: +5, active-2: -5 (each card shifts left by 10)
+      const opponentOffset = this.opponentSupportVisible ? this.SLIDE_DISTANCE : 0;
+      if (position === "active-0") return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset);
+      if (position === "active-1") return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset - this.ACTIVE_STACK_OFFSET);
+      if (position === "active-2") return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset - (this.ACTIVE_STACK_OFFSET * 2));
+
+      // DP positions - slide right when opponent support visible
+      if (position.startsWith("dp-")) return getCenter(UI_ZONES.OPPONENT_ACTIVE_DP_PILE, opponentOffset);
+    }
+
+    // Default fallback
+    return { x: 640, y: 360 };
+  }
+
+  /**
+   * Render player cards based on their current positions
+   */
+  private renderPlayerCards(): void {
+    console.log("🎨 [BattleBoard] Rendering player cards...");
+
+    // Destroy existing player card objects
+    this.playerCards.forEach((clientCard) => {
+      if (clientCard.cardObject) {
+        clientCard.cardObject.destroy();
+        clientCard.cardObject = undefined;
+      }
+    });
+
+    // Render player cards in REVERSE order (from end to beginning)
+    // This makes the first card in array render last and appear on top
+    for (let i = this.playerCards.length - 1; i >= 0; i--) {
+      const clientCard = this.playerCards[i]!;
+      const pos = this.getCardPosition(clientCard.position, clientCard.owner);
+
+      // Determine display state based on position
+      let displayState: "normal" | "stocked" | "pilled" = "normal";
+      if (clientCard.position === "deck" || clientCard.position === "trash") {
+        displayState = "pilled";
+      } else if (clientCard.position.startsWith("dp-")) {
+        displayState = "stocked";
+      }
+
+      // Determine face up state
+      let faceUp = true;
+      if (clientCard.position === "deck") {
+        faceUp = false; // Deck cards are face down
+      }
+
+      // Create Card object
+      const cardObject = new Card(this.scene, pos.x, pos.y, {
+        cardData: clientCard.cardData,
+        displayState,
+        faceUp,
+        listenToEventBus: false, // Production mode - no event bus
+      });
+
+      // Add to container
+      this.add(cardObject);
+
+      // Add to appropriate group for depth management
+      const group = this.getCardGroup(clientCard.owner, clientCard.position);
+      if (group) {
+        group.add(cardObject);
+      }
+
+      // Store reference
+      clientCard.cardObject = cardObject;
+    }
+
+    console.log(`✅ [BattleBoard] Rendered ${this.playerCards.length} player cards`);
+  }
+
+  /**
+   * Render opponent cards based on their current positions
+   */
+  private renderOpponentCards(): void {
+    console.log("🎨 [BattleBoard] Rendering opponent cards...");
+
+    // Destroy existing opponent card objects
+    this.opponentCards.forEach((clientCard) => {
+      if (clientCard.cardObject) {
+        clientCard.cardObject.destroy();
+        clientCard.cardObject = undefined;
+      }
+    });
+
+    // Render opponent cards in REVERSE order (from end to beginning)
+    // This makes the first card in array render last and appear on top
+    for (let i = this.opponentCards.length - 1; i >= 0; i--) {
+      const clientCard = this.opponentCards[i]!;
+      const pos = this.getCardPosition(clientCard.position, clientCard.owner);
+
+      // Determine display state based on position
+      let displayState: "normal" | "stocked" | "pilled" = "normal";
+      if (clientCard.position === "deck" || clientCard.position === "trash") {
+        displayState = "pilled";
+      } else if (clientCard.position.startsWith("dp-")) {
+        displayState = "stocked";
+      }
+
+      // Determine face up state
+      let faceUp = false; // Opponent cards are usually face down
+      if (clientCard.position === "trash") {
+        faceUp = true; // Trash cards are face up
+      }
+
+      // Create Card object
+      const cardObject = new Card(this.scene, pos.x, pos.y, {
+        cardData: clientCard.cardData,
+        displayState,
+        faceUp,
+        listenToEventBus: false, // Production mode - no event bus
+      });
+
+      // Add to container
+      this.add(cardObject);
+
+      // Add to appropriate group for depth management
+      const group = this.getCardGroup(clientCard.owner, clientCard.position);
+      if (group) {
+        group.add(cardObject);
+      }
+
+      // Store reference
+      clientCard.cardObject = cardObject;
+    }
+
+    console.log(`✅ [BattleBoard] Rendered ${this.opponentCards.length} opponent cards`);
+  }
+
+  /**
+   * Draw a card from deck to hand
+   * Finds first empty hand slot, moves top deck card to that position, and animates
+   * @param owner - "player" or "opponent"
+   */
+  private drawCardToHand(owner: "player" | "opponent"): void {
+    console.log(`🎯 [BattleBoard] Drawing card for ${owner}...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Get all cards in deck position (sorted by original deck order)
+    const deckCards = cards.filter((c) => c.position === "deck");
+
+    if (deckCards.length === 0) {
+      console.log(`[BattleBoard] ${owner} deck is empty, cannot draw`);
       return;
     }
 
-    // Find first empty hand slot (indices 0-3)
-    const emptySlot = zones.hand.findIndex((slot) => slot === null);
-    if (emptySlot === -1) {
-      console.log(`[BattleBoard] ${player} hand is full, cannot draw`);
+    // Find first empty hand slot (hand-0, hand-1, hand-2, hand-3)
+    const handPositions: CardPosition[] = ["hand-0", "hand-1", "hand-2", "hand-3"];
+    const emptyHandSlot = handPositions.find((pos) => {
+      return !cards.some((c) => c.position === pos);
+    });
+
+    if (!emptyHandSlot) {
+      console.log(`[BattleBoard] ${owner} hand is full, cannot draw`);
       return;
     }
 
-    // Get top card from deck
-    const topCardData = zones.deck[0]!;
-    const topCard = pileSlots.top;
+    // Double-check that the target hand slot is actually empty
+    const targetHandCard = cards.find((c) => c.position === emptyHandSlot);
+    if (targetHandCard) {
+      console.log(`[BattleBoard] ${owner} ${emptyHandSlot} is already occupied, cannot draw`);
+      return;
+    }
+
+    // Get top deck card (FIRST card in deck array - visually on top since first rendered last = top)
+    const topCard = deckCards[0];
 
     if (!topCard) {
-      console.log(`[BattleBoard] ${player} deck pile visual not found`);
+      console.log(`[BattleBoard] ${owner} deck has no cards`);
       return;
     }
 
-    console.log(
-      `[BattleBoard] ${player} draws ${topCardData.name} (${topCardData.number}) to hand slot ${emptySlot}`
-    );
+    if (!topCard.cardObject) {
+      console.log(`[BattleBoard] ${owner} top deck card has no visual object`);
+      return;
+    }
+
+    const cardObj = topCard.cardObject;
+    console.log(`[BattleBoard] ${owner} draws ${topCard.cardData.name} to ${emptyHandSlot}`);
+
+    // Remove card from deck group
+    const deckGroup = owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+    if (deckGroup) {
+      deckGroup.remove(cardObj);
+    }
+
+    // --- DEBUG LOGS START ---
+    console.log(`[DEBUG] --- Drawing Card ---`);
+    console.log(`[DEBUG] Card to draw: ${topCard.cardData.name} (${topCard.cardData.number})`);
+    console.log(`[DEBUG] Target hand slot: ${emptyHandSlot}`);
+    console.log(`[DEBUG] Card's initial depth: ${cardObj.depth}`);
+    const handCards = cards.filter(c => c.position.startsWith('hand-'));
+    if (handCards.length > 0) {
+        console.log(`[DEBUG] Cards currently in hand:`);
+        handCards.forEach(handCard => {
+            if (handCard.cardObject) {
+                const handCardIndexInDisplayList = this.list.indexOf(handCard.cardObject);
+                console.log(`[DEBUG]   - ${handCard.cardData.name} in ${handCard.position}: depth=${handCard.cardObject.depth}, displayListIndex=${handCardIndexInDisplayList}`);
+            }
+        });
+    }
+    // --- DEBUG LOGS END ---
+
+    // Get hand slot index
+    const handSlotIndex = parseInt(emptyHandSlot.split("-")[1]!);
 
     // Get target hand zone position
-    const handZoneKey =
-      player === "player"
-        ? (`PLAYER_HAND_${emptySlot + 1}` as keyof typeof UI_ZONES)
-        : (`OPPONENT_HAND_${emptySlot + 1}` as keyof typeof UI_ZONES);
+    const handZoneKey = owner === "player"
+      ? (`PLAYER_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES)
+      : (`OPPONENT_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES);
+
     const handZone = UI_ZONES[handZoneKey];
     const targetX = handZone.x + handZone.width / 2;
     const targetY = handZone.y + handZone.height / 2;
 
-    topCard.setDepth(200); // Above everything during animation
+    // Update card position IMMEDIATELY (before animation)
+    // This makes deck count decrease right away
+    topCard.position = emptyHandSlot;
 
-    // Debug: Check card state before flip
-    console.log(`[BattleBoard] About to flip card:`, {
-      cardId: topCardData.number,
-      rotation: topCard.angle,
-      displayState: topCard.getDisplayState(),
-      isFaceUp: topCard.isFaceUpState(),
-      isTweening: this.scene.tweens.isTweening(topCard)
-    });
-
-    // STEP 1: Just flip in place to test
-    topCard.flip();
-
-    console.log(`[BattleBoard] flip() called, checking if tween started...`);
-
-    // TODO: Uncomment when flip works correctly
-    // // STEP 2: Change to normal state after flip
-    // this.scene.time.delayedCall(300, () => {
-    //   topCard.setDisplayState("normal", false);
-    // });
-
-    // // STEP 3: Move to hand after state change
-    // this.scene.time.delayedCall(300, () => {
-    //   this.scene.tweens.add({
-    //     targets: topCard,
-    //     x: targetX,
-    //     y: targetY,
-    //     duration: 400,
-    //     ease: "Power2",
-    //     onComplete: () => {
-    //       // Animation complete
-    //       topCard.setDepth(100); // Normal hand depth
-
-    //       // Update hand zone data
-    //       zones.hand[emptySlot] = topCardData.number;
-
-    //       // Add to slotCards Map for tracking
-    //       const slotKey = `${player}-hand-${emptySlot}`;
-    //       this.slotCards.set(slotKey, topCard);
-
-    //       // Promote next card to top (next is already visible - no gap!)
-    //       this.promoteNextToTop(player, "deck");
-
-    //       console.log(
-    //         `[BattleBoard] Card ${topCardData.number} placed in ${player} hand slot ${emptySlot}`
-    //       );
-    //     },
-    //   });
-    // });
-
-    // TEMPORARY: Manually complete the draw for testing
-    this.scene.time.delayedCall(700, () => { // 300ms shrink + 300ms expand + 100ms buffer
-      // Update hand zone data
-      zones.hand[emptySlot] = topCardData.number;
-
-      // Add to slotCards Map for tracking
-      const slotKey = `${player}-hand-${emptySlot}`;
-      this.slotCards.set(slotKey, topCard);
-
-      // DON'T call promoteNextToTop yet - it destroys/recreates cards!
-      // this.promoteNextToTop(player, "deck");
-
-      console.log(
-        `[BattleBoard] Card ${topCardData.number} flipped in place (NOT promoting next card yet to avoid destroying the flipping card)`
-      );
-    });
-
-    // Remove from deck data immediately (before animation completes)
-    zones.deck.shift();
-
-    // Update deck count display
+    // Update store and visual counts immediately
+    const store = useBattleBoardStore.getState();
+    const isPlayer = owner === "player";
+    if (isPlayer) {
+      store.setPlayerDeckCount(this.playerDeckCount);
+      store.setPlayerHand(handSlotIndex, topCard.cardData.number);
+    } else {
+      store.setOpponentDeckCount(this.opponentDeckCount);
+      store.setOpponentHand(handSlotIndex, topCard.cardData.number);
+    }
     this.updateDeckCountText();
+
+    // Animation sequence
+
+    // Step 1: Flip the card (300ms) - flip for both player and opponent
+    cardObj.flip();
+
+    // Step 2: Change to normal state after flip (at 300ms)
+    this.scene.time.delayedCall(300, () => {
+      cardObj.setDisplayState("normal", false);
+    });
+
+    // Step 3: Move to hand position after state change
+    this.scene.time.delayedCall(350, () => {
+      // Bring the card to the top of the display list to ensure it renders above other cards.
+      this.bringToTop(cardObj);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to hand group
+          const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+          if (handGroup) {
+            handGroup.add(cardObj);
+          }
+
+          // Animation complete
+          const currentDeckCount = isPlayer ? this.playerDeckCount : this.opponentDeckCount;
+          console.log(`✅ [BattleBoard] Card moved to ${emptyHandSlot}, deck now has ${currentDeckCount} cards`);
+        },
+      });
+    });
   }
 
   /**
-   * Create a hand card at the specified position
-   * @param player - "player" or "opponent"
-   * @param index - Hand slot index (0-3)
-   * @param cardId - Card ID to display
+   * Trash a card from a specific source position
+   * Moves card to trash pile with animation
+   * @param owner - "player" or "opponent"
+   * @param source - Source position to trash from (e.g., "hand-0", "deck", "active-0")
    */
-  private createHandCard(
-    player: "player" | "opponent",
-    index: number,
-    cardId: string
-  ): void {
-    // Get the hand zone for this position
-    const handZoneKey =
-      player === "player"
-        ? (`PLAYER_HAND_${index + 1}` as keyof typeof UI_ZONES)
-        : (`OPPONENT_HAND_${index + 1}` as keyof typeof UI_ZONES);
-    const handZone = UI_ZONES[handZoneKey];
+  private trashCard(owner: "player" | "opponent", source: CardPosition): void {
+    console.log(`🗑️ [BattleBoard] Trashing ${owner} card from ${source}...`);
 
-    // Calculate center position
-    const centerX = handZone.x + handZone.width / 2;
-    const centerY = handZone.y + handZone.height / 2;
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
 
-    // Get card data
-    const cardDataObj = this.getCardFromDeck(cardId);
-    if (!cardDataObj) {
-      console.warn(
-        `[BattleBoard] Card ${cardId} not found in any deck for ${player}`
-      );
+    // Find card at source position
+    const card = cards.find((c) => c.position === source);
+
+    if (!card) {
+      console.log(`[BattleBoard] No card at ${owner} ${source}, ignoring`);
       return;
     }
 
-    // Create the card
-    const card = new Card(this.scene, centerX, centerY);
-    card.setCardData(cardDataObj);
-    card.setDisplayState("normal", false);
-    card.showFaceUp();
-    card.setDepth(100);
-
-    // Add to container and store in hand map
-    this.add(card);
-    if (player === "player") {
-      this.playerHandCards.set(index, card);
-    } else {
-      this.opponentHandCards.set(index, card);
+    if (!card.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} ${source} has no visual object`);
+      return;
     }
 
-    console.log(
-      `[BattleBoard] Created ${player} hand card at slot ${index}: ${cardDataObj.name}`
-    );
+    console.log(`[BattleBoard] Trashing ${card.cardData.name} from ${source}`);
+
+    const cardObj = card.cardObject;
+    const oldPosition = card.position;
+
+    // Get trash pile zone position
+    const trashZoneKey = owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    const trashZone = UI_ZONES[trashZoneKey];
+    const targetX = trashZone.x + trashZone.width / 2;
+    const targetY = trashZone.y + trashZone.height / 2;
+
+    // Flip to face up if needed (trash cards are face up)
+    const needsFlip = !cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move to trash
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Set a high depth for the animation to ensure it's on top.
+      cardObj.setDepth(1000);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Update card position
+          card.position = "trash";
+          cardObj.setDepth(50);
+
+          // Update store
+          const store = useBattleBoardStore.getState();
+
+          // Update deck/trash counts
+          if (owner === "player") {
+            store.setPlayerDeckCount(this.playerDeckCount);
+            store.setPlayerTrashCount(this.playerTrashCount);
+
+            // If from hand, clear that hand slot
+            if (oldPosition.startsWith("hand-")) {
+              const handIndex = parseInt(oldPosition.split("-")[1]!);
+              store.setPlayerHand(handIndex, null);
+            }
+          } else {
+            store.setOpponentDeckCount(this.opponentDeckCount);
+            store.setOpponentTrashCount(this.opponentTrashCount);
+
+            // If from hand, clear that hand slot
+            if (oldPosition.startsWith("hand-")) {
+              const handIndex = parseInt(oldPosition.split("-")[1]!);
+              store.setOpponentHand(handIndex, null);
+            }
+          }
+
+          // Update visual count text
+          this.updateDeckCountText();
+
+          console.log(`✅ [BattleBoard] Card trashed from ${oldPosition} to trash`);
+        },
+      });
+    });
   }
 
   /**
-   * Get card data by ID from player/opponent decks, trash, or DP piles
-   * @param cardId - Card number/ID to find
-   * @returns CardData object or null if not found
+   * Move a card from a specific source position to DP pile
+   * Moves card to DP pile with animation
+   * @param owner - "player" or "opponent"
+   * @param source - Source position to move from (e.g., "hand-0", "hand-1", etc.)
    */
-  private getCardFromDeck(cardId: string): CardData | null {
-    // Search in all decks and piles
-    const allCards = [
-      ...this.playerZones.deck,
-      ...this.opponentZones.deck,
-      ...this.playerZones.trash,
-      ...this.opponentZones.trash,
-      ...this.playerZones.dp,
-      ...this.opponentZones.dp,
-    ];
+  private moveToDPCard(owner: "player" | "opponent", source: CardPosition): void {
+    console.log(`🎴 [BattleBoard] Moving ${owner} card from ${source} to DP...`);
 
-    return allCards.find((card) => card.number === cardId) || null;
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card at source position
+    const card = cards.find((c) => c.position === source);
+
+    if (!card) {
+      console.log(`[BattleBoard] No card at ${owner} ${source}, ignoring`);
+      return;
+    }
+
+    if (!card.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} ${source} has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${card.cardData.name} from ${source} to DP`);
+
+    const cardObj = card.cardObject;
+
+    // Count current DP cards and assign next sequential slot (dp-0 through dp-7, max 8 cards)
+    // This pushes to end of array, so last card renders on top
+    const currentDPCards = cards.filter((c) => c.position.startsWith("dp-"));
+    const dpCount = currentDPCards.length;
+
+    if (dpCount >= 8) {
+      console.log(`[BattleBoard] ${owner} DP pile is full (8 cards max), cannot move`);
+      return;
+    }
+
+    const nextDPSlot = `dp-${dpCount}` as CardPosition;
+
+    // Get DP pile position using getCardPosition (includes support visibility offset)
+    const targetPos = this.getCardPosition(nextDPSlot, owner);
+    const targetX = targetPos.x;
+    const targetY = targetPos.y;
+
+    // Change to stocked state (no flip needed, DP cards stay in current face state)
+    cardObj.setDisplayState("stocked", false);
+
+    // Set depth for animation
+    cardObj.setDepth(1000);
+    this.bringToTop(cardObj); // ADDED THIS LINE
+
+    // Update card position IMMEDIATELY (before animation)
+    const oldPosition = card.position;
+    card.position = nextDPSlot;
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+
+    // Update counts
+    if (owner === "player") {
+      store.setPlayerDPCount(this.playerDPCount);
+
+      // If from hand, clear that hand slot
+      if (oldPosition.startsWith("hand-")) {
+        const handIndex = parseInt(oldPosition.startsWith("hand-") ? oldPosition.split("-")[1]! : "");
+        store.setPlayerHand(handIndex, null);
+      }
+    } else {
+      store.setOpponentDPCount(this.opponentDPCount);
+
+      // If from hand, clear that hand slot
+      if (oldPosition.startsWith("hand-")) {
+        const handIndex = parseInt(oldPosition.startsWith("hand-") ? oldPosition.split("-")[1]! : "");
+        store.setOpponentHand(handIndex, null);
+      }
+    }
+
+    // Update visual count text immediately
+    this.updateDeckCountText();
+
+    // Update DP display (total DP and indicators) - START ANIMATION NOW
+    this.updateDPDisplay();
+
+    // Move to DP pile
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: targetX,
+      y: targetY,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        // Refresh all DP card depths to ensure correct stacking order
+        this.refreshDPCardDepths(owner);
+
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to ${nextDPSlot}`);
+      },
+    });
   }
 
   /**
-   * Update pile visuals using two-slot rendering (top + next)
-   * This ensures smooth transitions with no visual gaps
-   * @param zone - Which pile zone to update
-   * @param owner - Player or opponent
+   * Move the top card from DP pile to trash
+   * Moves card to trash pile with animation, counts down DP, counts up trash, turns off indicator
+   * @param owner - "player" or "opponent"
    */
-  private updatePileVisuals(
-    zone: "deck" | "dp" | "trash",
-    owner: "player" | "opponent"
-  ): void {
-    const zones = owner === "player" ? this.playerZones : this.opponentZones;
-    const pile = zones[zone];
-    const pileSlots = this.pileCards[owner][zone];
+  private moveDPToTrash(owner: "player" | "opponent"): void {
+    console.log(`🗑️ [BattleBoard] Moving ${owner} DP card to trash...`);
 
-    // Get zone position
-    const zoneKey =
-      owner === "player"
-        ? zone === "deck"
-          ? "PLAYER_DECK_PILE"
-          : zone === "dp"
-          ? "PLAYER_DP_PILE"
-          : "PLAYER_TRASH_PILE"
-        : zone === "deck"
-        ? "OPPONENT_DECK_PILE"
-        : zone === "dp"
-        ? "OPPONENT_DP_PILE"
-        : "OPPONENT_TRASH_PILE";
-    const zoneData = UI_ZONES[zoneKey as keyof typeof UI_ZONES];
-    const centerX = zoneData.x + zoneData.width / 2;
-    const centerY = zoneData.y + zoneData.height / 2;
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
 
-    // SLOT 1: Top card (pile[0])
-    if (pile.length > 0) {
-      const topCardData = pile[0];
-      const topCardId = topCardData.number;
+    // Find the top card in DP pile (highest index: dp-7, dp-6, ..., dp-0)
+    let topDPCard: ClientCard | null = null;
+    for (let i = 7; i >= 0; i--) {
+      const dpPos = `dp-${i}` as CardPosition;
+      const card = cards.find((c) => c.position === dpPos);
+      if (card) {
+        topDPCard = card;
+        break;
+      }
+    }
 
-      // Check if top card needs to be created/updated
-      const needsUpdate =
-        !pileSlots.top ||
-        !(pileSlots.top as any).cardId ||
-        (pileSlots.top as any).cardId !== topCardId;
+    if (!topDPCard) {
+      console.log(`[BattleBoard] ${owner} DP pile is empty, cannot move`);
+      return;
+    }
 
-      if (needsUpdate) {
-        // Destroy old top if exists
-        if (pileSlots.top) {
-          pileSlots.top.destroy();
+    if (!topDPCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} DP has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${topDPCard.cardData.name} from DP to trash`);
+
+    const cardObj = topDPCard.cardObject;
+    const oldPosition = topDPCard.position;
+
+    // Remove card from DP group
+    const dpGroup = owner === "player" ? this.playerDPGroup : this.opponentDPGroup;
+    if (dpGroup) {
+      dpGroup.remove(cardObj);
+    }
+
+    // Get trash pile zone position
+    const trashZoneKey = owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    const trashZone = UI_ZONES[trashZoneKey];
+    const targetX = trashZone.x + trashZone.width / 2;
+    const targetY = trashZone.y + trashZone.height / 2;
+
+    // Update position IMMEDIATELY
+    topDPCard.position = "trash";
+
+    // Update store and visual counts immediately - START ANIMATION NOW
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerDPCount(this.playerDPCount);
+      store.setPlayerTrashCount(this.playerTrashCount);
+    } else {
+      store.setOpponentDPCount(this.opponentDPCount);
+      store.setOpponentTrashCount(this.opponentTrashCount);
+    }
+
+    // Update visual counts and DP display immediately - START ANIMATION NOW
+    this.updateDeckCountText();
+    this.updateDPDisplay();
+
+    // Flip to face up if needed (trash cards are face up)
+    const needsFlip = !cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move to trash
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Bring card to top during animation
+      this.bringToTop(cardObj);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to trash group
+          const trashGroup = owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
+          if (trashGroup) {
+            trashGroup.add(cardObj);
+          }
+
+          // Refresh remaining DP card depths to ensure correct stacking order
+          this.refreshDPCardDepths(owner);
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Move the top card from trash to deck
+   * Moves card to deck pile with animation, counts down trash, counts up deck
+   * @param owner - "player" or "opponent"
+   */
+  private moveTrashToDeck(owner: "player" | "opponent"): void {
+    console.log(`📦 [BattleBoard] Moving ${owner} trash card to deck...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find FIRST card in trash position (visually on top, since first rendered last = top)
+    const trashCards = cards.filter((c) => c.position === "trash");
+    const trashCard = trashCards[0];
+
+    if (!trashCard) {
+      console.log(`[BattleBoard] ${owner} trash is empty, cannot move`);
+      return;
+    }
+
+    if (!trashCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} trash has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${trashCard.cardData.name} from trash to deck`);
+
+    const cardObj = trashCard.cardObject;
+    const oldPosition = trashCard.position;
+
+    // Get deck pile zone position
+    const deckZoneKey = owner === "player" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+    const deckZone = UI_ZONES[deckZoneKey];
+    const targetX = deckZone.x + deckZone.width / 2;
+    const targetY = deckZone.y + deckZone.height / 2;
+
+    // Update position immediately
+    trashCard.position = "deck";
+
+    // Update store and visual counts immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerTrashCount(this.playerTrashCount);
+      store.setPlayerDeckCount(this.playerDeckCount);
+    } else {
+      store.setOpponentTrashCount(this.opponentTrashCount);
+      store.setOpponentDeckCount(this.opponentDeckCount);
+    }
+    this.updateDeckCountText();
+
+    // Flip to face down if needed (deck cards are face down)
+    const needsFlip = cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move to deck
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Set a high depth for the animation to ensure it's on top.
+      cardObj.setDepth(200);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Animation complete - set normal depth
+          cardObj.setDepth(50);
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to deck`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Move the top card from deck to trash
+   * Moves card to trash pile with animation, counts down deck, counts up trash
+   * @param owner - "player" or "opponent"
+   */
+  private moveDeckToTrash(owner: "player" | "opponent"): void {
+    console.log(`🗑️ [BattleBoard] Moving ${owner} deck card to trash...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find FIRST card in deck position (visually on top, since first rendered last = top)
+    const deckCards = cards.filter((c) => c.position === "deck");
+    const deckCard = deckCards[0];
+
+    if (!deckCard) {
+      console.log(`[BattleBoard] ${owner} deck is empty, cannot move`);
+      return;
+    }
+
+    if (!deckCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} deck has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${deckCard.cardData.name} from deck to trash`);
+
+    const cardObj = deckCard.cardObject;
+    const oldPosition = deckCard.position;
+
+    // Remove card from deck group
+    const deckGroup = owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+    if (deckGroup) {
+      deckGroup.remove(cardObj);
+    }
+
+    // Get trash pile zone position
+    const trashZoneKey = owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    const trashZone = UI_ZONES[trashZoneKey];
+    const targetX = trashZone.x + trashZone.width / 2;
+    const targetY = trashZone.y + trashZone.height / 2;
+
+    // Update position immediately
+    deckCard.position = "trash";
+
+    // Update store and visual counts immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerDeckCount(this.playerDeckCount);
+      store.setPlayerTrashCount(this.playerTrashCount);
+    } else {
+      store.setOpponentDeckCount(this.opponentDeckCount);
+      store.setOpponentTrashCount(this.opponentTrashCount);
+    }
+    this.updateDeckCountText();
+
+    // Flip to face up if needed (trash cards are face up)
+    const needsFlip = !cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move to trash
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      // Ensure card is in pilled state (even if already was, need to reapply after flip)
+      cardObj.setDisplayState("pilled", false);
+
+      // Bring card to top during animation
+      this.bringToTop(cardObj);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to trash group
+          const trashGroup = owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
+          if (trashGroup) {
+            trashGroup.add(cardObj);
+          }
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Move the top DP card to hand (cycle on click)
+   * Finds first empty hand slot and moves the top DP card there
+   * @param owner - "player" or "opponent"
+   */
+  private moveDPToHand(owner: "player" | "opponent"): void {
+    console.log(`🎴 [BattleBoard] Moving ${owner} DP card to hand...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find the top card in DP pile (highest index: dp-7, dp-6, ..., dp-0)
+    let topDPCard: ClientCard | null = null;
+    for (let i = 7; i >= 0; i--) {
+      const dpPos = `dp-${i}` as CardPosition;
+      const card = cards.find((c) => c.position === dpPos);
+      if (card) {
+        topDPCard = card;
+        break;
+      }
+    }
+
+    if (!topDPCard) {
+      console.log(`[BattleBoard] ${owner} DP pile is empty, cannot move`);
+      return;
+    }
+
+    // Find first empty hand slot
+    let emptyHandSlot: CardPosition | null = null;
+    for (let i = 0; i < 7; i++) {
+      const handPos = `hand-${i}` as CardPosition;
+      if (!cards.some((c) => c.position === handPos)) {
+        emptyHandSlot = handPos;
+        break;
+      }
+    }
+
+    if (!emptyHandSlot) {
+      console.log(`[BattleBoard] ${owner} hand is full, cannot move`);
+      return;
+    }
+
+    if (!topDPCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} DP has no visual object`);
+      return;
+    }
+
+    // Double-check that the target hand slot is actually empty
+    const targetHandCard = cards.find((c) => c.position === emptyHandSlot);
+    if (targetHandCard) {
+      console.log(`[BattleBoard] ${owner} ${emptyHandSlot} is already occupied, cannot move`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${topDPCard.cardData.name} from DP to ${emptyHandSlot}`);
+
+    const cardObj = topDPCard.cardObject;
+    const oldPosition = topDPCard.position;
+    const handSlotIndex = parseInt(emptyHandSlot.split("-")[1]!);
+
+    // Remove card from DP group
+    const dpGroup = owner === "player" ? this.playerDPGroup : this.opponentDPGroup;
+    if (dpGroup) {
+      dpGroup.remove(cardObj);
+    }
+
+    // Get target hand zone position
+    const handZoneKey = owner === "player"
+      ? (`PLAYER_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES)
+      : (`OPPONENT_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES);
+    const handZone = UI_ZONES[handZoneKey];
+    const targetX = handZone.x + handZone.width / 2;
+    const targetY = handZone.y + handZone.height / 2;
+
+    // Update position immediately
+    topDPCard.position = emptyHandSlot;
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    const isPlayer = owner === "player";
+    if (isPlayer) {
+      store.setPlayerDPCount(this.playerDPCount);
+      store.setPlayerHand(handSlotIndex, topDPCard.cardData.number);
+    } else {
+      store.setOpponentDPCount(this.opponentDPCount);
+      store.setOpponentHand(handSlotIndex, topDPCard.cardData.number);
+    }
+
+    // Update visual displays
+    this.updateDeckCountText();
+    this.updateDPDisplay();
+
+    // Change to normal state
+    cardObj.setDisplayState("normal", false);
+
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    // Move to hand position
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: targetX,
+      y: targetY,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        // Add card to hand group
+        const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+        if (handGroup) {
+          handGroup.add(cardObj);
         }
 
-        // Create new top card
-        const topCard = new Card(this.scene, centerX, centerY);
-        topCard.setCardData(topCardData);
-        topCard.setDisplayState("pilled", false);
-        topCard.showFaceDown();
-        topCard.setDepth(50); // Top layer
-        (topCard as any).cardId = topCardId; // Store ID for tracking
+        // Refresh remaining DP card depths
+        this.refreshDPCardDepths(owner);
 
-        this.add(topCard);
-        pileSlots.top = topCard;
-      }
-    } else {
-      // Pile empty - clear top
-      if (pileSlots.top) {
-        pileSlots.top.destroy();
-        pileSlots.top = null;
-      }
-    }
-
-    // SLOT 2: Next card (pile[1]) - pre-rendered behind top
-    if (pile.length > 1) {
-      const nextCardData = pile[1];
-      const nextCardId = nextCardData.number;
-
-      // Check if next card needs to be created/updated
-      const needsUpdate =
-        !pileSlots.next ||
-        !(pileSlots.next as any).cardId ||
-        (pileSlots.next as any).cardId !== nextCardId;
-
-      if (needsUpdate) {
-        // Destroy old next if exists
-        if (pileSlots.next) {
-          pileSlots.next.destroy();
-        }
-
-        // Create new next card (same position, behind top)
-        const nextCard = new Card(this.scene, centerX, centerY);
-        nextCard.setCardData(nextCardData);
-        nextCard.setDisplayState("pilled", false);
-        nextCard.showFaceDown();
-        nextCard.setDepth(49); // Behind top card
-        (nextCard as any).cardId = nextCardId; // Store ID for tracking
-
-        this.add(nextCard);
-        pileSlots.next = nextCard;
-      }
-    } else {
-      // No next card - clear slot
-      if (pileSlots.next) {
-        pileSlots.next.destroy();
-        pileSlots.next = null;
-      }
-    }
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to ${emptyHandSlot}`);
+      },
+    });
   }
 
   /**
-   * Promote "next" card to "top" position after top card moves away
-   * Called after top card has animated away but before destroying its reference
-   * @param owner - Player or opponent
-   * @param zone - Which pile zone
+   * Move a card from hand to support position
+   * Only works if support is visible for that owner
+   * @param owner - "player" or "opponent"
+   * @param source - Hand position (e.g., "hand-0")
    */
-  private promoteNextToTop(
-    owner: "player" | "opponent",
-    zone: "deck" | "dp" | "trash"
-  ): void {
-    const pileSlots = this.pileCards[owner][zone];
+  private moveHandToSupport(owner: "player" | "opponent", source: CardPosition): void {
+    console.log(`🎴 [BattleBoard] Moving ${owner} card from ${source} to support...`);
 
-    // Old top is gone (moved to hand/active/etc)
-    // We don't destroy it - it's now being used elsewhere
-    pileSlots.top = null;
-
-    // Promote next to top
-    if (pileSlots.next) {
-      pileSlots.top = pileSlots.next;
-      pileSlots.top.setDepth(50); // Bring to front
-      pileSlots.next = null;
+    // Check if support is visible
+    const supportVisible = owner === "player" ? this.playerSupportVisible : this.opponentSupportVisible;
+    if (!supportVisible) {
+      console.log(`[BattleBoard] ${owner} support is not visible, cannot move`);
+      return;
     }
 
-    // New "next" will be rendered by updatePileVisuals()
-    this.updatePileVisuals(zone, owner);
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card at source position
+    const card = cards.find((c) => c.position === source);
+
+    if (!card) {
+      console.log(`[BattleBoard] No card at ${owner} ${source}, ignoring`);
+      return;
+    }
+
+    if (!card.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} ${source} has no visual object`);
+      return;
+    }
+
+    // Check if support slot is already occupied
+    const supportCard = cards.find((c) => c.position === "support");
+    if (supportCard) {
+      console.log(`[BattleBoard] ${owner} support slot is already occupied, cannot move`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${card.cardData.name} from ${source} to support`);
+
+    const cardObj = card.cardObject;
+    const oldPosition = card.position;
+    const handSlotIndex = parseInt(source.split("-")[1]!);
+
+    // Remove card from hand group
+    const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+    if (handGroup) {
+      handGroup.remove(cardObj);
+    }
+
+    // Get support zone position
+    const supportZoneKey = owner === "player" ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
+    const supportZone = UI_ZONES[supportZoneKey];
+    const targetX = supportZone.x + supportZone.width / 2;
+    const targetY = supportZone.y + supportZone.height / 2;
+
+    // Update position immediately
+    card.position = "support";
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerHand(handSlotIndex, null);
+    } else {
+      store.setOpponentHand(handSlotIndex, null);
+    }
+
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    // Move to support position
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: targetX,
+      y: targetY,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to support`);
+      },
+    });
+  }
+
+  /**
+   * Move the top deck card to support position
+   * Only works if support is visible for that owner
+   * @param owner - "player" or "opponent"
+   */
+  private moveDeckToSupport(owner: "player" | "opponent"): void {
+    console.log(`📦 [BattleBoard] Moving ${owner} deck card to support...`);
+
+    // Check if support is visible
+    const supportVisible = owner === "player" ? this.playerSupportVisible : this.opponentSupportVisible;
+    if (!supportVisible) {
+      console.log(`[BattleBoard] ${owner} support is not visible, cannot move`);
+      return;
+    }
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find FIRST card in deck position (visually on top)
+    const deckCards = cards.filter((c) => c.position === "deck");
+    const deckCard = deckCards[0];
+
+    if (!deckCard) {
+      console.log(`[BattleBoard] ${owner} deck is empty, cannot move`);
+      return;
+    }
+
+    if (!deckCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} deck has no visual object`);
+      return;
+    }
+
+    // Check if support slot is already occupied
+    const supportCard = cards.find((c) => c.position === "support");
+    if (supportCard) {
+      console.log(`[BattleBoard] ${owner} support slot is already occupied, cannot move`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${deckCard.cardData.name} from deck to support`);
+
+    const cardObj = deckCard.cardObject;
+    const oldPosition = deckCard.position;
+
+    // Remove card from deck group
+    const deckGroup = owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+    if (deckGroup) {
+      deckGroup.remove(cardObj);
+    }
+
+    // Get support zone position
+    const supportZoneKey = owner === "player" ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
+    const supportZone = UI_ZONES[supportZoneKey];
+    const targetX = supportZone.x + supportZone.width / 2;
+    const targetY = supportZone.y + supportZone.height / 2;
+
+    // Update position immediately
+    deckCard.position = "support";
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerDeckCount(this.playerDeckCount);
+    } else {
+      store.setOpponentDeckCount(this.opponentDeckCount);
+    }
+    this.updateDeckCountText();
+
+    // Change to normal state and move to support (no flip)
+    cardObj.setDisplayState("normal", false);
+
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: targetX,
+      y: targetY,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to support`);
+      },
+    });
+  }
+
+  /**
+   * Move the support card to trash
+   * @param owner - "player" or "opponent"
+   */
+  private moveSupportToTrash(owner: "player" | "opponent"): void {
+    console.log(`🗑️ [BattleBoard] Moving ${owner} support card to trash...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card in support position
+    const supportCard = cards.find((c) => c.position === "support");
+
+    if (!supportCard) {
+      console.log(`[BattleBoard] ${owner} support is empty, cannot move`);
+      return;
+    }
+
+    if (!supportCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} support has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${supportCard.cardData.name} from support to trash`);
+
+    const cardObj = supportCard.cardObject;
+    const oldPosition = supportCard.position;
+
+    // Get trash pile zone position
+    const trashZoneKey = owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    const trashZone = UI_ZONES[trashZoneKey];
+    const targetX = trashZone.x + trashZone.width / 2;
+    const targetY = trashZone.y + trashZone.height / 2;
+
+    // Update position immediately
+    supportCard.position = "trash";
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerTrashCount(this.playerTrashCount);
+    } else {
+      store.setOpponentTrashCount(this.opponentTrashCount);
+    }
+    this.updateDeckCountText();
+
+    // Flip to face up if currently face down
+    const needsFlip = !cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move after flip completes
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Bring card to top during animation
+      this.bringToTop(cardObj);
+
+      // Move to trash position
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to trash group
+          const trashGroup = owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
+          if (trashGroup) {
+            trashGroup.add(cardObj);
+          }
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Move the support card to hand (cycle on click)
+   * Finds first empty hand slot and moves the support card there
+   * @param owner - "player" or "opponent"
+   */
+  private moveSupportToHand(owner: "player" | "opponent"): void {
+    console.log(`🎴 [BattleBoard] Moving ${owner} support card to hand...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card in support position
+    const supportCard = cards.find((c) => c.position === "support");
+
+    if (!supportCard) {
+      console.log(`[BattleBoard] ${owner} support is empty, cannot move`);
+      return;
+    }
+
+    // Find first empty hand slot
+    let emptyHandSlot: CardPosition | null = null;
+    for (let i = 0; i < 7; i++) {
+      const handPos = `hand-${i}` as CardPosition;
+      if (!cards.some((c) => c.position === handPos)) {
+        emptyHandSlot = handPos;
+        break;
+      }
+    }
+
+    if (!emptyHandSlot) {
+      console.log(`[BattleBoard] ${owner} hand is full, cannot move`);
+      return;
+    }
+
+    if (!supportCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} support has no visual object`);
+      return;
+    }
+
+    // Double-check that the target hand slot is actually empty
+    const targetHandCard = cards.find((c) => c.position === emptyHandSlot);
+    if (targetHandCard) {
+      console.log(`[BattleBoard] ${owner} ${emptyHandSlot} is already occupied, cannot move`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${supportCard.cardData.name} from support to ${emptyHandSlot}`);
+
+    const cardObj = supportCard.cardObject;
+    const oldPosition = supportCard.position;
+    const handSlotIndex = parseInt(emptyHandSlot.split("-")[1]!);
+
+    // Get target hand zone position
+    const handZoneKey = owner === "player"
+      ? (`PLAYER_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES)
+      : (`OPPONENT_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES);
+    const handZone = UI_ZONES[handZoneKey];
+    const targetX = handZone.x + handZone.width / 2;
+    const targetY = handZone.y + handZone.height / 2;
+
+    // Update position immediately
+    supportCard.position = emptyHandSlot;
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerHand(handSlotIndex, supportCard.cardData.number);
+    } else {
+      store.setOpponentHand(handSlotIndex, supportCard.cardData.number);
+    }
+
+    // Change to normal state
+    cardObj.setDisplayState("normal", false);
+
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    // Move to hand position
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: targetX,
+      y: targetY,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        // Add card to hand group
+        const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+        if (handGroup) {
+          handGroup.add(cardObj);
+        }
+
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to ${emptyHandSlot}`);
+      },
+    });
+  }
+
+  /**
+   * Move the support card to deck
+   * @param owner - "player" or "opponent"
+   */
+  private moveSupportToDeck(owner: "player" | "opponent"): void {
+    console.log(`📦 [BattleBoard] Moving ${owner} support card to deck...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card in support position
+    const supportCard = cards.find((c) => c.position === "support");
+
+    if (!supportCard) {
+      console.log(`[BattleBoard] ${owner} support is empty, cannot move`);
+      return;
+    }
+
+    if (!supportCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} support has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${supportCard.cardData.name} from support to deck`);
+
+    const cardObj = supportCard.cardObject;
+    const oldPosition = supportCard.position;
+
+    // Get deck pile zone position
+    const deckZoneKey = owner === "player" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+    const deckZone = UI_ZONES[deckZoneKey];
+    const targetX = deckZone.x + deckZone.width / 2;
+    const targetY = deckZone.y + deckZone.height / 2;
+
+    // Update position immediately
+    supportCard.position = "deck";
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerDeckCount(this.playerDeckCount);
+    } else {
+      store.setOpponentDeckCount(this.opponentDeckCount);
+    }
+    this.updateDeckCountText();
+
+    // Flip to face down if needed
+    const needsFlip = cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move to deck
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Bring card to top during animation
+      this.bringToTop(cardObj);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to deck group
+          const deckGroup = owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+          if (deckGroup) {
+            deckGroup.add(cardObj);
+          }
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to deck`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Move a card from hand to active slot
+   * Active slots can hold up to 3 cards (active-0, active-1, active-2)
+   * Cards stack horizontally with visual offset
+   * @param owner - "player" or "opponent"
+   * @param source - Source hand position (hand-0 through hand-3)
+   */
+  private moveHandToActive(owner: "player" | "opponent", source: CardPosition): void {
+    console.log(`🎴 [BattleBoard] Moving ${owner} hand card to active...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card at source hand position
+    const handCard = cards.find((c) => c.position === source);
+
+    if (!handCard) {
+      console.log(`[BattleBoard] ${owner} ${source} is empty, cannot move`);
+      return;
+    }
+
+    if (!handCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} ${source} has no visual object`);
+      return;
+    }
+
+    // Find first available active slot (active-0, active-1, active-2)
+    const activePositions: CardPosition[] = ["active-0", "active-1", "active-2"];
+    const emptyActiveSlot = activePositions.find((pos) => {
+      return !cards.some((c) => c.position === pos);
+    });
+
+    if (!emptyActiveSlot) {
+      console.log(`[BattleBoard] ${owner} active slots are full (3/3), cannot move`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${handCard.cardData.name} from ${source} to ${emptyActiveSlot}`);
+
+    const cardObj = handCard.cardObject;
+    const oldPosition = handCard.position;
+
+    // Remove card from hand group
+    const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+    if (handGroup) {
+      handGroup.remove(cardObj);
+    }
+
+    // Get active zone position
+    const newPos = this.getCardPosition(emptyActiveSlot, owner);
+
+    // Update position immediately
+    handCard.position = emptyActiveSlot;
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    const handSlotIndex = parseInt(source.split("-")[1]!);
+    if (owner === "player") {
+      store.setPlayerHand(handSlotIndex, null);
+    } else {
+      store.setOpponentHand(handSlotIndex, null);
+    }
+
+    // Update active digimon info display immediately (text updates before animation)
+    this.updateActiveDigimonInfo(owner);
+
+    // Card stays in normal state (already normal from hand)
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    // Move to active position
+    this.scene.tweens.add({
+      targets: cardObj,
+      x: newPos.x,
+      y: newPos.y,
+      duration: 400,
+      ease: "Power2",
+      onComplete: () => {
+        // Add card to active group
+        const activeGroup = owner === "player" ? this.playerActiveGroup : this.opponentActiveGroup;
+        if (activeGroup) {
+          activeGroup.add(cardObj);
+        }
+
+        console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to ${emptyActiveSlot}`);
+      },
+    });
+  }
+
+  /**
+   * Move the top active card to trash
+   * Removes cards from top of stack (active-2, then active-1, then active-0)
+   * Flips to face up if face down before moving to trash
+   * @param owner - "player" or "opponent"
+   */
+  private moveActiveToTrash(owner: "player" | "opponent"): void {
+    console.log(`🗑️ [BattleBoard] Moving ${owner} active card to trash...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
+    let topActiveCard: ClientCard | null = null;
+    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+      const card = cards.find((c) => c.position === pos);
+      if (card) {
+        topActiveCard = card;
+        break; // Found the top card
+      }
+    }
+
+    if (!topActiveCard) {
+      console.log(`[BattleBoard] ${owner} active slots are empty, cannot move`);
+      return;
+    }
+
+    if (!topActiveCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} ${topActiveCard.position} has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Moving ${topActiveCard.cardData.name} from ${topActiveCard.position} to trash`);
+
+    const cardObj = topActiveCard.cardObject;
+    const oldPosition = topActiveCard.position;
+
+    // Remove card from active group
+    const activeGroup = owner === "player" ? this.playerActiveGroup : this.opponentActiveGroup;
+    if (activeGroup) {
+      activeGroup.remove(cardObj);
+    }
+
+    // Get trash pile zone position
+    const trashZoneKey = owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    const trashZone = UI_ZONES[trashZoneKey];
+    const targetX = trashZone.x + trashZone.width / 2;
+    const targetY = trashZone.y + trashZone.height / 2;
+
+    // Update position immediately
+    topActiveCard.position = "trash";
+
+    // Update store immediately
+    const store = useBattleBoardStore.getState();
+    if (owner === "player") {
+      store.setPlayerTrashCount(this.playerTrashCount);
+    } else {
+      store.setOpponentTrashCount(this.opponentTrashCount);
+    }
+    this.updateDeckCountText();
+
+    // Update active digimon info display immediately (text updates before animation)
+    this.updateActiveDigimonInfo(owner);
+
+    // Flip to face up if currently face down
+    const needsFlip = !cardObj.isFaceUpState();
+    if (needsFlip) {
+      cardObj.flip();
+    }
+
+    // Change to pilled state and move after flip completes
+    this.scene.time.delayedCall(needsFlip ? 300 : 0, () => {
+      cardObj.setDisplayState("pilled", false);
+
+      // Bring card to top during animation
+      this.bringToTop(cardObj);
+
+      // Move to trash position
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to trash group
+          const trashGroup = owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
+          if (trashGroup) {
+            trashGroup.add(cardObj);
+          }
+
+          console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Flip the support card (toggle between face up and face down)
+   * Only works if there is a card in the support slot
+   * @param owner - "player" or "opponent"
+   */
+  private flipSupport(owner: "player" | "opponent"): void {
+    console.log(`🔄 [BattleBoard] Flipping ${owner} support card...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find card in support position
+    const supportCard = cards.find((c) => c.position === "support");
+
+    if (!supportCard) {
+      console.log(`[BattleBoard] ${owner} support is empty, cannot flip`);
+      return;
+    }
+
+    if (!supportCard.cardObject) {
+      console.log(`[BattleBoard] Card at ${owner} support has no visual object`);
+      return;
+    }
+
+    console.log(`[BattleBoard] Flipping ${supportCard.cardData.name} in support slot`);
+
+    const cardObj = supportCard.cardObject;
+
+    // Flip the card
+    cardObj.flip();
+
+    console.log(`✅ [BattleBoard] Support card flipped`);
   }
 
   /**
@@ -1327,6 +2722,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Support zones are only shown when support is revealed
    */
   private renderZones(): void {
+    // Skip if debug zones are disabled in config
+    if (!SHOW_DEBUG_BATTLE_BOARD_ZONES) {
+      return;
+    }
+
     // Clear and destroy old zone graphics and labels
     if (this.zoneGraphics) {
       this.zoneGraphics.clear();
@@ -1561,12 +2961,429 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.opponentDeckCountText.setDepth(102);
     this.add(this.opponentDeckCountText);
 
+    // Get trash count zones
+    const playerTrashCountZone = UI_ZONES.PLAYER_TRASH_COUNT;
+    const opponentTrashCountZone = UI_ZONES.OPPONENT_TRASH_COUNT;
+
+    // Player trash count text (center-aligned, Rajdhani)
+    this.playerTrashCountText = this.scene.add.text(
+      playerTrashCountZone.x + playerTrashCountZone.width / 2,
+      playerTrashCountZone.y + playerTrashCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerTrashCountText.setOrigin(0.5, 0.5);
+    this.playerTrashCountText.setDepth(102);
+    this.add(this.playerTrashCountText);
+
+    // Opponent trash count text (center-aligned, Rajdhani)
+    this.opponentTrashCountText = this.scene.add.text(
+      opponentTrashCountZone.x + opponentTrashCountZone.width / 2,
+      opponentTrashCountZone.y + opponentTrashCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentTrashCountText.setOrigin(0.5, 0.5);
+    this.opponentTrashCountText.setDepth(102);
+    this.add(this.opponentTrashCountText);
+
+    // Get DP count zones
+    const playerDPCountZone = UI_ZONES.PLAYER_ACTIVE_DP_COUNT;
+    const opponentDPCountZone = UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
+
+    // Player DP total text (center-aligned, Rajdhani)
+    this.playerDPTotalText = this.scene.add.text(
+      playerDPCountZone.x + playerDPCountZone.width / 2,
+      playerDPCountZone.y + playerDPCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerDPTotalText.setOrigin(0.5, 0.5);
+    this.playerDPTotalText.setDepth(102);
+    this.add(this.playerDPTotalText);
+
+    // Opponent DP total text (center-aligned, Rajdhani)
+    this.opponentDPTotalText = this.scene.add.text(
+      opponentDPCountZone.x + opponentDPCountZone.width / 2,
+      opponentDPCountZone.y + opponentDPCountZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentDPTotalText.setOrigin(0.5, 0.5);
+    this.opponentDPTotalText.setDepth(102);
+    this.add(this.opponentDPTotalText);
+
+    // Create DP indicator graphics (8 per player)
+    for (let i = 1; i <= 8; i++) {
+      // Player indicators
+      const playerIndicatorZoneKey = `PLAYER_ACTIVE_DP_INDICATOR_${i}` as keyof typeof UI_ZONES;
+      const playerIndicatorZone = UI_ZONES[playerIndicatorZoneKey];
+
+      const playerIndicator = this.scene.add.graphics();
+      playerIndicator.fillStyle(0x333333, 1); // Dark gray (off state)
+      playerIndicator.fillRect(
+        playerIndicatorZone.x,
+        playerIndicatorZone.y,
+        playerIndicatorZone.width,
+        playerIndicatorZone.height
+      );
+      playerIndicator.setDepth(101);
+      this.add(playerIndicator);
+      this.playerDPIndicators.push(playerIndicator);
+
+      // Opponent indicators
+      const opponentIndicatorZoneKey = `OPPONENT_ACTIVE_DP_INDICATOR_${i}` as keyof typeof UI_ZONES;
+      const opponentIndicatorZone = UI_ZONES[opponentIndicatorZoneKey];
+
+      const opponentIndicator = this.scene.add.graphics();
+      opponentIndicator.fillStyle(0x333333, 1); // Dark gray (off state)
+      opponentIndicator.fillRect(
+        opponentIndicatorZone.x,
+        opponentIndicatorZone.y,
+        opponentIndicatorZone.width,
+        opponentIndicatorZone.height
+      );
+      opponentIndicator.setDepth(101);
+      this.add(opponentIndicator);
+      this.opponentDPIndicators.push(opponentIndicator);
+    }
+
+    // Create active digimon name and X effect texts
+    const playerNameZone = UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME;
+    const opponentNameZone = UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
+    const playerXEffectZone = UI_ZONES.PLAYER_ACTIVE_X_EFFECT;
+    const opponentXEffectZone = UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
+
+    // Player active digimon name text (center-aligned)
+    this.playerActiveDigimonNameText = this.scene.add.text(
+      playerNameZone.x + playerNameZone.width / 2,
+      playerNameZone.y + playerNameZone.height / 2,
+      "",
+      {
+        fontSize: "18px",
+        fontFamily: FONTS.HEADING,
+        color: "#ffffff",
+      }
+    );
+    this.playerActiveDigimonNameText.setOrigin(0.5, 0.5);
+    this.playerActiveDigimonNameText.setDepth(102);
+    this.add(this.playerActiveDigimonNameText);
+
+    // Opponent active digimon name text (center-aligned)
+    this.opponentActiveDigimonNameText = this.scene.add.text(
+      opponentNameZone.x + opponentNameZone.width / 2,
+      opponentNameZone.y + opponentNameZone.height / 2,
+      "",
+      {
+        fontSize: "18px",
+        fontFamily: FONTS.HEADING,
+        color: "#ffffff",
+      }
+    );
+    this.opponentActiveDigimonNameText.setOrigin(0.5, 0.5);
+    this.opponentActiveDigimonNameText.setDepth(102);
+    this.add(this.opponentActiveDigimonNameText);
+
+    // Player active X effect text (center-aligned)
+    this.playerActiveXEffectText = this.scene.add.text(
+      playerXEffectZone.x + playerXEffectZone.width / 2,
+      playerXEffectZone.y + playerXEffectZone.height / 2,
+      "",
+      {
+        fontSize: "16px",
+        fontFamily: FONTS.UI,
+        color: "#ffffff",
+      }
+    );
+    this.playerActiveXEffectText.setOrigin(0.5, 0.5);
+    this.playerActiveXEffectText.setDepth(102);
+    this.add(this.playerActiveXEffectText);
+
+    // Opponent active X effect text (center-aligned)
+    this.opponentActiveXEffectText = this.scene.add.text(
+      opponentXEffectZone.x + opponentXEffectZone.width / 2,
+      opponentXEffectZone.y + opponentXEffectZone.height / 2,
+      "",
+      {
+        fontSize: "16px",
+        fontFamily: FONTS.UI,
+        color: "#ffffff",
+      }
+    );
+    this.opponentActiveXEffectText.setOrigin(0.5, 0.5);
+    this.opponentActiveXEffectText.setDepth(102);
+    this.add(this.opponentActiveXEffectText);
+
+    // Create active attack power texts
+    const playerAttackCZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_C;
+    const playerAttackTZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_T;
+    const playerAttackXZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_X;
+    const opponentAttackCZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
+    const opponentAttackTZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
+    const opponentAttackXZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
+
+    // Player attack C text (left-aligned, large numbers)
+    this.playerAttackCText = this.scene.add.text(
+      playerAttackCZone.x,
+      playerAttackCZone.y + playerAttackCZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerAttackCText.setOrigin(0, 0.5);
+    this.playerAttackCText.setDepth(102);
+    this.add(this.playerAttackCText);
+
+    // Player attack T text (left-aligned, large numbers)
+    this.playerAttackTText = this.scene.add.text(
+      playerAttackTZone.x,
+      playerAttackTZone.y + playerAttackTZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerAttackTText.setOrigin(0, 0.5);
+    this.playerAttackTText.setDepth(102);
+    this.add(this.playerAttackTText);
+
+    // Player attack X text (left-aligned, large numbers)
+    this.playerAttackXText = this.scene.add.text(
+      playerAttackXZone.x,
+      playerAttackXZone.y + playerAttackXZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.playerAttackXText.setOrigin(0, 0.5);
+    this.playerAttackXText.setDepth(102);
+    this.add(this.playerAttackXText);
+
+    // Opponent attack C text (left-aligned, large numbers)
+    this.opponentAttackCText = this.scene.add.text(
+      opponentAttackCZone.x,
+      opponentAttackCZone.y + opponentAttackCZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentAttackCText.setOrigin(0, 0.5);
+    this.opponentAttackCText.setDepth(102);
+    this.add(this.opponentAttackCText);
+
+    // Opponent attack T text (left-aligned, large numbers)
+    this.opponentAttackTText = this.scene.add.text(
+      opponentAttackTZone.x,
+      opponentAttackTZone.y + opponentAttackTZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentAttackTText.setOrigin(0, 0.5);
+    this.opponentAttackTText.setDepth(102);
+    this.add(this.opponentAttackTText);
+
+    // Opponent attack X text (left-aligned, large numbers)
+    this.opponentAttackXText = this.scene.add.text(
+      opponentAttackXZone.x,
+      opponentAttackXZone.y + opponentAttackXZone.height / 2,
+      "0",
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      }
+    );
+    this.opponentAttackXText.setOrigin(0, 0.5);
+    this.opponentAttackXText.setDepth(102);
+    this.add(this.opponentAttackXText);
+
     console.log("✅ [BattleBoard] Info texts created");
   }
 
   /**
-   * Update deck count text with color coding
-   * Color: >10 white, <10 yellow, 0 red
+   * Update active digimon name and X effect based on top active card
+   * Shows info from active-2 → active-1 → active-0 (top card priority)
+   */
+  private updateActiveDigimonInfo(owner: "player" | "opponent"): void {
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
+    let topActiveCard: ClientCard | null = null;
+    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+      const card = cards.find((c) => c.position === pos);
+      if (card) {
+        topActiveCard = card;
+        break; // Found the top card
+      }
+    }
+
+    // Get text elements
+    const nameText = owner === "player" ? this.playerActiveDigimonNameText : this.opponentActiveDigimonNameText;
+    const xEffectText = owner === "player" ? this.playerActiveXEffectText : this.opponentActiveXEffectText;
+
+    if (topActiveCard && nameText && xEffectText) {
+      // Update with top card's data (all caps)
+      nameText.setText((topActiveCard.cardData.name || "").toUpperCase());
+      xEffectText.setText((topActiveCard.cardData.xEffect || "").toUpperCase());
+
+      // Update attack powers with animation
+      this.setAttackPower(owner, "C", topActiveCard.cardData.cPow);
+      this.setAttackPower(owner, "T", topActiveCard.cardData.tPow);
+      this.setAttackPower(owner, "X", topActiveCard.cardData.xPow);
+    } else {
+      // No active cards, clear text and reset attack powers
+      if (nameText) nameText.setText("");
+      if (xEffectText) xEffectText.setText("");
+
+      this.setAttackPower(owner, "C", 0);
+      this.setAttackPower(owner, "T", 0);
+      this.setAttackPower(owner, "X", 0);
+    }
+  }
+
+  /**
+   * Set attack power with animated counting
+   * @param owner - "player" or "opponent"
+   * @param type - "C", "T", or "X" attack type
+   * @param value - New attack power value
+   */
+  private setAttackPower(owner: "player" | "opponent", type: "C" | "T" | "X", value: number): void {
+    // Get current values and text elements based on owner and type
+    let currentValue: number;
+    let textElement: Phaser.GameObjects.Text | undefined;
+    let tweenProperty: string;
+
+    if (owner === "player") {
+      if (type === "C") {
+        currentValue = this.playerCurrentAttackC;
+        textElement = this.playerAttackCText;
+        tweenProperty = "playerCurrentAttackC";
+
+        // Cancel existing tween if any
+        if (this.playerAttackCTween) {
+          this.playerAttackCTween.stop();
+          this.playerAttackCTween.remove();
+        }
+      } else if (type === "T") {
+        currentValue = this.playerCurrentAttackT;
+        textElement = this.playerAttackTText;
+        tweenProperty = "playerCurrentAttackT";
+
+        if (this.playerAttackTTween) {
+          this.playerAttackTTween.stop();
+          this.playerAttackTTween.remove();
+        }
+      } else {
+        currentValue = this.playerCurrentAttackX;
+        textElement = this.playerAttackXText;
+        tweenProperty = "playerCurrentAttackX";
+
+        if (this.playerAttackXTween) {
+          this.playerAttackXTween.stop();
+          this.playerAttackXTween.remove();
+        }
+      }
+    } else {
+      if (type === "C") {
+        currentValue = this.opponentCurrentAttackC;
+        textElement = this.opponentAttackCText;
+        tweenProperty = "opponentCurrentAttackC";
+
+        if (this.opponentAttackCTween) {
+          this.opponentAttackCTween.stop();
+          this.opponentAttackCTween.remove();
+        }
+      } else if (type === "T") {
+        currentValue = this.opponentCurrentAttackT;
+        textElement = this.opponentAttackTText;
+        tweenProperty = "opponentCurrentAttackT";
+
+        if (this.opponentAttackTTween) {
+          this.opponentAttackTTween.stop();
+          this.opponentAttackTTween.remove();
+        }
+      } else {
+        currentValue = this.opponentCurrentAttackX;
+        textElement = this.opponentAttackXText;
+        tweenProperty = "opponentCurrentAttackX";
+
+        if (this.opponentAttackXTween) {
+          this.opponentAttackXTween.stop();
+          this.opponentAttackXTween.remove();
+        }
+      }
+    }
+
+    if (!textElement) return;
+
+    // If same value, no animation needed
+    if (currentValue === value) {
+      return;
+    }
+
+    // Animate the counting
+    const tween = this.scene.tweens.add({
+      targets: this,
+      [tweenProperty]: value,
+      duration: 500,
+      ease: "Power2",
+      onUpdate: () => {
+        const current = Math.floor((this as any)[tweenProperty]);
+        textElement!.setText(current.toString());
+      },
+      onComplete: () => {
+        // Ensure final value is exact
+        textElement!.setText(value.toString());
+      },
+    });
+
+    // Store tween reference to cancel if needed
+    if (owner === "player") {
+      if (type === "C") this.playerAttackCTween = tween;
+      else if (type === "T") this.playerAttackTTween = tween;
+      else this.playerAttackXTween = tween;
+    } else {
+      if (type === "C") this.opponentAttackCTween = tween;
+      else if (type === "T") this.opponentAttackTTween = tween;
+      else this.opponentAttackXTween = tween;
+    }
+  }
+
+  /**
+   * Update deck and trash count text with color coding
+   * Deck Color: >10 white, <10 yellow, 0 red
+   * Trash Color: white
    */
   private updateDeckCountText(): void {
     // Update player deck count
@@ -1598,6 +3415,159 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         this.opponentDeckCountText.setColor("#ffffff"); // White
       }
     }
+
+    // Update player trash count
+    if (this.playerTrashCountText) {
+      const playerTrashCount = this.playerTrashCount;
+      this.playerTrashCountText.setText(playerTrashCount.toString());
+    }
+
+    // Update opponent trash count
+    if (this.opponentTrashCountText) {
+      const opponentTrashCount = this.opponentTrashCount;
+      this.opponentTrashCountText.setText(opponentTrashCount.toString());
+    }
+  }
+
+  /**
+   * Refresh DP card depths so they stack correctly
+   * With reverse rendering: lower slot number should appear on top
+   * Called after any DP pile changes
+   */
+  private refreshDPCardDepths(owner: "player" | "opponent"): void {
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Get all DP cards and sort by slot number (descending for reverse rendering)
+    const dpCards = cards
+      .filter((c) => c.position.startsWith("dp-"))
+      .sort((a, b) => {
+        const slotA = parseInt(a.position.split("-")[1]!);
+        const slotB = parseInt(b.position.split("-")[1]!);
+        return slotB - slotA; // Reversed: higher slot first
+      });
+
+    // Set depths sequentially (higher slot = lower depth = behind, lower slot = higher depth = on top)
+    dpCards.forEach((card, index) => {
+      if (card.cardObject) {
+        card.cardObject.setDepth(50 + index);
+      }
+    });
+  }
+
+  /**
+   * Update DP display (total DP points and indicators)
+   * Calculates total DP from cards in DP pile (sum of dpb property)
+   * Lights up indicators based on number of cards in DP pile (max 8)
+   * Animates the DP number counting up or down
+   */
+  private updateDPDisplay(): void {
+    // Calculate player total DP
+    const playerDPCards = this.playerCards.filter((c) => c.position.startsWith("dp-"));
+    const playerTotalDP = playerDPCards.reduce((sum, c) => sum + c.cardData.dpb, 0);
+    const playerCardCount = playerDPCards.length;
+
+    // Animate player DP total text (count up/down)
+    if (this.playerDPTotalText && playerTotalDP !== this.playerCurrentDP) {
+      // Cancel existing tween if any
+      if (this.playerDPTween) {
+        this.playerDPTween.stop();
+      }
+
+      // Create tween to animate the number
+      const startValue = this.playerCurrentDP;
+      const targetValue = playerTotalDP;
+
+      this.playerDPTween = this.scene.tweens.addCounter({
+        from: startValue,
+        to: targetValue,
+        duration: 300, // Fixed 300ms to sync with card movement
+        ease: "Linear",
+        onUpdate: (tween) => {
+          const value = tween.getValue();
+          if (this.playerDPTotalText && value !== null) {
+            this.playerDPTotalText.setText(Math.round(value).toString());
+          }
+        },
+        onComplete: () => {
+          this.playerCurrentDP = targetValue;
+        },
+      });
+    }
+
+    // Update player DP indicators (light up based on card count, max 8)
+    this.playerDPIndicators.forEach((indicator, index) => {
+      const shouldLight = index < playerCardCount;
+      indicator.clear();
+
+      if (shouldLight) {
+        // Lit state - pure white
+        indicator.fillStyle(0xffffff, 1);
+      } else {
+        // Off state - dark gray
+        indicator.fillStyle(0x333333, 1);
+      }
+
+      // Get zone for this indicator
+      const zoneKey = `PLAYER_ACTIVE_DP_INDICATOR_${index + 1}` as keyof typeof UI_ZONES;
+      const zone = UI_ZONES[zoneKey];
+      indicator.fillRect(zone.x, zone.y, zone.width, zone.height);
+    });
+
+    // Calculate opponent total DP
+    const opponentDPCards = this.opponentCards.filter((c) => c.position.startsWith("dp-"));
+    const opponentTotalDP = opponentDPCards.reduce((sum, c) => sum + c.cardData.dpb, 0);
+    const opponentCardCount = opponentDPCards.length;
+
+    // Animate opponent DP total text (count up/down)
+    if (this.opponentDPTotalText && opponentTotalDP !== this.opponentCurrentDP) {
+      // Cancel existing tween if any
+      if (this.opponentDPTween) {
+        this.opponentDPTween.stop();
+      }
+
+      // Create tween to animate the number
+      const startValue = this.opponentCurrentDP;
+      const targetValue = opponentTotalDP;
+
+      this.opponentDPTween = this.scene.tweens.addCounter({
+        from: startValue,
+        to: targetValue,
+        duration: 300, // Fixed 300ms to sync with card movement
+        ease: "Linear",
+        onUpdate: (tween) => {
+          const value = tween.getValue();
+          if (this.opponentDPTotalText && value !== null) {
+            this.opponentDPTotalText.setText(Math.round(value).toString());
+          }
+        },
+        onComplete: () => {
+          this.opponentCurrentDP = targetValue;
+        },
+      });
+    }
+
+    // Update opponent DP indicators (light up based on card count, max 8)
+    this.opponentDPIndicators.forEach((indicator, index) => {
+      const shouldLight = index < opponentCardCount;
+      indicator.clear();
+
+      if (shouldLight) {
+        // Lit state - pure white
+        indicator.fillStyle(0xffffff, 1);
+      } else {
+        // Off state - dark gray
+        indicator.fillStyle(0x333333, 1);
+      }
+
+      // Get zone for this indicator
+      const zoneKey = `OPPONENT_ACTIVE_DP_INDICATOR_${index + 1}` as keyof typeof UI_ZONES;
+      const zone = UI_ZONES[zoneKey];
+      indicator.fillRect(zone.x, zone.y, zone.width, zone.height);
+    });
+
+    console.log(
+      `📊 [BattleBoard] DP updated - Player: ${playerTotalDP} (${playerCardCount} cards), Opponent: ${opponentTotalDP} (${opponentCardCount} cards)`
+    );
   }
 
   /**
@@ -1670,6 +3640,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Re-render zones to update visibility
     this.renderZones();
+
+    // Reposition all player cards to match new zone positions
+    this.repositionAllCards("player", duration);
   }
 
   /**
@@ -1714,6 +3687,249 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Re-render zones to update visibility
     this.renderZones();
+
+    // Reposition all opponent cards to match new zone positions
+    this.repositionAllCards("opponent", duration);
+  }
+
+  /**
+   * Reposition all cards for a specific owner to match updated zone positions
+   * Used when support visibility changes and zones shift
+   * @param owner - "player" or "opponent"
+   * @param duration - Animation duration in ms (default: 400)
+   */
+  private repositionAllCards(owner: "player" | "opponent", duration: number = 400): void {
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    console.log(`🔄 [BattleBoard] Repositioning ${owner} cards and UI elements for zone shift...`);
+
+    // Reposition cards
+    cards.forEach((clientCard) => {
+      if (!clientCard.cardObject) {
+        return; // Skip cards without visual objects
+      }
+
+      // Get new position based on updated zones
+      const newPos = this.getCardPosition(clientCard.position, clientCard.owner);
+
+      // Animate card to new position
+      this.scene.tweens.add({
+        targets: clientCard.cardObject,
+        x: newPos.x,
+        y: newPos.y,
+        duration: duration,
+        ease: "Power2",
+      });
+    });
+
+    // Reposition deck count text
+    if (owner === "player" && this.playerDeckCountText) {
+      const deckCountZone = UI_ZONES.PLAYER_DECK_COUNT;
+      this.scene.tweens.add({
+        targets: this.playerDeckCountText,
+        x: deckCountZone.x + deckCountZone.width / 2,
+        y: deckCountZone.y + deckCountZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    } else if (owner === "opponent" && this.opponentDeckCountText) {
+      const deckCountZone = UI_ZONES.OPPONENT_DECK_COUNT;
+      this.scene.tweens.add({
+        targets: this.opponentDeckCountText,
+        x: deckCountZone.x + deckCountZone.width / 2,
+        y: deckCountZone.y + deckCountZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    }
+
+    // Reposition trash count text
+    if (owner === "player" && this.playerTrashCountText) {
+      const trashCountZone = UI_ZONES.PLAYER_TRASH_COUNT;
+      this.scene.tweens.add({
+        targets: this.playerTrashCountText,
+        x: trashCountZone.x + trashCountZone.width / 2,
+        y: trashCountZone.y + trashCountZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    } else if (owner === "opponent" && this.opponentTrashCountText) {
+      const trashCountZone = UI_ZONES.OPPONENT_TRASH_COUNT;
+      this.scene.tweens.add({
+        targets: this.opponentTrashCountText,
+        x: trashCountZone.x + trashCountZone.width / 2,
+        y: trashCountZone.y + trashCountZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    }
+
+    // Reposition DP total text with offset
+    if (owner === "player" && this.playerDPTotalText) {
+      const dpTotalZone = UI_ZONES.PLAYER_ACTIVE_DP_COUNT;
+      const playerOffset = this.playerSupportVisible ? -this.SLIDE_DISTANCE : 0;
+      this.scene.tweens.add({
+        targets: this.playerDPTotalText,
+        x: dpTotalZone.x + dpTotalZone.width / 2 + playerOffset,
+        y: dpTotalZone.y + dpTotalZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    } else if (owner === "opponent" && this.opponentDPTotalText) {
+      const dpTotalZone = UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
+      const opponentOffset = this.opponentSupportVisible ? this.SLIDE_DISTANCE : 0;
+      this.scene.tweens.add({
+        targets: this.opponentDPTotalText,
+        x: dpTotalZone.x + dpTotalZone.width / 2 + opponentOffset,
+        y: dpTotalZone.y + dpTotalZone.height / 2,
+        duration: duration,
+        ease: "Power2",
+      });
+    }
+
+    // Reposition DP indicators by tweening their x position
+    if (owner === "player") {
+      const playerOffset = this.playerSupportVisible ? -this.SLIDE_DISTANCE : 0;
+      this.playerDPIndicators.forEach((indicator) => {
+        this.scene.tweens.add({
+          targets: indicator,
+          x: playerOffset,
+          duration: duration,
+          ease: "Power2",
+        });
+      });
+    } else {
+      const opponentOffset = this.opponentSupportVisible ? this.SLIDE_DISTANCE : 0;
+      this.opponentDPIndicators.forEach((indicator) => {
+        this.scene.tweens.add({
+          targets: indicator,
+          x: opponentOffset,
+          duration: duration,
+          ease: "Power2",
+        });
+      });
+    }
+
+    // Reposition active digimon name and X effect texts with offset
+    if (owner === "player") {
+      const playerOffset = this.playerSupportVisible ? -this.SLIDE_DISTANCE : 0;
+
+      if (this.playerActiveDigimonNameText) {
+        const nameZone = UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME;
+        this.scene.tweens.add({
+          targets: this.playerActiveDigimonNameText,
+          x: nameZone.x + nameZone.width / 2 + playerOffset,
+          y: nameZone.y + nameZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.playerActiveXEffectText) {
+        const xEffectZone = UI_ZONES.PLAYER_ACTIVE_X_EFFECT;
+        this.scene.tweens.add({
+          targets: this.playerActiveXEffectText,
+          x: xEffectZone.x + xEffectZone.width / 2 + playerOffset,
+          y: xEffectZone.y + xEffectZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      // Reposition player attack power texts (left-aligned)
+      if (this.playerAttackCText) {
+        const attackCZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_C;
+        this.scene.tweens.add({
+          targets: this.playerAttackCText,
+          x: attackCZone.x + playerOffset,
+          y: attackCZone.y + attackCZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.playerAttackTText) {
+        const attackTZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_T;
+        this.scene.tweens.add({
+          targets: this.playerAttackTText,
+          x: attackTZone.x + playerOffset,
+          y: attackTZone.y + attackTZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.playerAttackXText) {
+        const attackXZone = UI_ZONES.PLAYER_ACTIVE_ATTACK_X;
+        this.scene.tweens.add({
+          targets: this.playerAttackXText,
+          x: attackXZone.x + playerOffset,
+          y: attackXZone.y + attackXZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+    } else {
+      const opponentOffset = this.opponentSupportVisible ? this.SLIDE_DISTANCE : 0;
+
+      if (this.opponentActiveDigimonNameText) {
+        const nameZone = UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
+        this.scene.tweens.add({
+          targets: this.opponentActiveDigimonNameText,
+          x: nameZone.x + nameZone.width / 2 + opponentOffset,
+          y: nameZone.y + nameZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.opponentActiveXEffectText) {
+        const xEffectZone = UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
+        this.scene.tweens.add({
+          targets: this.opponentActiveXEffectText,
+          x: xEffectZone.x + xEffectZone.width / 2 + opponentOffset,
+          y: xEffectZone.y + xEffectZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      // Reposition opponent attack power texts (left-aligned)
+      if (this.opponentAttackCText) {
+        const attackCZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
+        this.scene.tweens.add({
+          targets: this.opponentAttackCText,
+          x: attackCZone.x + opponentOffset,
+          y: attackCZone.y + attackCZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.opponentAttackTText) {
+        const attackTZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
+        this.scene.tweens.add({
+          targets: this.opponentAttackTText,
+          x: attackTZone.x + opponentOffset,
+          y: attackTZone.y + attackTZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+
+      if (this.opponentAttackXText) {
+        const attackXZone = UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
+        this.scene.tweens.add({
+          targets: this.opponentAttackXText,
+          x: attackXZone.x + opponentOffset,
+          y: attackXZone.y + attackXZone.height / 2,
+          duration: duration,
+          ease: "Power2",
+        });
+      }
+    }
+
+    console.log(`✅ [BattleBoard] Repositioned ${cards.length} ${owner} cards and UI elements`);
   }
 
   /**
@@ -1748,96 +3964,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     console.log(`🎨 [BattleBoard] Zone visibility: ${visible ? "ON" : "OFF"}`);
-  }
-
-  /**
-   * Render deck pile visuals
-   * Creates face-down Card objects in deck pile zones when decks contain cards
-   */
-  private renderDeckPiles(): void {
-    console.log("🎴 [BattleBoard] Rendering deck piles...");
-
-    // Player Deck Pile
-    if (this.playerDeck.length > 0) {
-      // Create card if it doesn't exist
-      if (!this.playerDeckPileCard) {
-        const zone = UI_ZONES.PLAYER_DECK_PILE;
-
-        // Calculate center position of zone
-        const centerX = zone.x + zone.width / 2;
-        const centerY = zone.y + zone.height / 2;
-
-        // Create a Card object (face down by default)
-        const card = new Card(this.scene, centerX, centerY);
-
-        // Set to pilled display state (60x96, rotated -90°)
-        card.setDisplayState("pilled", false);
-
-        // Ensure it's face down
-        card.showFaceDown();
-
-        // Set depth
-        card.setDepth(50);
-
-        this.playerDeckPileCard = card;
-        this.add(card);
-
-        console.log(
-          `✅ [BattleBoard] Player deck pile card created at (${centerX}, ${centerY}) - ${this.playerDeck.length} cards in deck`
-        );
-      }
-    } else {
-      // Destroy card if deck is empty
-      if (this.playerDeckPileCard) {
-        this.playerDeckPileCard.destroy();
-        this.playerDeckPileCard = null;
-        console.log(
-          "🗑️ [BattleBoard] Player deck pile card removed (deck empty)"
-        );
-      }
-    }
-
-    // Opponent Deck Pile
-    if (this.opponentDeck.length > 0) {
-      // Create card if it doesn't exist
-      if (!this.opponentDeckPileCard) {
-        const zone = UI_ZONES.OPPONENT_DECK_PILE;
-
-        // Calculate center position of zone
-        const centerX = zone.x + zone.width / 2;
-        const centerY = zone.y + zone.height / 2;
-
-        // Create a Card object (face down by default)
-        const card = new Card(this.scene, centerX, centerY);
-
-        // Set to pilled display state (60x96, rotated -90°)
-        card.setDisplayState("pilled", false);
-
-        // Ensure it's face down
-        card.showFaceDown();
-
-        // Set depth
-        card.setDepth(50);
-
-        this.opponentDeckPileCard = card;
-        this.add(card);
-
-        console.log(
-          `✅ [BattleBoard] Opponent deck pile card created at (${centerX}, ${centerY}) - ${this.opponentDeck.length} cards in deck`
-        );
-      }
-    } else {
-      // Destroy card if deck is empty
-      if (this.opponentDeckPileCard) {
-        this.opponentDeckPileCard.destroy();
-        this.opponentDeckPileCard = null;
-        console.log(
-          "🗑️ [BattleBoard] Opponent deck pile card removed (deck empty)"
-        );
-      }
-    }
-
-    console.log("✨ [BattleBoard] Deck piles rendering complete");
   }
 
   /**
@@ -1878,6 +4004,34 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Destroy deck count text objects
     if (this.playerDeckCountText) this.playerDeckCountText.destroy();
     if (this.opponentDeckCountText) this.opponentDeckCountText.destroy();
+
+    // Destroy trash count text objects
+    if (this.playerTrashCountText) this.playerTrashCountText.destroy();
+    if (this.opponentTrashCountText) this.opponentTrashCountText.destroy();
+
+    // Destroy DP total text objects
+    if (this.playerDPTotalText) this.playerDPTotalText.destroy();
+    if (this.opponentDPTotalText) this.opponentDPTotalText.destroy();
+
+    // Destroy active digimon name and X effect texts
+    if (this.playerActiveDigimonNameText) this.playerActiveDigimonNameText.destroy();
+    if (this.opponentActiveDigimonNameText) this.opponentActiveDigimonNameText.destroy();
+    if (this.playerActiveXEffectText) this.playerActiveXEffectText.destroy();
+    if (this.opponentActiveXEffectText) this.opponentActiveXEffectText.destroy();
+
+    // Destroy DP indicator graphics
+    this.playerDPIndicators.forEach((indicator) => indicator.destroy());
+    this.opponentDPIndicators.forEach((indicator) => indicator.destroy());
+
+    // Stop and remove DP animation tweens
+    if (this.playerDPTween) {
+      this.playerDPTween.stop();
+      this.playerDPTween.remove();
+    }
+    if (this.opponentDPTween) {
+      this.opponentDPTween.stop();
+      this.opponentDPTween.remove();
+    }
 
     super.destroy(fromScene);
   }
