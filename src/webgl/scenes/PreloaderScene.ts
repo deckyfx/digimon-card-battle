@@ -3,7 +3,7 @@ import { cardData } from "../loaders/cardData";
 import { loadAllCardAssets } from "../loaders/cardAssets";
 import { loadAllBoardAssets } from "../loaders/boardAssets";
 import { loadAllFontAssets } from "../loaders/fontAssets";
-import { EventBus } from "../EventBus";
+import { CardEventBus } from "../eventBuses/CardEventBus";
 
 /**
  * PreloaderScene
@@ -87,7 +87,7 @@ export class PreloaderScene extends Phaser.Scene {
       this.assetText.setText(`Loaded ${cardData.count} cards from database`);
 
       // Emit event to React side so debug panel can populate
-      EventBus.emit("system:cardDataLoaded", { count: cardData.count });
+      CardEventBus.emit("system:cardDataLoaded", { count: cardData.count });
     } catch (error) {
       console.error("[PreloaderScene] Failed to load card data:", error);
       this.assetText.setText("Failed to load card data!");

@@ -1,5 +1,7 @@
 import Phaser from "phaser";
-import { EventBus } from "../EventBus";
+import { CardEventBus } from "../eventBuses/CardEventBus";
+import { type Card as CardData } from "../loaders/cardData";
+import { isDigivolveOptionCard } from "../../system/PartnerConfig";
 
 /**
  * Card type - determines frame border asset
@@ -64,6 +66,18 @@ export const CardImageDimensions = {
   pilled: { width: 54, height: 70 },
 } as const;
 
+const MOVE_FLIP_DURATION = 300;
+
+/**
+ * Card constructor options
+ */
+export interface CardOptions {
+  cardData?: CardData; // Initial card data
+  faceUp?: boolean; // Initial face up state (default: false)
+  displayState?: CardDisplayState; // Initial display state (default: "normal")
+  listenToEventBus?: boolean; // Whether to set up event bus listeners (default: false, only for debug)
+}
+
 export class Card extends Phaser.GameObjects.Container {
   // Base dimensions (mutable based on display state)
   private cardWidth: number = CardDimensions.normal.width; // 160
@@ -102,15 +116,37 @@ export class Card extends Phaser.GameObjects.Container {
   private readonly CARD_IMAGE_X = 0; // Horizontal offset (0 = centered)
   private readonly CARD_IMAGE_Y = 0; // Vertical offset (0 = centered)
 
-  constructor(scene: Phaser.Scene, x: number, y: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, options?: CardOptions) {
     super(scene, x, y);
+
+    // Apply initial options
+    if (options?.displayState) {
+      this.currentDisplayState = options.displayState;
+      const dims = CardDimensions[options.displayState];
+      this.cardWidth = dims.width;
+      this.cardHeight = dims.height;
+      this.angle = dims.rotation; // Apply initial rotation
+    }
+
+    if (options?.faceUp !== undefined) {
+      this.isFaceUp = options.faceUp;
+    }
 
     this.createParticleTexture();
     this.createCard();
     this.createHighlightGlow();
     this.createReflectionOverlay();
     this.setupInteraction();
-    this.setupEventBusListeners();
+
+    // Only set up event bus listeners if explicitly enabled (for debug mode)
+    if (options?.listenToEventBus) {
+      this.setupEventBusListeners();
+    }
+
+    // Apply card data after card is created
+    if (options?.cardData) {
+      this.setCardData(options.cardData);
+    }
 
     scene.add.existing(this);
   }
@@ -122,104 +158,35 @@ export class Card extends Phaser.GameObjects.Container {
   private setupEventBusListeners(): void {
     console.log("🟡 [Card] Setting up EventBus listeners...");
 
-    // Listen for card ID changes from React
-    EventBus.on("card:setId", (value: string) => {
-      console.log(`🟢 [Card] EventBus received - card:setId: ${value}`);
-      // Pad numeric IDs to 3 digits
-      const paddedId = /^\d+$/.test(value) ? value.padStart(3, "0") : value;
-      console.log(`🟢 [Card] Padded ID: ${paddedId}`);
-      this._cardId = paddedId;
-      this.updateFaceImage();
+    // Listen for setCardData (sets all card properties at once)
+    CardEventBus.on("card:setCardData", (cardData) => {
+      console.log(`🟢 [Card] EventBus received - card:setCardData`);
+      this.setCardData(cardData);
     });
 
-    // Listen for card type changes (determines frame border)
-    EventBus.on("card:setType", (value: CardType) => {
-      console.log(`🟢 [Card] EventBus received - card:setType: ${value}`);
-      this._cardType = value;
-      this.updateFrame();
-    });
-
-    // Listen for card rank changes (determines badge icon)
-    EventBus.on("card:setRank", (value: CardRank) => {
-      console.log(`🟢 [Card] EventBus received - card:setRank: ${value}`);
-      this._cardRank = value;
-      this.updateRankIcon();
-    });
-
-    // Listen for card icon changes (determines modifier icon on right)
-    EventBus.on("card:setIcon", (value: CardIcon) => {
-      console.log(`🟢 [Card] EventBus received - card:setIcon: ${value}`);
-      this._cardIcon = value;
-      this.updateIcon();
-    });
-
-    // Listen for rank icon visibility changes
-    EventBus.on("card:setRankIconVisible", (visible: boolean) => {
-      console.log(
-        `🟢 [Card] EventBus received - card:setRankIconVisible: ${visible}`
+    // Listen for unified transition (move/flip/state change)
+    CardEventBus.on("card:transition", (data) => {
+      console.log(`🟢 [Card] EventBus received - card:transition:`, data);
+      this.transition(
+        data.targetPosition,
+        data.targetState,
+        data.targetFaceUp,
+        data.duration
       );
-      this._rankIconVisible = visible;
-      // Only show if face up and visibility enabled (will be scaled in non-normal states)
-      if (this.rankIcon && this.isFaceUp) {
-        this.rankIcon.setAlpha(visible ? 1 : 0);
-      }
     });
 
-    // Listen for modifier icon visibility changes
-    EventBus.on("card:setIconVisible", (visible: boolean) => {
-      console.log(
-        `🟢 [Card] EventBus received - card:setIconVisible: ${visible}`
-      );
-      this._iconVisible = visible;
-      // Only show if face up and visibility enabled (will be scaled in non-normal states)
-      if (this.modifierIcon && this.isFaceUp) {
-        this.modifierIcon.setAlpha(visible ? 1 : 0);
-      }
-    });
-
-    // Listen for card movement
-    EventBus.on(
-      "card:move",
-      (data: {
-        x: number;
-        y: number;
-        rotation: number;
-        size: number;
-        duration?: number;
-      }) => {
-        console.log(`🟢 [Card] EventBus received - card:move:`, data);
-        this.move(
-          { x: data.x, y: data.y },
-          data.rotation,
-          data.size,
-          data.duration
-        );
-      }
-    );
-
-    // Listen for card flip
-    EventBus.on("card:flip", () => {
-      console.log(`🟢 [Card] EventBus received - card:flip`);
-      this.flip();
-    });
-
-    // Listen for highlight toggle
-    EventBus.on("card:toggleHighlight", () => {
+    // Listen for card effects
+    CardEventBus.on("card:toggleHighlight", () => {
       console.log(`🟢 [Card] EventBus received - card:toggleHighlight`);
       this.setHighlight(!this.highlightActive);
     });
 
-    // Listen for badge changes
-    EventBus.on(
-      "card:setBadge",
-      (data: { type: "ok" | "half" | "quarter" | null; duration?: number }) => {
-        console.log(`🟢 [Card] EventBus received - card:setBadge:`, data);
-        this.setBadge(data.type, data.duration);
-      }
-    );
+    CardEventBus.on("card:setBadge", (data) => {
+      console.log(`🟢 [Card] EventBus received - card:setBadge:`, data);
+      this.setBadge(data.type, data.duration);
+    });
 
-    // Listen for reflection toggle
-    EventBus.on("card:toggleReflection", () => {
+    CardEventBus.on("card:toggleReflection", () => {
       console.log(`🟢 [Card] EventBus received - card:toggleReflection`);
       const isRunning = this.reflectionTimer !== undefined;
       if (isRunning) {
@@ -229,27 +196,10 @@ export class Card extends Phaser.GameObjects.Container {
       }
     });
 
-    // Listen for bright effect
-    EventBus.on("card:brightEffect", (options) => {
+    CardEventBus.on("card:brightEffect", (options) => {
       console.log(`🟢 [Card] EventBus received - card:brightEffect:`, options);
       this.brightEffect(options);
     });
-
-    // Listen for display state changes
-    EventBus.on(
-      "card:setDisplayState",
-      (data: {
-        state: CardDisplayState;
-        animate?: boolean;
-        duration?: number;
-      }) => {
-        console.log(
-          `🟢 [Card] EventBus received - card:setDisplayState:`,
-          data
-        );
-        this.setDisplayState(data.state, data.animate, data.duration);
-      }
-    );
 
     console.log("✅ [Card] EventBus listeners registered!");
   }
@@ -337,16 +287,14 @@ export class Card extends Phaser.GameObjects.Container {
 
     // Rank icon (top left) - positioned based on current display state
     // Initial positions match the display state (default: normal)
-    const { iconSize, badgeY, rankIconX, modifierIconX } = this.getIconLayout(this.currentDisplayState);
+    const { iconSize, badgeY, rankIconX, modifierIconX } = this.getIconLayout(
+      this.currentDisplayState
+    );
 
     const rankIconPath = this.getRankIconPath(this._cardRank);
     // Create rank icon with placeholder texture (will be updated based on rank)
     const initialRankTexture = rankIconPath || "assets/icons/badge-r.svg";
-    this.rankIcon = this.scene.add.image(
-      rankIconX,
-      badgeY,
-      initialRankTexture
-    );
+    this.rankIcon = this.scene.add.image(rankIconX, badgeY, initialRankTexture);
     this.rankIcon.setOrigin(0.5);
     this.rankIcon.setDisplaySize(iconSize, iconSize);
     // Hide if rank is None (will be properly set by setFaceDown)
@@ -658,20 +606,47 @@ export class Card extends Phaser.GameObjects.Container {
 
   /**
    * Flip the card with animation
+   * Handles rotated states correctly by choosing appropriate scale axis
    */
   public flip(): void {
+    console.log(
+      `[Card] flip() called, isTweening: ${this.scene.tweens.isTweening(this)}`
+    );
+
     // Prevent multiple flips at once
     if (this.scene.tweens.isTweening(this)) {
+      console.log(`[Card] flip() BLOCKED - card is already tweening`);
       return;
     }
 
-    // Flip animation using scaleX
+    // Always use scaleX for flipping
+    // For normal cards (0°): scaleX creates left-right flip
+    // For pilled cards (-90°): scaleX creates top-bottom flip (because X axis is rotated vertical)
+    const scaleAxis = "scaleX";
+
+    console.log(
+      `🔄 [Card] Flipping card in ${this.currentDisplayState} state, rotation: ${this.angle}°, using ${scaleAxis}`
+    );
+    console.log(
+      `🔄 [Card] Current scale before flip: scaleX=${this.scaleX}, scaleY=${this.scaleY}`
+    );
+
+    // Flip animation using appropriate scale axis
     this.scene.tweens.add({
       targets: this,
-      scaleX: 0,
-      duration: 150,
+      [scaleAxis]: 0,
+      duration: 300, // Slower for visibility
       ease: "Power2",
+      onStart: () => {
+        console.log(`🔄 [Card] Shrink animation STARTED`);
+      },
       onComplete: () => {
+        console.log(
+          `🔄 [Card] Shrink COMPLETE, toggling face from ${
+            this.isFaceUp ? "up" : "down"
+          } to ${!this.isFaceUp ? "up" : "down"}`
+        );
+
         // Toggle face
         this.isFaceUp = !this.isFaceUp;
 
@@ -684,9 +659,15 @@ export class Card extends Phaser.GameObjects.Container {
         // Scale back to normal
         this.scene.tweens.add({
           targets: this,
-          scaleX: 1,
-          duration: 150,
+          [scaleAxis]: 1,
+          duration: 300, // Slower for visibility
           ease: "Power2",
+          onStart: () => {
+            console.log(`🔄 [Card] Expand animation STARTED`);
+          },
+          onComplete: () => {
+            console.log(`🔄 [Card] Flip animation COMPLETE!`);
+          },
         });
       },
     });
@@ -781,7 +762,12 @@ export class Card extends Phaser.GameObjects.Container {
     const showIcons = this.isFaceUp;
 
     // Get icon layout for the new state
-    const { iconSize: newIconSize, badgeY, rankIconX, modifierIconX } = this.getIconLayout(state);
+    const {
+      iconSize: newIconSize,
+      badgeY,
+      rankIconX,
+      modifierIconX,
+    } = this.getIconLayout(state);
 
     if (animate) {
       // Animate dimension changes
@@ -938,6 +924,197 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Unified card transition method - handles move, flip, and state change
+   * All parameters are optional - only animates what changes
+   * @param targetPosition - Destination {x, y} (optional, defaults to current position)
+   * @param targetState - Target display state (optional, defaults to current state)
+   * @param targetFaceUp - Whether card should be face up (optional, defaults to current face)
+   * @param duration - Animation duration in ms (optional, defaults to MOVE_FLIP_DURATION)
+   */
+  public transition(
+    targetPosition?: { x: number; y: number },
+    targetState?: CardDisplayState,
+    targetFaceUp?: boolean,
+    duration: number = 0
+  ): void {
+    if (!duration) {
+      duration = MOVE_FLIP_DURATION;
+    }
+
+    // Use current values if not provided
+    const position = targetPosition ?? { x: this.x, y: this.y };
+    const state = targetState ?? this.currentDisplayState;
+    const faceUp = targetFaceUp ?? this.isFaceUp;
+
+    // Prevent movement if already tweening
+    if (this.scene.tweens.isTweening(this)) {
+      console.log("[Card] moveWithFlip() BLOCKED - card is already tweening");
+      return;
+    }
+
+    console.log(
+      `🎴 [Card] moveWithFlip: ${this.currentDisplayState} ${
+        this.isFaceUp ? "faceUp" : "faceDown"
+      } → ${state} ${faceUp ? "faceUp" : "faceDown"}`
+    );
+
+    // Get target dimensions for the new state
+    const targetDimensions = CardDimensions[state];
+    const targetImageDimensions = CardImageDimensions[state];
+    const targetRotation = state === "pilled" ? -90 : 0;
+
+    // Get icon layout for target state
+    const {
+      iconSize: targetIconSize,
+      badgeY: targetBadgeY,
+      rankIconX: targetRankIconX,
+      modifierIconX: targetModifierIconX,
+    } = this.getIconLayout(state);
+
+    // Check if we need to flip
+    const needsFlip = this.isFaceUp !== faceUp;
+
+    if (needsFlip) {
+      // WITH FLIP: Two-phase animation (shrink, flip, expand)
+      const shrinkDuration = duration / 2;
+
+      // Phase 1: Shrink while moving and rotating
+      this.scene.tweens.add({
+        targets: this,
+        x: position.x,
+        y: position.y,
+        angle: targetRotation,
+        scaleX: 0, // Shrink to 0 for flip effect
+        duration: shrinkDuration,
+        ease: "Power2",
+        onUpdate: () => {
+          this.updateBadgePosition();
+        },
+        onComplete: () => {
+          // At midpoint, flip face
+          this.isFaceUp = faceUp;
+          if (this.isFaceUp) {
+            this.setFaceUp();
+          } else {
+            this.setFaceDown();
+          }
+
+          // Update dimensions for new state
+          this.currentDisplayState = state;
+          this.cardWidth = targetDimensions.width;
+          this.cardHeight = targetDimensions.height;
+
+          // Update card back dimensions
+          this.faceDownImage.setDisplaySize(
+            targetDimensions.width,
+            targetDimensions.height
+          );
+
+          // Update face image dimensions
+          this.faceUpImage.setDisplaySize(
+            targetImageDimensions.width,
+            targetImageDimensions.height
+          );
+
+          // Update frame dimensions
+          this.frameImage.setDisplaySize(
+            targetDimensions.width,
+            targetDimensions.height
+          );
+
+          // Update icon positions and sizes
+          this.rankIcon.setPosition(targetRankIconX, targetBadgeY);
+          this.rankIcon.setDisplaySize(targetIconSize, targetIconSize);
+          this.modifierIcon.setPosition(targetModifierIconX, targetBadgeY);
+          this.modifierIcon.setDisplaySize(targetIconSize, targetIconSize);
+
+          // Phase 2: Expand back
+          this.scene.tweens.add({
+            targets: this,
+            scaleX: 1,
+            duration: shrinkDuration,
+            ease: "Power2",
+            onUpdate: () => {
+              this.updateBadgePosition();
+            },
+            onComplete: () => {
+              console.log(
+                `🎴 [Card] moveWithFlip complete: ${this.currentDisplayState} ${
+                  this.isFaceUp ? "faceUp" : "faceDown"
+                }`
+              );
+            },
+          });
+        },
+      });
+    } else {
+      // NO FLIP: Just move and change state without flip animation
+      console.log(`🎴 [Card] No flip needed, just moving and changing state`);
+
+      // Update dimensions immediately
+      this.currentDisplayState = state;
+      this.cardWidth = targetDimensions.width;
+      this.cardHeight = targetDimensions.height;
+
+      // Update card back dimensions
+      this.faceDownImage.setDisplaySize(
+        targetDimensions.width,
+        targetDimensions.height
+      );
+
+      // Update face image dimensions
+      this.faceUpImage.setDisplaySize(
+        targetImageDimensions.width,
+        targetImageDimensions.height
+      );
+
+      // Update frame dimensions
+      this.frameImage.setDisplaySize(
+        targetDimensions.width,
+        targetDimensions.height
+      );
+
+      // Update icon positions and sizes
+      this.rankIcon.setPosition(targetRankIconX, targetBadgeY);
+      this.rankIcon.setDisplaySize(targetIconSize, targetIconSize);
+      this.modifierIcon.setPosition(targetModifierIconX, targetBadgeY);
+      this.modifierIcon.setDisplaySize(targetIconSize, targetIconSize);
+
+      // Then animate just move and rotation (no scaleX change)
+      this.scene.tweens.add({
+        targets: this,
+        x: position.x,
+        y: position.y,
+        angle: targetRotation,
+        duration: duration,
+        ease: "Power2",
+        onUpdate: () => {
+          this.updateBadgePosition();
+        },
+        onComplete: () => {
+          console.log(
+            `🎴 [Card] transition complete: ${this.currentDisplayState} ${
+              this.isFaceUp ? "faceUp" : "faceDown"
+            }`
+          );
+        },
+      });
+    }
+  }
+
+  /**
+   * @deprecated Use transition() instead - kept for backward compatibility with EventBus
+   */
+  public moveWithFlip(
+    targetPosition?: { x: number; y: number },
+    targetState?: CardDisplayState,
+    targetFaceUp?: boolean,
+    duration: number = 0
+  ): void {
+    return this.transition(targetPosition, targetState, targetFaceUp, duration);
+  }
+
+  /**
    * Update badge position to stay at visual top of card
    */
   private updateBadgePosition(): void {
@@ -1014,6 +1191,37 @@ export class Card extends Phaser.GameObjects.Container {
       }
       this.highlightGlow.setVisible(false);
     }
+  }
+
+  /**
+   * Set card data from CardData object
+   * @param cardData - Card data containing number, type, specialty, etc.
+   */
+  public setCardData(cardData: CardData): void {
+    // Set card ID (number)
+    this._cardId = cardData.number;
+
+    this._cardType =
+      cardData.type === "option" ? "Option" : (cardData.specialty as CardType);
+
+    this._cardIcon = isDigivolveOptionCard(cardData.number)
+      ? "Digivolve"
+      : cardData.type === "option"
+      ? "Option"
+      : (cardData.specialty as CardIcon);
+
+    this._cardRank =
+      cardData.type === "option"
+        ? "None"
+        : cardData.isPartner
+        ? "Rp"
+        : (cardData.level as CardRank);
+
+    // Update the face image to show the new card
+    this.updateFaceImage();
+    this.updateFrame();
+    this.updateRankIcon();
+    this.updateIcon();
   }
 
   /**

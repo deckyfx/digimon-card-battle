@@ -1,4 +1,4 @@
-import { type Card as CardData } from "./loaders/cardData";
+import { type Card as CardData } from "../loaders/cardData";
 
 /**
  * BattleBoard Event types for communication between React and Phaser
@@ -65,6 +65,10 @@ export type BattleBoardEvents = {
 
   // Board reset event
   "board:reset": void;
+
+  // Draw card events (debug/game logic)
+  "board:drawPlayerCard": void;
+  "board:drawOpponentCard": void;
 
   // Card creation/destruction events (Phaser side)
   "board:createCard": {

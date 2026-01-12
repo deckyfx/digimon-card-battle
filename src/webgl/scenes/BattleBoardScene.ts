@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { SHOW_FPS_COUNTER } from "../config";
+import { SHOW_FPS_COUNTER, DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT } from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
 
@@ -28,8 +28,20 @@ export class BattleBoardScene extends Phaser.Scene {
   create(): void {
     const { width, height } = this.cameras.main;
 
-    // Create battle board (handles all board rendering)
-    this.battleBoard = new BattleBoard(this, 0, 0);
+    // Conditional rendering based on debug mode
+    if (DEBUG_BATTLEBOARD_OBJECT) {
+      // Create battle board for battle board debugging
+      this.battleBoard = new BattleBoard(this, 0, 0);
+    }
+
+    if (DEBUG_CARD_OBJECT) {
+      // Create demo card for card debugging at deck position
+      this.demoCard = new Card(this, 200, 500, {
+        displayState: "pilled", // Start in pilled state (deck)
+        faceUp: false, // Start face down (deck)
+        listenToEventBus: true, // Enable event bus for debug mode
+      });
+    }
 
     // Create graphics for zone plotting rectangle
     this.zoneGraphics = this.add.graphics();
@@ -46,9 +58,6 @@ export class BattleBoardScene extends Phaser.Scene {
       });
       this.fpsText.setDepth(9999); // Always on top
     }
-
-    // Create demo card for testing
-    // this.demoCard = new Card(this, width / 2, height / 2);
 
     // Scene is ready for development
     console.log("Scene created:", width, "x", height);

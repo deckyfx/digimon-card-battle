@@ -1,9 +1,10 @@
 import Phaser from "phaser";
-import { BattleBoardEventBus } from "../BattleBoardEventBus";
+import { BattleBoardEventBus } from "../eventBuses/BattleBoardEventBus";
 import { useBattleBoardStore } from "../store/battleBoardStore";
 import { FONTS } from "../loaders/fontAssets";
 import { type Card as CardData } from "../loaders/cardData";
 import { Card } from "./Card";
+import { SHOW_DEBUG_BATTLE_BOARD_ZONES } from "../config";
 
 /**
  * UI Zone definitions for the battle board
@@ -591,30 +592,43 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private opponentSupportVisible: boolean = false;
   private isTransitioning: boolean = false;
 
-  // Debug visualization
-  private zonesVisible: boolean = true;
+  // Debug visualization (configured via config.ts)
+  private zonesVisible: boolean = SHOW_DEBUG_BATTLE_BOARD_ZONES;
 
-  // Game state - Card objects (Phaser)
-  private playerHandCards: Map<number, any> = new Map(); // index -> Card object
-  private opponentHandCards: Map<number, any> = new Map();
-  private playerActiveCards: any[] = []; // Stack of Card objects
-  private opponentActiveCards: any[] = [];
-  private playerTopDPCard: any | null = null;
-  private playerTopTrashCard: any | null = null;
-  private opponentTopDPCard: any | null = null;
-  private opponentTopTrashCard: any | null = null;
+  // NEW ARCHITECTURE: Zone-based card tracking
+  // Data layer - tracks which cards are in which zones
+  private playerZones = {
+    deck: [] as CardData[], // deck[0] = top card
+    hand: [null, null, null, null] as (string | null)[], // Fixed 4 slots, stores cardId
+    dp: [] as CardData[], // dp[0] = top card
+    active: [null, null, null] as (string | null)[], // Fixed 3 slots, stores cardId
+    trash: [] as CardData[], // trash[0] = top card
+  };
 
-  // NEW: Deck card data arrays
-  private playerDeck: CardData[] = [];
-  private opponentDeck: CardData[] = [];
-  private playerTrash: CardData[] = [];
-  private opponentTrash: CardData[] = [];
-  private playerDP: CardData[] = [];
-  private opponentDP: CardData[] = [];
+  private opponentZones = {
+    deck: [] as CardData[],
+    hand: [null, null, null, null] as (string | null)[],
+    dp: [] as CardData[],
+    active: [null, null, null] as (string | null)[],
+    trash: [] as CardData[],
+  };
 
-  // Deck pile visual card objects (rendered when deck has cards)
-  private playerDeckPileCard: Card | null = null;
-  private opponentDeckPileCard: Card | null = null;
+  // Visual layer - two-slot pile rendering (top + next card pre-rendered)
+  private pileCards = {
+    player: {
+      deck: { top: null as Card | null, next: null as Card | null },
+      dp: { top: null as Card | null, next: null as Card | null },
+      trash: { top: null as Card | null, next: null as Card | null },
+    },
+    opponent: {
+      deck: { top: null as Card | null, next: null as Card | null },
+      dp: { top: null as Card | null, next: null as Card | null },
+      trash: { top: null as Card | null, next: null as Card | null },
+    },
+  };
+
+  // Visual layer - slot cards (hand, active)
+  private slotCards: Map<string, Card> = new Map(); // key: "player-hand-0", value: Card object
 
   // Game state - Data (synced with Zustand)
   private infoTop: string = "Battle Arena";
@@ -626,13 +640,25 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private playerIsTurn: boolean = false;
   private opponentIsTurn: boolean = false;
 
-  // Counts are now derived from arrays (kept for compatibility, can be removed later)
-  private get playerDeckCount(): number { return this.playerDeck.length; }
-  private get opponentDeckCount(): number { return this.opponentDeck.length; }
-  private get playerTrashCount(): number { return this.playerTrash.length; }
-  private get opponentTrashCount(): number { return this.opponentTrash.length; }
-  private get playerDPCount(): number { return this.playerDP.length; }
-  private get opponentDPCount(): number { return this.opponentDP.length; }
+  // Counts are now derived from zone arrays
+  private get playerDeckCount(): number {
+    return this.playerZones.deck.length;
+  }
+  private get opponentDeckCount(): number {
+    return this.opponentZones.deck.length;
+  }
+  private get playerTrashCount(): number {
+    return this.playerZones.trash.length;
+  }
+  private get opponentTrashCount(): number {
+    return this.opponentZones.trash.length;
+  }
+  private get playerDPCount(): number {
+    return this.playerZones.dp.length;
+  }
+  private get opponentDPCount(): number {
+    return this.opponentZones.dp.length;
+  }
 
   // Win counts (not derivable, still needed)
   private playerWinCount: number = 0;
@@ -657,8 +683,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Draw background or load board image
     this.createBackground();
 
-    // Render zone visualizations for debugging
-    this.renderZones();
+    // Render zone visualizations for debugging (only if enabled)
+    if (this.zonesVisible) {
+      this.renderZones();
+    }
 
     // Create info text displays
     this.createInfoTexts();
@@ -742,17 +770,17 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // NEW: Deck array events (populate with Card data)
     BattleBoardEventBus.on("board:setPlayerDeck", (cards: CardData[]) => {
-      this.playerDeck = cards;
+      this.playerZones.deck = cards;
       useBattleBoardStore.getState().setPlayerDeckCount(cards.length);
-      this.renderDeckPiles(); // Render deck pile visual
+      this.updatePileVisuals("deck", "player"); // Render two-slot pile visual
       this.updateDeckCountText(); // Update deck count text with color
       console.log(`[BattleBoard] Player deck set: ${cards.length} cards`);
     });
 
     BattleBoardEventBus.on("board:setOpponentDeck", (cards: CardData[]) => {
-      this.opponentDeck = cards;
+      this.opponentZones.deck = cards;
       useBattleBoardStore.getState().setOpponentDeckCount(cards.length);
-      this.renderDeckPiles(); // Render deck pile visual
+      this.updatePileVisuals("deck", "opponent"); // Render two-slot pile visual
       this.updateDeckCountText(); // Update deck count text with color
       console.log(`[BattleBoard] Opponent deck set: ${cards.length} cards`);
     });
@@ -784,17 +812,22 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       useBattleBoardStore.getState().setOpponentDPCount(count);
     });
 
-    // Hand events
+    // Hand events (NEW ARCHITECTURE - mostly handled by drawCardToHand now)
+    // These are kept for debug panel manual card placement
     BattleBoardEventBus.on("board:setPlayerHand", ({ index, cardId }) => {
       useBattleBoardStore.getState().setPlayerHand(index, cardId);
       console.log(`[BattleBoard] Player hand[${index}] = ${cardId}`);
-      // TODO: Create/update Card object at hand position
+
+      // Note: drawCardToHand() handles visual updates directly
+      // This event is now primarily for store synchronization
     });
 
     BattleBoardEventBus.on("board:setOpponentHand", ({ index, cardId }) => {
       useBattleBoardStore.getState().setOpponentHand(index, cardId);
       console.log(`[BattleBoard] Opponent hand[${index}] = ${cardId}`);
-      // TODO: Create/update Card object at hand position
+
+      // Note: drawCardToHand() handles visual updates directly
+      // This event is now primarily for store synchronization
     });
 
     // Support visibility events
@@ -811,6 +844,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.setZonesVisible(visible);
     });
 
+    // Draw card events (debug/game logic)
+    BattleBoardEventBus.on("board:drawPlayerCard", () => {
+      this.drawCardToHand("player");
+    });
+
+    BattleBoardEventBus.on("board:drawOpponentCard", () => {
+      this.drawCardToHand("opponent");
+    });
+
     BattleBoardEventBus.on("board:reset", () => {
       useBattleBoardStore.getState().reset();
       this.resetBoard();
@@ -820,38 +862,41 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Reset board to initial state
+   * Reset board to initial state (NEW ARCHITECTURE)
    */
   private resetBoard(): void {
     console.log("🔄 [BattleBoard] Resetting board...");
 
-    // Clear all card objects
-    this.playerHandCards.clear();
-    this.opponentHandCards.clear();
-    this.playerActiveCards = [];
-    this.opponentActiveCards = [];
-    this.playerTopDPCard = null;
-    this.playerTopTrashCard = null;
-    this.opponentTopDPCard = null;
-    this.opponentTopTrashCard = null;
+    // Clear all slot cards (hand, active)
+    this.slotCards.forEach((card) => card.destroy());
+    this.slotCards.clear();
 
-    // Clear deck pile visuals
-    if (this.playerDeckPileCard) {
-      this.playerDeckPileCard.destroy();
-      this.playerDeckPileCard = null;
-    }
-    if (this.opponentDeckPileCard) {
-      this.opponentDeckPileCard.destroy();
-      this.opponentDeckPileCard = null;
-    }
+    // Clear all pile visuals (deck, dp, trash) - two-slot system
+    Object.values(this.pileCards.player).forEach((pile) => {
+      if (pile.top) pile.top.destroy();
+      if (pile.next) pile.next.destroy();
+      pile.top = null;
+      pile.next = null;
+    });
+    Object.values(this.pileCards.opponent).forEach((pile) => {
+      if (pile.top) pile.top.destroy();
+      if (pile.next) pile.next.destroy();
+      pile.top = null;
+      pile.next = null;
+    });
 
-    // Clear deck arrays
-    this.playerDeck = [];
-    this.opponentDeck = [];
-    this.playerTrash = [];
-    this.opponentTrash = [];
-    this.playerDP = [];
-    this.opponentDP = [];
+    // Clear zone data
+    this.playerZones.deck = [];
+    this.playerZones.hand = [null, null, null, null];
+    this.playerZones.dp = [];
+    this.playerZones.active = [null, null, null];
+    this.playerZones.trash = [];
+
+    this.opponentZones.deck = [];
+    this.opponentZones.hand = [null, null, null, null];
+    this.opponentZones.dp = [];
+    this.opponentZones.active = [null, null, null];
+    this.opponentZones.trash = [];
 
     // Reset state
     this.infoTop = "Battle Arena";
@@ -862,7 +907,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.playerInfo2 = "Deck: Starter Deck";
     this.playerIsTurn = false;
     this.opponentIsTurn = false;
-    // Note: counts are now derived from arrays, no need to set them
     this.playerWinCount = 0;
     this.opponentWinCount = 0;
 
@@ -874,6 +918,330 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.updateDeckCountText();
 
     console.log("✅ [BattleBoard] Board reset complete");
+  }
+
+  /**
+   * Draw a card from deck to hand (NEW ARCHITECTURE with two-slot pile system)
+   * Animates card moving from deck pile to hand with smooth pile transitions
+   * @param player - "player" or "opponent"
+   */
+  private drawCardToHand(player: "player" | "opponent"): void {
+    console.log(`🎯 [BattleBoard] drawCardToHand() called for ${player}`);
+
+    const zones = player === "player" ? this.playerZones : this.opponentZones;
+    const pileSlots = this.pileCards[player].deck;
+
+    console.log(`🎯 [BattleBoard] Deck has ${zones.deck.length} cards, pile has top: ${!!pileSlots.top}, next: ${!!pileSlots.next}`);
+
+    // Check if deck has cards
+    if (zones.deck.length === 0) {
+      console.log(`[BattleBoard] ${player} deck is empty, cannot draw`);
+      return;
+    }
+
+    // Find first empty hand slot (indices 0-3)
+    const emptySlot = zones.hand.findIndex((slot) => slot === null);
+    if (emptySlot === -1) {
+      console.log(`[BattleBoard] ${player} hand is full, cannot draw`);
+      return;
+    }
+
+    // Get top card from deck
+    const topCardData = zones.deck[0]!;
+    const topCard = pileSlots.top;
+
+    if (!topCard) {
+      console.log(`[BattleBoard] ${player} deck pile visual not found`);
+      return;
+    }
+
+    console.log(
+      `[BattleBoard] ${player} draws ${topCardData.name} (${topCardData.number}) to hand slot ${emptySlot}`
+    );
+
+    // Get target hand zone position
+    const handZoneKey =
+      player === "player"
+        ? (`PLAYER_HAND_${emptySlot + 1}` as keyof typeof UI_ZONES)
+        : (`OPPONENT_HAND_${emptySlot + 1}` as keyof typeof UI_ZONES);
+    const handZone = UI_ZONES[handZoneKey];
+    const targetX = handZone.x + handZone.width / 2;
+    const targetY = handZone.y + handZone.height / 2;
+
+    topCard.setDepth(200); // Above everything during animation
+
+    // Debug: Check card state before flip
+    console.log(`[BattleBoard] About to flip card:`, {
+      cardId: topCardData.number,
+      rotation: topCard.angle,
+      displayState: topCard.getDisplayState(),
+      isFaceUp: topCard.isFaceUpState(),
+      isTweening: this.scene.tweens.isTweening(topCard)
+    });
+
+    // STEP 1: Just flip in place to test
+    topCard.flip();
+
+    console.log(`[BattleBoard] flip() called, checking if tween started...`);
+
+    // TODO: Uncomment when flip works correctly
+    // // STEP 2: Change to normal state after flip
+    // this.scene.time.delayedCall(300, () => {
+    //   topCard.setDisplayState("normal", false);
+    // });
+
+    // // STEP 3: Move to hand after state change
+    // this.scene.time.delayedCall(300, () => {
+    //   this.scene.tweens.add({
+    //     targets: topCard,
+    //     x: targetX,
+    //     y: targetY,
+    //     duration: 400,
+    //     ease: "Power2",
+    //     onComplete: () => {
+    //       // Animation complete
+    //       topCard.setDepth(100); // Normal hand depth
+
+    //       // Update hand zone data
+    //       zones.hand[emptySlot] = topCardData.number;
+
+    //       // Add to slotCards Map for tracking
+    //       const slotKey = `${player}-hand-${emptySlot}`;
+    //       this.slotCards.set(slotKey, topCard);
+
+    //       // Promote next card to top (next is already visible - no gap!)
+    //       this.promoteNextToTop(player, "deck");
+
+    //       console.log(
+    //         `[BattleBoard] Card ${topCardData.number} placed in ${player} hand slot ${emptySlot}`
+    //       );
+    //     },
+    //   });
+    // });
+
+    // TEMPORARY: Manually complete the draw for testing
+    this.scene.time.delayedCall(700, () => { // 300ms shrink + 300ms expand + 100ms buffer
+      // Update hand zone data
+      zones.hand[emptySlot] = topCardData.number;
+
+      // Add to slotCards Map for tracking
+      const slotKey = `${player}-hand-${emptySlot}`;
+      this.slotCards.set(slotKey, topCard);
+
+      // DON'T call promoteNextToTop yet - it destroys/recreates cards!
+      // this.promoteNextToTop(player, "deck");
+
+      console.log(
+        `[BattleBoard] Card ${topCardData.number} flipped in place (NOT promoting next card yet to avoid destroying the flipping card)`
+      );
+    });
+
+    // Remove from deck data immediately (before animation completes)
+    zones.deck.shift();
+
+    // Update deck count display
+    this.updateDeckCountText();
+  }
+
+  /**
+   * Create a hand card at the specified position
+   * @param player - "player" or "opponent"
+   * @param index - Hand slot index (0-3)
+   * @param cardId - Card ID to display
+   */
+  private createHandCard(
+    player: "player" | "opponent",
+    index: number,
+    cardId: string
+  ): void {
+    // Get the hand zone for this position
+    const handZoneKey =
+      player === "player"
+        ? (`PLAYER_HAND_${index + 1}` as keyof typeof UI_ZONES)
+        : (`OPPONENT_HAND_${index + 1}` as keyof typeof UI_ZONES);
+    const handZone = UI_ZONES[handZoneKey];
+
+    // Calculate center position
+    const centerX = handZone.x + handZone.width / 2;
+    const centerY = handZone.y + handZone.height / 2;
+
+    // Get card data
+    const cardDataObj = this.getCardFromDeck(cardId);
+    if (!cardDataObj) {
+      console.warn(
+        `[BattleBoard] Card ${cardId} not found in any deck for ${player}`
+      );
+      return;
+    }
+
+    // Create the card
+    const card = new Card(this.scene, centerX, centerY);
+    card.setCardData(cardDataObj);
+    card.setDisplayState("normal", false);
+    card.showFaceUp();
+    card.setDepth(100);
+
+    // Add to container and store in hand map
+    this.add(card);
+    if (player === "player") {
+      this.playerHandCards.set(index, card);
+    } else {
+      this.opponentHandCards.set(index, card);
+    }
+
+    console.log(
+      `[BattleBoard] Created ${player} hand card at slot ${index}: ${cardDataObj.name}`
+    );
+  }
+
+  /**
+   * Get card data by ID from player/opponent decks, trash, or DP piles
+   * @param cardId - Card number/ID to find
+   * @returns CardData object or null if not found
+   */
+  private getCardFromDeck(cardId: string): CardData | null {
+    // Search in all decks and piles
+    const allCards = [
+      ...this.playerZones.deck,
+      ...this.opponentZones.deck,
+      ...this.playerZones.trash,
+      ...this.opponentZones.trash,
+      ...this.playerZones.dp,
+      ...this.opponentZones.dp,
+    ];
+
+    return allCards.find((card) => card.number === cardId) || null;
+  }
+
+  /**
+   * Update pile visuals using two-slot rendering (top + next)
+   * This ensures smooth transitions with no visual gaps
+   * @param zone - Which pile zone to update
+   * @param owner - Player or opponent
+   */
+  private updatePileVisuals(
+    zone: "deck" | "dp" | "trash",
+    owner: "player" | "opponent"
+  ): void {
+    const zones = owner === "player" ? this.playerZones : this.opponentZones;
+    const pile = zones[zone];
+    const pileSlots = this.pileCards[owner][zone];
+
+    // Get zone position
+    const zoneKey =
+      owner === "player"
+        ? zone === "deck"
+          ? "PLAYER_DECK_PILE"
+          : zone === "dp"
+          ? "PLAYER_DP_PILE"
+          : "PLAYER_TRASH_PILE"
+        : zone === "deck"
+        ? "OPPONENT_DECK_PILE"
+        : zone === "dp"
+        ? "OPPONENT_DP_PILE"
+        : "OPPONENT_TRASH_PILE";
+    const zoneData = UI_ZONES[zoneKey as keyof typeof UI_ZONES];
+    const centerX = zoneData.x + zoneData.width / 2;
+    const centerY = zoneData.y + zoneData.height / 2;
+
+    // SLOT 1: Top card (pile[0])
+    if (pile.length > 0) {
+      const topCardData = pile[0];
+      const topCardId = topCardData.number;
+
+      // Check if top card needs to be created/updated
+      const needsUpdate =
+        !pileSlots.top ||
+        !(pileSlots.top as any).cardId ||
+        (pileSlots.top as any).cardId !== topCardId;
+
+      if (needsUpdate) {
+        // Destroy old top if exists
+        if (pileSlots.top) {
+          pileSlots.top.destroy();
+        }
+
+        // Create new top card
+        const topCard = new Card(this.scene, centerX, centerY);
+        topCard.setCardData(topCardData);
+        topCard.setDisplayState("pilled", false);
+        topCard.showFaceDown();
+        topCard.setDepth(50); // Top layer
+        (topCard as any).cardId = topCardId; // Store ID for tracking
+
+        this.add(topCard);
+        pileSlots.top = topCard;
+      }
+    } else {
+      // Pile empty - clear top
+      if (pileSlots.top) {
+        pileSlots.top.destroy();
+        pileSlots.top = null;
+      }
+    }
+
+    // SLOT 2: Next card (pile[1]) - pre-rendered behind top
+    if (pile.length > 1) {
+      const nextCardData = pile[1];
+      const nextCardId = nextCardData.number;
+
+      // Check if next card needs to be created/updated
+      const needsUpdate =
+        !pileSlots.next ||
+        !(pileSlots.next as any).cardId ||
+        (pileSlots.next as any).cardId !== nextCardId;
+
+      if (needsUpdate) {
+        // Destroy old next if exists
+        if (pileSlots.next) {
+          pileSlots.next.destroy();
+        }
+
+        // Create new next card (same position, behind top)
+        const nextCard = new Card(this.scene, centerX, centerY);
+        nextCard.setCardData(nextCardData);
+        nextCard.setDisplayState("pilled", false);
+        nextCard.showFaceDown();
+        nextCard.setDepth(49); // Behind top card
+        (nextCard as any).cardId = nextCardId; // Store ID for tracking
+
+        this.add(nextCard);
+        pileSlots.next = nextCard;
+      }
+    } else {
+      // No next card - clear slot
+      if (pileSlots.next) {
+        pileSlots.next.destroy();
+        pileSlots.next = null;
+      }
+    }
+  }
+
+  /**
+   * Promote "next" card to "top" position after top card moves away
+   * Called after top card has animated away but before destroying its reference
+   * @param owner - Player or opponent
+   * @param zone - Which pile zone
+   */
+  private promoteNextToTop(
+    owner: "player" | "opponent",
+    zone: "deck" | "dp" | "trash"
+  ): void {
+    const pileSlots = this.pileCards[owner][zone];
+
+    // Old top is gone (moved to hand/active/etc)
+    // We don't destroy it - it's now being used elsewhere
+    pileSlots.top = null;
+
+    // Promote next to top
+    if (pileSlots.next) {
+      pileSlots.top = pileSlots.next;
+      pileSlots.top.setDepth(50); // Bring to front
+      pileSlots.next = null;
+    }
+
+    // New "next" will be rendered by updatePileVisuals()
+    this.updatePileVisuals(zone, owner);
   }
 
   /**
@@ -993,7 +1361,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         // Check if this is an active area element and calculate x offset based on support visibility
         const isPlayerActive = key.startsWith("PLAYER_ACTIVE_");
         const isOpponentActive = key.startsWith("OPPONENT_ACTIVE_");
-        const isActiveZone = key === "PLAYER_ACTIVE_ZONE" || key === "OPPONENT_ACTIVE_ZONE";
+        const isActiveZone =
+          key === "PLAYER_ACTIVE_ZONE" || key === "OPPONENT_ACTIVE_ZONE";
         let xOffset = 0;
 
         if (isPlayerActive && this.playerSupportVisible) {
@@ -1006,7 +1375,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           // Handle the active zone boxes themselves (for backward compatibility)
           if (key === "PLAYER_ACTIVE_ZONE" && this.playerSupportVisible) {
             xOffset = -this.SLIDE_DISTANCE;
-          } else if (key === "OPPONENT_ACTIVE_ZONE" && this.opponentSupportVisible) {
+          } else if (
+            key === "OPPONENT_ACTIVE_ZONE" &&
+            this.opponentSupportVisible
+          ) {
             xOffset = this.SLIDE_DISTANCE;
           }
         }
@@ -1262,12 +1634,17 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param visible - Whether player support should be visible
    * @param duration - Animation duration in ms (default: 400)
    */
-  public setPlayerSupportVisible(visible: boolean, duration: number = 400): void {
+  public setPlayerSupportVisible(
+    visible: boolean,
+    duration: number = 400
+  ): void {
     if (this.playerSupportVisible === visible) {
       return;
     }
 
-    console.log(`🎬 [BattleBoard] Player support: ${this.playerSupportVisible} → ${visible}`);
+    console.log(
+      `🎬 [BattleBoard] Player support: ${this.playerSupportVisible} → ${visible}`
+    );
     this.playerSupportVisible = visible;
     useBattleBoardStore.getState().setPlayerSupportVisible(visible);
 
@@ -1301,12 +1678,17 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param visible - Whether opponent support should be visible
    * @param duration - Animation duration in ms (default: 400)
    */
-  public setOpponentSupportVisible(visible: boolean, duration: number = 400): void {
+  public setOpponentSupportVisible(
+    visible: boolean,
+    duration: number = 400
+  ): void {
     if (this.opponentSupportVisible === visible) {
       return;
     }
 
-    console.log(`🎬 [BattleBoard] Opponent support: ${this.opponentSupportVisible} → ${visible}`);
+    console.log(
+      `🎬 [BattleBoard] Opponent support: ${this.opponentSupportVisible} → ${visible}`
+    );
     this.opponentSupportVisible = visible;
     useBattleBoardStore.getState().setOpponentSupportVisible(visible);
 
@@ -1342,15 +1724,28 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.zonesVisible = visible;
     useBattleBoardStore.getState().setZonesVisible(visible);
 
-    // Show/hide zone graphics
-    if (this.zoneGraphics) {
-      this.zoneGraphics.setVisible(visible);
-    }
+    if (visible) {
+      // Create zones if they don't exist
+      if (!this.zoneGraphics) {
+        this.renderZones();
+      } else {
+        // Show existing zones
+        this.zoneGraphics.setVisible(true);
+        this.zoneLabels.forEach((label) => {
+          label.setVisible(true);
+        });
+      }
+    } else {
+      // Hide zone graphics
+      if (this.zoneGraphics) {
+        this.zoneGraphics.setVisible(false);
+      }
 
-    // Show/hide zone labels
-    this.zoneLabels.forEach((label) => {
-      label.setVisible(visible);
-    });
+      // Hide zone labels
+      this.zoneLabels.forEach((label) => {
+        label.setVisible(false);
+      });
+    }
 
     console.log(`🎨 [BattleBoard] Zone visibility: ${visible ? "ON" : "OFF"}`);
   }
@@ -1387,14 +1782,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         this.playerDeckPileCard = card;
         this.add(card);
 
-        console.log(`✅ [BattleBoard] Player deck pile card created at (${centerX}, ${centerY}) - ${this.playerDeck.length} cards in deck`);
+        console.log(
+          `✅ [BattleBoard] Player deck pile card created at (${centerX}, ${centerY}) - ${this.playerDeck.length} cards in deck`
+        );
       }
     } else {
       // Destroy card if deck is empty
       if (this.playerDeckPileCard) {
         this.playerDeckPileCard.destroy();
         this.playerDeckPileCard = null;
-        console.log("🗑️ [BattleBoard] Player deck pile card removed (deck empty)");
+        console.log(
+          "🗑️ [BattleBoard] Player deck pile card removed (deck empty)"
+        );
       }
     }
 
@@ -1423,14 +1822,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         this.opponentDeckPileCard = card;
         this.add(card);
 
-        console.log(`✅ [BattleBoard] Opponent deck pile card created at (${centerX}, ${centerY}) - ${this.opponentDeck.length} cards in deck`);
+        console.log(
+          `✅ [BattleBoard] Opponent deck pile card created at (${centerX}, ${centerY}) - ${this.opponentDeck.length} cards in deck`
+        );
       }
     } else {
       // Destroy card if deck is empty
       if (this.opponentDeckPileCard) {
         this.opponentDeckPileCard.destroy();
         this.opponentDeckPileCard = null;
-        console.log("🗑️ [BattleBoard] Opponent deck pile card removed (deck empty)");
+        console.log(
+          "🗑️ [BattleBoard] Opponent deck pile card removed (deck empty)"
+        );
       }
     }
 

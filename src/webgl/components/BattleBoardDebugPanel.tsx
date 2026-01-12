@@ -1,7 +1,7 @@
 import { useBattleBoardStore } from "../store/battleBoardStore";
-import { BattleBoardEventBus } from "../BattleBoardEventBus";
+import { BattleBoardEventBus } from "../eventBuses/BattleBoardEventBus";
 import { cardData } from "../loaders/cardData";
-import { EventBus } from "../EventBus";
+import { CardEventBus } from "../eventBuses/CardEventBus";
 import { useState, useEffect, Suspense } from "react";
 
 /**
@@ -32,7 +32,6 @@ export function BattleBoardDebugPanel() {
     opponentWinCount,
     playerSupportVisible,
     opponentSupportVisible,
-    zonesVisible,
   } = useBattleBoardStore();
 
   // Test functions
@@ -99,13 +98,20 @@ export function BattleBoardDebugPanel() {
     BattleBoardEventBus.emit("board:setOpponentSupport", newOpponentSupport);
   };
 
-  const toggleZones = () => {
-    const newZonesVisible = !zonesVisible;
-    BattleBoardEventBus.emit("board:setZonesVisible", newZonesVisible);
-  };
-
   const testReset = () => {
     BattleBoardEventBus.emit("board:reset", undefined);
+  };
+
+  const drawPlayerCard = () => {
+    console.log("🎲 [DebugPanel] Draw Player Card button clicked - emitting event");
+    BattleBoardEventBus.emit("board:drawPlayerCard", undefined);
+    console.log("🎲 [DebugPanel] Event emitted");
+  };
+
+  const drawOpponentCard = () => {
+    console.log("🎲 [DebugPanel] Draw Opponent Card button clicked - emitting event");
+    BattleBoardEventBus.emit("board:drawOpponentCard", undefined);
+    console.log("🎲 [DebugPanel] Event emitted");
   };
 
   const givePlayerDeck = () => {
@@ -157,11 +163,11 @@ export function BattleBoardDebugPanel() {
     };
 
     // Subscribe to event
-    EventBus.on("system:cardDataLoaded", handleCardDataLoaded);
+    CardEventBus.on("system:cardDataLoaded", handleCardDataLoaded);
 
     // Cleanup listener on unmount
     return () => {
-      EventBus.off("system:cardDataLoaded", handleCardDataLoaded);
+      CardEventBus.off("system:cardDataLoaded", handleCardDataLoaded);
     };
   }, []);
 
@@ -358,7 +364,7 @@ export function BattleBoardDebugPanel() {
                 >
                   {availableCards.map((card) => (
                     <option key={card.number} value={card.number}>
-                      {card.number} - {card.name} ({card.specialty})
+                      {card.number} - {card.name}
                     </option>
                   ))}
                 </select>
@@ -464,16 +470,6 @@ export function BattleBoardDebugPanel() {
               Support
             </button>
           </div>
-          <button
-            onClick={toggleZones}
-            className={`w-full px-4 py-2 rounded text-sm ${
-              zonesVisible
-                ? "bg-purple-600 hover:bg-purple-700"
-                : "bg-gray-600 hover:bg-gray-700"
-            }`}
-          >
-            {zonesVisible ? "✅ Debug Zones ON" : "❌ Debug Zones OFF"}
-          </button>
 
           {/* Deck Population Buttons - Horizontal Split */}
           <div className="flex gap-2">
@@ -502,6 +498,36 @@ export function BattleBoardDebugPanel() {
               Opponent Deck
               <br />
               (Cards 29-58)
+            </button>
+          </div>
+
+          {/* Draw Card Buttons - Horizontal Split */}
+          <div className="flex gap-2">
+            <button
+              onClick={drawPlayerCard}
+              disabled={availableCards.length === 0}
+              className={`flex-1 px-3 py-2 rounded text-xs ${
+                availableCards.length === 0
+                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
+                  : "bg-cyan-600 hover:bg-cyan-700"
+              }`}
+            >
+              Player
+              <br />
+              Draw Card
+            </button>
+            <button
+              onClick={drawOpponentCard}
+              disabled={availableCards.length === 0}
+              className={`flex-1 px-3 py-2 rounded text-xs ${
+                availableCards.length === 0
+                  ? "bg-gray-600 text-gray-400 cursor-not-allowed"
+                  : "bg-pink-600 hover:bg-pink-700"
+              }`}
+            >
+              Opponent
+              <br />
+              Draw Card
             </button>
           </div>
 
