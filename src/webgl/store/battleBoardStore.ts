@@ -141,7 +141,7 @@ const initialState = {
   playerSupportVisible: false,
   opponentSupportVisible: false,
 
-  zonesVisible: true, // Debug zones visible by default during development
+  zonesVisible: false, // Debug zones hidden by default
 };
 
 export const useBattleBoardStore = create<BattleBoardState>((set) => ({

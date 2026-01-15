@@ -16,7 +16,7 @@ export const DEBUG_MODE = true;
  * Show debug zone visualizations on BattleBoard
  * (colored boxes and labels for UI zones)
  */
-export const SHOW_DEBUG_BATTLE_BOARD_ZONES = false;
+export const SHOW_DEBUG_BATTLE_BOARD_ZONES = true;
 
 /**
  * Debug mode switches - toggle which system to debug

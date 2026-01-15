@@ -684,6 +684,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private turnIndicator?: TurnIndicator;
   private currentTurn: "player" | "opponent" = "player";
 
+  // Zone plotting helpers (for debugging - relative to board position)
+  private zonePlottingGraphics?: Phaser.GameObjects.Graphics;
+  private isDraggingZone: boolean = false;
+  private zoneDragStartX: number = 0;
+  private zoneDragStartY: number = 0;
+
   // Debug visualization (configured via config.ts)
   private zonesVisible: boolean = SHOW_DEBUG_BATTLE_BOARD_ZONES;
 
@@ -4144,7 +4150,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
   /**
    * Set zone visibility (for debug purposes)
-   * @param visible - Whether to show zones and labels
+   * @param visible - Whether to show zones and labels, and enable zone plotting
    */
   public setZonesVisible(visible: boolean): void {
     this.zonesVisible = visible;
@@ -4161,6 +4167,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           label.setVisible(true);
         });
       }
+
+      // Enable zone plotting (click and drag to measure)
+      this.enableZonePlotting();
     } else {
       // Hide zone graphics
       if (this.zoneGraphics) {
@@ -4171,9 +4180,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.zoneLabels.forEach((label) => {
         label.setVisible(false);
       });
+
+      // Disable zone plotting
+      this.disableZonePlotting();
     }
 
-    console.log(`🎨 [BattleBoard] Zone visibility: ${visible ? "ON" : "OFF"}`);
+    console.log(`🎨 [BattleBoard] Zone visibility: ${visible ? "ON" : "OFF"} (plotting ${visible ? "enabled" : "disabled"})`);
   }
 
   /**
@@ -4215,6 +4227,115 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.turnIndicator.moveTo(targetY, 500);
 
     console.log(`🔄 [BattleBoard] Turn switched to: ${turn}`);
+  }
+
+  /**
+   * Enable zone plotting for debugging
+   * Allows clicking and dragging to measure zones relative to board position
+   */
+  public enableZonePlotting(): void {
+    // Create graphics for zone plotting
+    this.zonePlottingGraphics = this.scene.add.graphics();
+    this.zonePlottingGraphics.setDepth(10000); // Above everything
+
+    // Make the board interactive for zone plotting
+    this.setInteractive(
+      new Phaser.Geom.Rectangle(0, 0, this.boardWidth, this.boardHeight),
+      Phaser.Geom.Rectangle.Contains
+    );
+
+    // Setup input handlers
+    this.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      // Get pointer position relative to board
+      const localX = pointer.x - this.x;
+      const localY = pointer.y - this.y;
+
+      console.log(`🖱️ [Board Click] x: ${Math.round(localX)}, y: ${Math.round(localY)}`);
+
+      // Start drag tracking
+      this.isDraggingZone = true;
+      this.zoneDragStartX = localX;
+      this.zoneDragStartY = localY;
+    });
+
+    this.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (this.isDraggingZone && this.zonePlottingGraphics) {
+        // Clear previous rectangle
+        this.zonePlottingGraphics.clear();
+
+        // Get pointer position relative to board
+        const localX = pointer.x - this.x;
+        const localY = pointer.y - this.y;
+
+        // Calculate rectangle dimensions
+        const rectX = Math.min(this.zoneDragStartX, localX);
+        const rectY = Math.min(this.zoneDragStartY, localY);
+        const rectWidth = Math.abs(localX - this.zoneDragStartX);
+        const rectHeight = Math.abs(localY - this.zoneDragStartY);
+
+        // Draw rectangle (absolute screen coordinates for graphics)
+        const screenX = this.x + rectX;
+        const screenY = this.y + rectY;
+
+        this.zonePlottingGraphics.lineStyle(2, 0x00ff00, 1);
+        this.zonePlottingGraphics.strokeRect(screenX, screenY, rectWidth, rectHeight);
+        this.zonePlottingGraphics.fillStyle(0x00ff00, 0.2);
+        this.zonePlottingGraphics.fillRect(screenX, screenY, rectWidth, rectHeight);
+      }
+    });
+
+    this.on("pointerup", (pointer: Phaser.Input.Pointer) => {
+      if (this.isDraggingZone) {
+        // Get pointer position relative to board
+        const localX = pointer.x - this.x;
+        const localY = pointer.y - this.y;
+
+        // Calculate rectangle dimensions
+        const rectX = Math.min(this.zoneDragStartX, localX);
+        const rectY = Math.min(this.zoneDragStartY, localY);
+        const rectWidth = Math.abs(localX - this.zoneDragStartX);
+        const rectHeight = Math.abs(localY - this.zoneDragStartY);
+
+        // Log drag completion (relative to board)
+        console.log(
+          `🎯 [Zone Complete] x: ${Math.round(rectX)}, y: ${Math.round(rectY)}, ` +
+          `width: ${Math.round(rectWidth)}, height: ${Math.round(rectHeight)}`
+        );
+
+        this.isDraggingZone = false;
+
+        // Clear the rectangle after a short delay
+        setTimeout(() => {
+          if (this.zonePlottingGraphics) {
+            this.zonePlottingGraphics.clear();
+          }
+        }, 1000);
+      }
+    });
+
+    console.log("🎮 [BattleBoard] Zone plotting enabled (coordinates relative to board)");
+  }
+
+  /**
+   * Disable zone plotting
+   */
+  public disableZonePlotting(): void {
+    // Remove interactive
+    this.removeInteractive();
+
+    // Clear and destroy graphics
+    if (this.zonePlottingGraphics) {
+      this.zonePlottingGraphics.clear();
+      this.zonePlottingGraphics.destroy();
+      this.zonePlottingGraphics = undefined;
+    }
+
+    // Remove all listeners
+    this.off("pointerdown");
+    this.off("pointermove");
+    this.off("pointerup");
+
+    console.log("🎮 [BattleBoard] Zone plotting disabled");
   }
 
   /**
