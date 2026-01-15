@@ -48,6 +48,9 @@ export function BattleBoardDebugPanel() {
   const [playerActiveIndex, setPlayerActiveIndex] = useState(0);
   const [opponentActiveIndex, setOpponentActiveIndex] = useState(0);
 
+  // Track current turn ("player" or "opponent")
+  const [currentTurn, setCurrentTurn] = useState<"player" | "opponent">("player");
+
   // Custom card IDs for deck population (comma-separated)
   const [playerCustomCards, setPlayerCustomCards] = useState("");
   const [opponentCustomCards, setOpponentCustomCards] = useState("");
@@ -77,13 +80,13 @@ export function BattleBoardDebugPanel() {
   };
 
   const testPlayerTurn = () => {
-    BattleBoardEventBus.emit("board:setPlayerTurn", true);
-    BattleBoardEventBus.emit("board:setOpponentTurn", false);
+    setCurrentTurn("player");
+    BattleBoardEventBus.emit("board:switchTurn", "player");
   };
 
   const testOpponentTurn = () => {
-    BattleBoardEventBus.emit("board:setPlayerTurn", false);
-    BattleBoardEventBus.emit("board:setOpponentTurn", true);
+    setCurrentTurn("opponent");
+    BattleBoardEventBus.emit("board:switchTurn", "opponent");
   };
 
   const togglePlayerSupport = () => {
@@ -464,18 +467,34 @@ export function BattleBoardDebugPanel() {
           Test Controls
         </h3>
         <div className="space-y-2">
-          <button
-            onClick={testPlayerTurn}
-            className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 rounded text-sm"
-          >
-            Set Player Turn
-          </button>
-          <button
-            onClick={testOpponentTurn}
-            className="w-full px-4 py-2 bg-red-600 hover:bg-red-700 rounded text-sm"
-          >
-            Set Opponent Turn
-          </button>
+          {/* Turn Indicator Radio Buttons */}
+          <div className="bg-gray-800 p-3 rounded">
+            <label className="text-gray-400 block mb-2 text-sm font-semibold">Current Turn:</label>
+            <div className="flex gap-4">
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="radio"
+                  name="turn"
+                  value="player"
+                  checked={currentTurn === "player"}
+                  onChange={() => testPlayerTurn()}
+                  className="mr-2"
+                />
+                <span className="text-green-400">Player Turn</span>
+              </label>
+              <label className="flex items-center cursor-pointer">
+                <input
+                  type="radio"
+                  name="turn"
+                  value="opponent"
+                  checked={currentTurn === "opponent"}
+                  onChange={() => testOpponentTurn()}
+                  className="mr-2"
+                />
+                <span className="text-red-400">Opponent Turn</span>
+              </label>
+            </div>
+          </div>
 
           {/* Support Zone Toggle Buttons - Horizontal Split */}
           <div className="flex gap-2">

@@ -35,11 +35,11 @@ export const DEBUG_CARD_OBJECT = false;
  * Enables: BattleBoard, BattleBoardDebugPanel
  * Disables: Demo card, CardDebugPanel
  */
-export const DEBUG_BATTLEBOARD_OBJECT = false;
+export const DEBUG_BATTLEBOARD_OBJECT = true;
 
 /**
  * Debug Dialog object (9-patch dialog rendering)
  * Enables: Dialog9Patch testing and visualization
  * Disables: BattleBoard, Card objects
  */
-export const DEBUG_DIALOG_OBJECT = true;
+export const DEBUG_DIALOG_OBJECT = false;

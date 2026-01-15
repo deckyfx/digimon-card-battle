@@ -37,9 +37,8 @@ export function loadBoardBackground(
  * @param scene - Phaser scene to load assets into
  */
 export function loadUIOverlays(scene: Phaser.Scene): void {
-  // Example: Load UI elements as needed
-  // scene.load.image("timer-bg", "/webgl/assets/ui/timer.png");
-  // scene.load.image("turn-indicator", "/webgl/assets/ui/turn-indicator.png");
+  // Turn indicator
+  scene.load.image("1stattck", "/webgl/assets/boards/1stattck.png");
 }
 
 /**

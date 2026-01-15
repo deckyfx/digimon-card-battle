@@ -16,6 +16,7 @@ export type BattleBoardEvents = {
   // Turn events
   "board:setPlayerTurn": boolean;
   "board:setOpponentTurn": boolean;
+  "board:switchTurn": "player" | "opponent"; // NEW: Turn indicator switch event
 
   // Player info events
   "board:setPlayerName": string;

@@ -4,6 +4,7 @@ import { useBattleBoardStore } from "../store/battleBoardStore";
 import { FONTS } from "../loaders/fontAssets";
 import { type Card as CardData } from "../loaders/cardData";
 import { Card } from "./Card";
+import { TurnIndicator } from "./TurnIndicator";
 import { SHOW_DEBUG_BATTLE_BOARD_ZONES } from "../config";
 
 /**
@@ -679,6 +680,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private opponentSupportVisible: boolean = false;
   private isTransitioning: boolean = false;
 
+  // Turn indicator
+  private turnIndicator?: TurnIndicator;
+  private currentTurn: "player" | "opponent" = "player";
+
   // Debug visualization (configured via config.ts)
   private zonesVisible: boolean = SHOW_DEBUG_BATTLE_BOARD_ZONES;
 
@@ -756,6 +761,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Create info text displays
     this.createInfoTexts();
+
+    // Create turn indicator
+    this.createTurnIndicator();
 
     console.log("✅ [BattleBoard] Board initialized");
   }
@@ -872,6 +880,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.opponentIsTurn = isTurn;
       useBattleBoardStore.getState().setOpponentTurn(isTurn);
       console.log(`[BattleBoard] Opponent turn: ${isTurn}`);
+    });
+
+    // Turn indicator switch event
+    BattleBoardEventBus.on("board:switchTurn", (turn) => {
+      this.switchTurn(turn);
     });
 
     // Deck array events
@@ -4164,6 +4177,47 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Create turn indicator
+   * Initializes the turn indicator at the player turn zone
+   */
+  private createTurnIndicator(): void {
+    const playerZone = UI_ZONES.PLAYER_TURN_INDICATOR;
+    const centerX = playerZone.x + playerZone.width / 2;
+    const centerY = playerZone.y + playerZone.height / 2;
+
+    // Create turn indicator at player position (default)
+    this.turnIndicator = new TurnIndicator(this.scene, centerX, centerY);
+    this.add(this.turnIndicator);
+
+    console.log("🔄 [BattleBoard] Turn indicator created at player position");
+  }
+
+  /**
+   * Switch turn indicator between player and opponent
+   * @param turn - Which player's turn it is
+   */
+  private switchTurn(turn: "player" | "opponent"): void {
+    if (!this.turnIndicator) {
+      console.warn("[BattleBoard] Turn indicator not initialized");
+      return;
+    }
+
+    this.currentTurn = turn;
+
+    // Get target zone based on turn
+    const targetZone = turn === "player"
+      ? UI_ZONES.PLAYER_TURN_INDICATOR
+      : UI_ZONES.OPPONENT_TURN_INDICATOR;
+
+    const targetY = targetZone.y + targetZone.height / 2;
+
+    // Move indicator to new position with tween
+    this.turnIndicator.moveTo(targetY, 500);
+
+    console.log(`🔄 [BattleBoard] Turn switched to: ${turn}`);
+  }
+
+  /**
    * Update board state
    * Called every frame if needed
    */
@@ -4228,6 +4282,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     if (this.opponentDPTween) {
       this.opponentDPTween.stop();
       this.opponentDPTween.remove();
+    }
+
+    // Destroy turn indicator
+    if (this.turnIndicator) {
+      this.turnIndicator.destroy();
     }
 
     super.destroy(fromScene);
