@@ -21,7 +21,7 @@ interface CardInfoState {
 
 const initialState = {
   zonesVisible: false, // Debug zones hidden by default
-  displayMode: "top" as "hidden" | "top" | "bottom", // Default to top position
+  displayMode: "hidden" as "hidden" | "top" | "bottom", // Hidden by default, shows on card hover
 };
 
 export const useCardInfoStore = create<CardInfoState>((set) => ({

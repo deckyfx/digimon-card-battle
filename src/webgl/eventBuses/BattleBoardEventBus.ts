@@ -113,6 +113,10 @@ export type BattleBoardEvents = {
   "board:setPlayerActiveHP": number;
   "board:setOpponentActiveHP": number;
 
+  // Card hover events (CardInfo display integration)
+  "card:hovered": { unique_id: string };
+  "card:unhovered": {};
+
   // Card creation/destruction events (Phaser side)
   "board:createCard": {
     cardId: string;

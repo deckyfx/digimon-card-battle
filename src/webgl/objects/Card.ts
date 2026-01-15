@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { CardEventBus } from "../eventBuses/CardEventBus";
+import { BattleBoardEventBus } from "../eventBuses/BattleBoardEventBus";
 import { type Card as CardData } from "../loaders/cardData";
 import { isDigivolveOptionCard } from "../../system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
@@ -77,6 +78,9 @@ export interface CardOptions {
   faceUp?: boolean; // Initial face up state (default: false)
   displayState?: CardDisplayState; // Initial display state (default: "normal")
   listenToEventBus?: boolean; // Whether to set up event bus listeners (default: false, only for debug)
+  unique_id?: string; // Unique identifier for this card instance (for duplicate cards in deck)
+  owner?: "player" | "opponent"; // Card owner for BattleBoard integration
+  cardPosition?: string; // Card position for BattleBoard integration (e.g., "hand-0", "active-0", "trash")
 }
 
 export class Card extends Phaser.GameObjects.Container {
@@ -95,6 +99,11 @@ export class Card extends Phaser.GameObjects.Container {
   private _iconVisible: boolean = true; // Track modifier icon visibility
   private _displayHP: boolean = false; // Whether to display HP bar
   private _HP: number = 0; // Current HP value
+
+  // BattleBoard integration properties
+  public unique_id?: string; // Unique identifier for this card instance (handles duplicate cards)
+  public owner?: "player" | "opponent"; // Card owner
+  public cardPosition?: string; // Card position in BattleBoard (renamed from 'position' to avoid Phaser Container conflict)
 
   // Visual elements
   private frameImage!: Phaser.GameObjects.Image; // Card frame (type-based)
@@ -137,6 +146,17 @@ export class Card extends Phaser.GameObjects.Container {
 
     if (options?.faceUp !== undefined) {
       this.isFaceUp = options.faceUp;
+    }
+
+    // Set BattleBoard integration properties
+    if (options?.unique_id) {
+      this.unique_id = options.unique_id;
+    }
+    if (options?.owner) {
+      this.owner = options.owner;
+    }
+    if (options?.cardPosition) {
+      this.cardPosition = options.cardPosition;
     }
 
     this.createParticleTexture();
@@ -710,10 +730,22 @@ export class Card extends Phaser.GameObjects.Container {
     // Highlight on hover
     this.on("pointerover", () => {
       this.setHighlight(true);
+
+      // Emit event for BattleBoard integration (CardInfo display)
+      if (this.unique_id) {
+        BattleBoardEventBus.emit("card:hovered", {
+          unique_id: this.unique_id,
+        });
+      }
     });
 
     this.on("pointerout", () => {
       this.setHighlight(false);
+
+      // Emit event for BattleBoard integration (hide CardInfo)
+      if (this.unique_id) {
+        BattleBoardEventBus.emit("card:unhovered", {});
+      }
     });
 
     // Note: Click-to-flip disabled

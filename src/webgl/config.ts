@@ -35,7 +35,7 @@ export const DEBUG_CARD_OBJECT = false;
  * Enables: BattleBoard, BattleBoardDebugPanel
  * Disables: Demo card, CardDebugPanel
  */
-export const DEBUG_BATTLEBOARD_OBJECT = false;
+export const DEBUG_BATTLEBOARD_OBJECT = true;
 
 /**
  * Debug Dialog object (9-patch dialog rendering)
@@ -47,6 +47,6 @@ export const DEBUG_DIALOG_OBJECT = false;
 /**
  * Debug CardInfo object (card information display panel)
  * Enables: CardInfo rendering with zone plotting, CardInfoDebugPanel
- * Disables: BattleBoard, Card objects, Dialog
+ * Can be used together with DEBUG_BATTLEBOARD_OBJECT for card highlighting
  */
-export const DEBUG_CARDINFO_OBJECT = true;
+export const DEBUG_CARDINFO_OBJECT = false;

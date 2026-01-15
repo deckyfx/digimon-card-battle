@@ -4,6 +4,7 @@ import { useBattleBoardStore } from "../store/battleBoardStore";
 import { FONTS } from "../loaders/fontAssets";
 import { type Card as CardData } from "../loaders/cardData";
 import { Card } from "./Card";
+import { CardInfo } from "./CardInfo";
 import { TurnIndicator } from "./TurnIndicator";
 import { SHOW_DEBUG_BATTLE_BOARD_ZONES } from "../config";
 
@@ -27,11 +28,17 @@ export type CardPosition =
  * Client-side card data with ownership and position info
  */
 export interface ClientCard {
+  unique_id: string; // Unique identifier for this card instance (e.g., "player-0", "opponent-15")
   cardData: CardData;
   owner: CardOwner;
   position: CardPosition;
   cardObject?: Card; // Reference to the Phaser Card object when rendered
 }
+
+/**
+ * CardInfo position type for zones
+ */
+export type CardInfoPosition = "top" | "bottom" | "none";
 
 /**
  * UI Zone definitions for the battle board
@@ -45,6 +52,7 @@ export const UI_ZONES = {
     height: 37,
     color: 0xff6b6b, // Red
     label: "Info Area (Top)",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   INFO_AREA_BOTTOM: {
     x: 40,
@@ -53,6 +61,7 @@ export const UI_ZONES = {
     height: 37,
     color: 0x4ecdc4, // Teal
     label: "Info Area (Bottom)",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_INFO_1: {
     x: 130,
@@ -61,6 +70,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0xf39c12, // Orange
     label: "Opponent Info 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_INFO_2: {
     x: 660,
@@ -69,6 +79,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0xe67e22, // Dark Orange
     label: "Opponent Info 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_INFO_1: {
     x: 130,
@@ -77,6 +88,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0x3498db, // Blue
     label: "Player Info 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_INFO_2: {
     x: 660,
@@ -85,6 +97,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0x2980b9, // Dark Blue
     label: "Player Info 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   // Win indicators (3 per player, stacked vertically)
   OPPONENT_WIN_INDICATOR_1: {
@@ -94,6 +107,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0xe74c3c, // Bright Red
     label: "Opp Win 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_WIN_INDICATOR_2: {
     x: 131,
@@ -102,6 +116,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0xc0392b, // Dark Red
     label: "Opp Win 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_WIN_INDICATOR_3: {
     x: 131,
@@ -110,6 +125,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0xa93226, // Darker Red
     label: "Opp Win 3",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_WIN_INDICATOR_1: {
     x: 1018,
@@ -118,6 +134,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0x27ae60, // Bright Green
     label: "Player Win 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_WIN_INDICATOR_2: {
     x: 1018,
@@ -126,6 +143,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0x229954, // Dark Green
     label: "Player Win 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_WIN_INDICATOR_3: {
     x: 1018,
@@ -134,6 +152,7 @@ export const UI_ZONES = {
     height: 43,
     color: 0x1e8449, // Darker Green
     label: "Player Win 3",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   // Hand zones (4 cards each, normal size: 160x145)
   // Bounding box: x=277, y=131, width=683, height=146
@@ -146,6 +165,7 @@ export const UI_ZONES = {
     height: 146, // From bounding box
     color: 0x9b59b6, // Purple
     label: "Opp Hand 1",
+    cardInfoPosition: "bottom" as CardInfoPosition,
   },
   OPPONENT_HAND_2: {
     x: 448,
@@ -154,6 +174,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x8e44ad, // Dark Purple
     label: "Opp Hand 2",
+    cardInfoPosition: "bottom" as CardInfoPosition,
   },
   OPPONENT_HAND_3: {
     x: 620,
@@ -162,6 +183,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x7d3c98, // Darker Purple
     label: "Opp Hand 3",
+    cardInfoPosition: "bottom" as CardInfoPosition,
   },
   OPPONENT_HAND_4: {
     x: 795,
@@ -170,6 +192,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x6c3483, // Darkest Purple
     label: "Opp Hand 4",
+    cardInfoPosition: "bottom" as CardInfoPosition,
   },
   // Player hand bounding box: x=319, y=455, width=683, height=149
   // end_x = 319 + 683 = 1002, card_width=160
@@ -181,6 +204,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x1abc9c, // Turquoise
     label: "Player Hand 1",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_HAND_2: {
     x: 490,
@@ -189,6 +213,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x16a085, // Dark Turquoise
     label: "Player Hand 2",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_HAND_3: {
     x: 661,
@@ -197,6 +222,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x138d75, // Darker Turquoise
     label: "Player Hand 3",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_HAND_4: {
     x: 833,
@@ -205,6 +231,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0x117a65, // Darkest Turquoise
     label: "Player Hand 4",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   // Deck & Trash piles (pilled state: rotated -90°)
   // CardDimensions.pilled: width=60, height=96, rotation=-90°
@@ -217,6 +244,7 @@ export const UI_ZONES = {
     height: 60, // Visual height after -90° rotation
     color: 0xf1c40f, // Yellow
     label: "Opp Deck",
+    cardInfoPosition: "bottom" as CardInfoPosition, // Show blank "???" info for face-down cards
   },
   OPPONENT_TRASH_PILE: {
     x: 965,
@@ -225,6 +253,7 @@ export const UI_ZONES = {
     height: 60,
     color: 0xe67e22, // Dark Yellow/Orange
     label: "Opp Trash",
+    cardInfoPosition: "bottom" as CardInfoPosition,
   },
 
   PLAYER_TRASH_PILE: {
@@ -234,6 +263,7 @@ export const UI_ZONES = {
     height: 60,
     color: 0x2ecc71, // Green
     label: "Player Trash",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_DECK_PILE: {
     x: 208,
@@ -242,6 +272,7 @@ export const UI_ZONES = {
     height: 60,
     color: 0x27ae60, // Dark Green
     label: "Player Deck",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   // Deck & Trash count displays
   OPPONENT_TRASH_COUNT: {
@@ -251,6 +282,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0xd35400, // Dark Orange
     label: "Opp Trash Cnt",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_DECK_COUNT: {
     x: 1075, // Same x as trash count
@@ -259,6 +291,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0xe67e22, // Orange
     label: "Opp Deck Cnt",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_TRASH_COUNT: {
     x: 129,
@@ -267,6 +300,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0x1abc9c, // Turquoise
     label: "Player Trash Cnt",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_DECK_COUNT: {
     x: 129,
@@ -275,6 +309,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0x16a085, // Dark Turquoise
     label: "Player Deck Cnt",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   // Turn indicators (vertical mirror)
   OPPONENT_TURN_INDICATOR: {
@@ -284,6 +319,7 @@ export const UI_ZONES = {
     height: 155,
     color: 0xe74c3c, // Red
     label: "Opp Turn",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_TURN_INDICATOR: {
     x: 1162,
@@ -292,6 +328,7 @@ export const UI_ZONES = {
     height: 155,
     color: 0x3498db, // Blue
     label: "Player Turn",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   // Support card slots (normal card size: 160x145)
   // Measured bounding box: x=478, y=329, width=165, height=167
@@ -302,6 +339,7 @@ export const UI_ZONES = {
     height: 146, // From bounding box
     color: 0x9b59b6, // Purple
     label: "Player Supp 1",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   OPPONENT_SUPPORT_SLOT: {
     x: 642,
@@ -310,6 +348,7 @@ export const UI_ZONES = {
     height: 145,
     color: 0x8e44ad, // Dark Purple
     label: "Opp Supp 1",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
 
   // Player Active Area - Elements that shift when support is revealed
@@ -320,6 +359,7 @@ export const UI_ZONES = {
     height: 20,
     color: 0x3498db, // Blue
     label: "Player Digi Name",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_COUNT: {
     x: 168,
@@ -328,6 +368,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0xe74c3c, // Red
     label: "Player DP",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_PILE: {
     x: 162,
@@ -336,6 +377,7 @@ export const UI_ZONES = {
     height: 70, // CardDimensions.stocked.height
     color: 0xf39c12, // Orange
     label: "Player DP Pile",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_1: {
     x: 168, // 171 - 3
@@ -344,6 +386,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c, // Turquoise
     label: "P DP 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_2: {
     x: 184, // 187 - 3
@@ -352,6 +395,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_3: {
     x: 200, // 203 - 3
@@ -360,6 +404,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 3",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_4: {
     x: 216, // 219 - 3
@@ -368,6 +413,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 4",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_5: {
     x: 168, // 171 - 3
@@ -376,6 +422,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 5",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_6: {
     x: 184, // 187 - 3
@@ -384,6 +431,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 6",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_7: {
     x: 200, // 203 - 3
@@ -392,6 +440,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 7",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_8: {
     x: 216, // 219 - 3
@@ -400,6 +449,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x1abc9c,
     label: "P DP 8",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_ATTACK_C: {
     x: 315, // 318 - 5
@@ -408,6 +458,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0xe74c3c, // Red
     label: "P Atk C",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_ATTACK_T: {
     x: 315,
@@ -416,6 +467,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0xc0392b, // Dark Red
     label: "P Atk T",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_ATTACK_X: {
     x: 315,
@@ -424,6 +476,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0xa93226, // Darker Red
     label: "P Atk X",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_X_EFFECT: {
     x: 247,
@@ -432,6 +485,7 @@ export const UI_ZONES = {
     height: 26,
     color: 0x9b59b6, // Purple
     label: "P X Effect",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DIGIMON_CARD: {
     x: 441,
@@ -440,6 +494,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0xf39c12, // Orange
     label: "P Digimon",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
 
   // Opponent Active Area - Elements that shift when support is revealed
@@ -450,6 +505,7 @@ export const UI_ZONES = {
     height: 20,
     color: 0x2980b9, // Dark Blue
     label: "Opp Digi Name",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_COUNT: {
     x: 1035,
@@ -458,6 +514,7 @@ export const UI_ZONES = {
     height: 35,
     color: 0xc0392b, // Dark Red
     label: "Opp DP",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_PILE: {
     x: 1035,
@@ -466,6 +523,7 @@ export const UI_ZONES = {
     height: 70,
     color: 0xe67e22, // Dark Orange
     label: "Opp DP Pile",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_1: {
     x: 1041, // 1047 - 6
@@ -474,6 +532,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085, // Dark Turquoise
     label: "O DP 1",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_2: {
     x: 1057, // 1063 - 6
@@ -482,6 +541,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 2",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_3: {
     x: 1073, // 1079 - 6
@@ -490,6 +550,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 3",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_4: {
     x: 1089, // 1095 - 6
@@ -498,6 +559,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 4",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_5: {
     x: 1041, // 1047 - 6
@@ -506,6 +568,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 5",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_6: {
     x: 1057, // 1063 - 6
@@ -514,6 +577,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 6",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_7: {
     x: 1073, // 1079 - 6
@@ -522,6 +586,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 7",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_8: {
     x: 1089, // 1095 - 6
@@ -530,6 +595,7 @@ export const UI_ZONES = {
     height: 10,
     color: 0x16a085,
     label: "O DP 8",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_ATTACK_C: {
     x: 911, // 916 - 5
@@ -538,6 +604,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0x3498db, // Blue
     label: "O Atk C",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_ATTACK_T: {
     x: 911,
@@ -546,6 +613,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0x2980b9, // Dark Blue
     label: "O Atk T",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_ATTACK_X: {
     x: 911,
@@ -554,6 +622,7 @@ export const UI_ZONES = {
     height: 33,
     color: 0x1f618d, // Darker Blue
     label: "O Atk X",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_X_EFFECT: {
     x: 845,
@@ -562,6 +631,7 @@ export const UI_ZONES = {
     height: 26,
     color: 0x8e44ad, // Dark Purple
     label: "O X Effect",
+    cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DIGIMON_CARD: {
     x: 670, // Horizontal mirror: 1280 - 441 - 186 = 653
@@ -570,6 +640,7 @@ export const UI_ZONES = {
     height: 146,
     color: 0xe67e22, // Dark Orange
     label: "O Digimon",
+    cardInfoPosition: "top" as CardInfoPosition,
   },
 } as const;
 
@@ -693,6 +764,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   // Debug visualization (configured via config.ts)
   private zonesVisible: boolean = SHOW_DEBUG_BATTLE_BOARD_ZONES;
 
+  // CardInfo reference for showing card details on hover
+  private cardInfo?: CardInfo;
+
   // Client-side card collections (30 cards each)
   // Each card knows its owner and position
   private playerCards: ClientCard[] = [];
@@ -746,6 +820,155 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Add to scene's display list
     scene.add.existing(this as unknown as Phaser.GameObjects.GameObject);
+  }
+
+  /**
+   * Set CardInfo reference for showing card details
+   * @param cardInfo - CardInfo object instance
+   */
+  public setCardInfo(cardInfo: CardInfo): void {
+    this.cardInfo = cardInfo;
+    console.log("✅ [BattleBoard] CardInfo connected for card highlighting");
+  }
+
+  /**
+   * Show CardInfo for a specific card based on its zone position
+   * @param card - ClientCard to display
+   */
+  private showCardInfoForCard(card: ClientCard): void {
+    console.log(`🔍 [BattleBoard] showCardInfoForCard called for ${card.cardData.name}`);
+
+    if (!this.cardInfo) {
+      console.warn(`⚠️ [BattleBoard] No cardInfo reference!`);
+      return;
+    }
+
+    if (!card.cardObject) {
+      console.warn(`⚠️ [BattleBoard] No cardObject for ${card.cardData.name}!`);
+      return;
+    }
+
+    // Get the zone key for this card's position
+    const zoneKey = this.getZoneKeyForPosition(card.owner, card.position);
+    console.log(`📍 [BattleBoard] Zone key for ${card.position}: ${zoneKey}`);
+
+    if (!zoneKey) {
+      console.warn(`⚠️ [BattleBoard] No zone key found for position: ${card.position}`);
+      return;
+    }
+
+    const zone = UI_ZONES[zoneKey];
+    const cardInfoPosition = zone.cardInfoPosition;
+    console.log(`📍 [BattleBoard] Zone cardInfoPosition: ${cardInfoPosition}`);
+
+    // Only show if the zone has a valid cardInfoPosition (not "none")
+    if (cardInfoPosition === "none") {
+      console.log(`⏭️ [BattleBoard] Skipping CardInfo display for zone with position "none"`);
+      return;
+    }
+
+    // Set the CardInfo display mode
+    console.log(`✨ [BattleBoard] Setting CardInfo display mode to: ${cardInfoPosition}`);
+    this.cardInfo.setDisplayMode(cardInfoPosition);
+
+    // Check if card is face up - prevent peeking at face-down cards!
+    const isFaceUp = card.cardObject.isFaceUpState();
+    console.log(`🔍 [BattleBoard] Card face state: ${isFaceUp ? "face up" : "face down"}`);
+
+    if (!isFaceUp) {
+      // Face-down card: Show blank data with mystery text for support cards
+      const isSupport = card.position === "support";
+      const blankCardData = this.createBlankCardData(isSupport);
+      console.log(`🔒 [BattleBoard] Showing blank CardInfo for face-down card (support: ${isSupport})`);
+      this.cardInfo.setCardData(blankCardData);
+    } else {
+      // Face-up card: Show real data
+      console.log(`✨ [BattleBoard] Setting CardInfo card data: ${card.cardData.name}`);
+      this.cardInfo.setCardData(card.cardData);
+    }
+
+    console.log(`📄 [BattleBoard] Showing CardInfo for ${isFaceUp ? card.cardData.name : "hidden card"} at ${cardInfoPosition}`);
+  }
+
+  /**
+   * Create blank card data for face-down cards
+   * @param isSupport - Whether this is a support card (shows mystery text)
+   * @returns Blank CardData object
+   */
+  private createBlankCardData(isSupport: boolean): CardData {
+    return {
+      type: "digimon",
+      name: "???",
+      number: "???",
+      level: "???",
+      specialty: "Fire",
+      hp: 0,
+      dpr: 0,
+      dpb: 0,
+      cAttack: "",
+      cPow: 0,
+      tAttack: "",
+      tPow: 0,
+      xAttack: "",
+      xPow: 0,
+      xEffect: "",
+      xEffectSpeed: 0,
+      support: isSupport
+        ? "All Or Nothing! This card effect is mystery until it revealed."
+        : "",
+      supportSpeed: 0,
+      isPartner: false,
+      imgSrc: "",
+      isDigimon: true,
+      isOption: false,
+    };
+  }
+
+  /**
+   * Hide CardInfo
+   */
+  private hideCardInfo(): void {
+    if (!this.cardInfo) return;
+    this.cardInfo.setDisplayMode("hidden");
+  }
+
+  /**
+   * Get the zone key for a card based on its owner and position
+   * @param owner - Card owner ("player" | "opponent")
+   * @param position - Card position
+   * @returns Zone key or undefined
+   */
+  private getZoneKeyForPosition(owner: CardOwner, position: CardPosition): keyof typeof UI_ZONES | undefined {
+    // Map position to zone key
+    if (position === "deck") {
+      return owner === "player" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+    }
+    if (position === "trash") {
+      return owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    }
+    if (position === "support") {
+      return owner === "player" ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
+    }
+    if (position === "hand-0") {
+      return owner === "player" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
+    }
+    if (position === "hand-1") {
+      return owner === "player" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
+    }
+    if (position === "hand-2") {
+      return owner === "player" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
+    }
+    if (position === "hand-3") {
+      return owner === "player" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
+    }
+    if (position.startsWith("active-")) {
+      return owner === "player" ? "PLAYER_ACTIVE_DIGIMON_CARD" : "OPPONENT_ACTIVE_DIGIMON_CARD";
+    }
+    if (position.startsWith("dp-")) {
+      return owner === "player" ? "PLAYER_ACTIVE_DP_PILE" : "OPPONENT_ACTIVE_DP_PILE";
+    }
+
+    return undefined;
   }
 
   /**
@@ -1111,6 +1334,25 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.setAttackPower("opponent", "X", value);
     });
 
+    // Card hover events for CardInfo integration
+    BattleBoardEventBus.on("card:hovered", (data) => {
+      console.log(`🖱️ [BattleBoard] Card hovered: ${data.unique_id}`);
+
+      // Find the card by unique_id (handles duplicate cards in deck)
+      const card = [...this.playerCards, ...this.opponentCards].find(c => c.unique_id === data.unique_id);
+
+      if (card) {
+        this.showCardInfoForCard(card);
+      } else {
+        console.warn(`⚠️ [BattleBoard] Card not found: ${data.unique_id}`);
+      }
+    });
+
+    BattleBoardEventBus.on("card:unhovered", () => {
+      console.log(`🖱️ [BattleBoard] Card unhovered`);
+      this.hideCardInfo();
+    });
+
     console.log("✅ [BattleBoard] EventBus listeners ready");
   }
 
@@ -1142,8 +1384,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private initializePlayerCards(playerDeck: CardData[]): void {
     console.log("🎴 [BattleBoard] Initializing player card collection...");
 
-    // Initialize player cards (30 cards)
-    this.playerCards = playerDeck.map((cardData) => ({
+    // Initialize player cards (30 cards) with unique IDs
+    this.playerCards = playerDeck.map((cardData, index) => ({
+      unique_id: `player-${index}`, // Unique ID for this card instance
       cardData,
       owner: "player" as CardOwner,
       position: "deck" as CardPosition,
@@ -1159,8 +1402,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private initializeOpponentCards(opponentDeck: CardData[]): void {
     console.log("🎴 [BattleBoard] Initializing opponent card collection...");
 
-    // Initialize opponent cards (30 cards)
-    this.opponentCards = opponentDeck.map((cardData) => ({
+    // Initialize opponent cards (30 cards) with unique IDs
+    this.opponentCards = opponentDeck.map((cardData, index) => ({
+      unique_id: `opponent-${index}`, // Unique ID for this card instance
       cardData,
       owner: "opponent" as CardOwner,
       position: "deck" as CardPosition,
@@ -1274,6 +1518,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         displayState,
         faceUp,
         listenToEventBus: false, // Production mode - no event bus
+        unique_id: clientCard.unique_id, // Pass unique_id for CardInfo integration (handles duplicate cards)
+        owner: clientCard.owner, // Pass owner for CardInfo integration
+        cardPosition: clientCard.position, // Pass position for CardInfo integration
       });
 
       // Add to container
@@ -1287,6 +1534,22 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
       // Store reference
       clientCard.cardObject = cardObject;
+
+      // Add hover events for face-up cards to show CardInfo
+      if (faceUp && this.cardInfo) {
+        cardObject.setInteractive();
+        console.log(`🔗 [BattleBoard] Adding hover events to card: ${clientCard.cardData.name} at ${clientCard.position}`);
+        cardObject.on("pointerover", () => {
+          console.log(`🖱️ [BattleBoard] Pointer over card: ${clientCard.cardData.name}`);
+          this.showCardInfoForCard(clientCard);
+        });
+        cardObject.on("pointerout", () => {
+          console.log(`🖱️ [BattleBoard] Pointer out from card`);
+          this.hideCardInfo();
+        });
+      } else {
+        console.log(`⏭️ [BattleBoard] Skipping hover events for card: ${clientCard.cardData.name} (faceUp=${faceUp}, cardInfo=${!!this.cardInfo})`);
+      }
     }
 
     console.log(`✅ [BattleBoard] Rendered ${this.playerCards.length} player cards`);
@@ -1332,6 +1595,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         displayState,
         faceUp,
         listenToEventBus: false, // Production mode - no event bus
+        unique_id: clientCard.unique_id, // Pass unique_id for CardInfo integration (handles duplicate cards)
+        owner: clientCard.owner, // Pass owner for CardInfo integration
+        cardPosition: clientCard.position, // Pass position for CardInfo integration
       });
 
       // Add to container
@@ -1345,6 +1611,22 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
       // Store reference
       clientCard.cardObject = cardObject;
+
+      // Add hover events for face-up cards to show CardInfo
+      if (faceUp && this.cardInfo) {
+        cardObject.setInteractive();
+        console.log(`🔗 [BattleBoard] Adding hover events to card: ${clientCard.cardData.name} at ${clientCard.position}`);
+        cardObject.on("pointerover", () => {
+          console.log(`🖱️ [BattleBoard] Pointer over card: ${clientCard.cardData.name}`);
+          this.showCardInfoForCard(clientCard);
+        });
+        cardObject.on("pointerout", () => {
+          console.log(`🖱️ [BattleBoard] Pointer out from card`);
+          this.hideCardInfo();
+        });
+      } else {
+        console.log(`⏭️ [BattleBoard] Skipping hover events for card: ${clientCard.cardData.name} (faceUp=${faceUp}, cardInfo=${!!this.cardInfo})`);
+      }
     }
 
     console.log(`✅ [BattleBoard] Rendered ${this.opponentCards.length} opponent cards`);

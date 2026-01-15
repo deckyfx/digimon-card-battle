@@ -34,8 +34,17 @@ export class BattleBoardScene extends Phaser.Scene {
 
     // Conditional rendering based on debug mode
     if (DEBUG_BATTLEBOARD_OBJECT) {
+      // Create CardInfo for BattleBoard card highlighting
+      this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
+
       // Create battle board for battle board debugging
       this.battleBoard = new BattleBoard(this, 0, 0);
+
+      // Connect CardInfo to BattleBoard for card highlighting
+      this.battleBoard.setCardInfo(this.cardInfo);
+    } else if (DEBUG_CARDINFO_OBJECT) {
+      // Create standalone CardInfo for CardInfo debugging only
+      this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
     }
 
     if (DEBUG_CARD_OBJECT) {
@@ -45,11 +54,6 @@ export class BattleBoardScene extends Phaser.Scene {
         faceUp: false, // Start face down (deck)
         listenToEventBus: true, // Enable event bus for debug mode
       });
-    }
-
-    if (DEBUG_CARDINFO_OBJECT) {
-      // Create CardInfo for card info debugging at TOP_POSITION
-      this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
     }
 
     if (DEBUG_DIALOG_OBJECT) {

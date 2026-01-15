@@ -165,6 +165,9 @@ export class CardInfo extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y);
 
+    // Set depth to render above BattleBoard and all cards
+    this.setDepth(1000);
+
     // Add to scene
     scene.add.existing(this);
 
@@ -179,6 +182,12 @@ export class CardInfo extends Phaser.GameObjects.Container {
     if (initialZonesVisible) {
       this.enableZonePlotting();
       this.renderZones();
+    }
+
+    // Set initial visibility based on display mode
+    const initialDisplayMode = useCardInfoStore.getState().displayMode;
+    if (initialDisplayMode === "hidden") {
+      this.setVisible(false);
     }
 
     console.log(
