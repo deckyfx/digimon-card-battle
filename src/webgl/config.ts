@@ -35,7 +35,7 @@ export const DEBUG_CARD_OBJECT = false;
  * Enables: BattleBoard, BattleBoardDebugPanel
  * Disables: Demo card, CardDebugPanel
  */
-export const DEBUG_BATTLEBOARD_OBJECT = true;
+export const DEBUG_BATTLEBOARD_OBJECT = false;
 
 /**
  * Debug Dialog object (9-patch dialog rendering)
@@ -50,3 +50,10 @@ export const DEBUG_DIALOG_OBJECT = false;
  * Can be used together with DEBUG_BATTLEBOARD_OBJECT for card highlighting
  */
 export const DEBUG_CARDINFO_OBJECT = false;
+
+/**
+ * Debug SelectAttack object (attack selection display panel)
+ * Enables: SelectAttack rendering with zone plotting, SelectAttackDebugPanel
+ * Shows attack selection UI for player/opponent
+ */
+export const DEBUG_SELECT_ATTACK = true;

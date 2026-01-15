@@ -71,6 +71,16 @@ export function loadCardInfoAssets(scene: Phaser.Scene): void {
 }
 
 /**
+ * Load SelectAttack assets
+ * @param scene - Phaser scene to load assets into
+ */
+export function loadSelectAttackAssets(scene: Phaser.Scene): void {
+  // Attack selection panels for player and opponent
+  scene.load.image("player-attack", "/webgl/assets/boards/player-attack.png");
+  scene.load.image("opponent-attack", "/webgl/assets/boards/oponent-attack.png");
+}
+
+/**
  * Load all board-related assets
  * @param scene - Phaser scene to load assets into
  */
@@ -80,4 +90,5 @@ export function loadAllBoardAssets(scene: Phaser.Scene): void {
   loadZoneHighlights(scene);
   loadBoardParticles(scene);
   loadCardInfoAssets(scene);
+  loadSelectAttackAssets(scene);
 }

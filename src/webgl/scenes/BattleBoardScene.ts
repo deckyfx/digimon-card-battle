@@ -5,11 +5,13 @@ import {
   DEBUG_BATTLEBOARD_OBJECT,
   DEBUG_DIALOG_OBJECT,
   DEBUG_CARDINFO_OBJECT,
+  DEBUG_SELECT_ATTACK,
 } from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
 import { ChainedDialog } from "../objects/Dialog9Patch";
 import { CardInfo } from "../objects/CardInfo";
+import { SelectAttack } from "../objects/SelectAttack";
 import { FONTS } from "../loaders/fontAssets";
 
 /**
@@ -21,6 +23,8 @@ export class BattleBoardScene extends Phaser.Scene {
   public battleBoard?: BattleBoard; // Public for external access
   public demoCard?: Card;
   public cardInfo?: CardInfo; // Public for external access
+  public selectAttackOpponent?: SelectAttack; // Public for external access
+  public selectAttackPlayer?: SelectAttack; // Public for external access
 
   constructor() {
     super({ key: "BattleBoardScene" });
@@ -45,6 +49,13 @@ export class BattleBoardScene extends Phaser.Scene {
     } else if (DEBUG_CARDINFO_OBJECT) {
       // Create standalone CardInfo for CardInfo debugging only
       this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
+    } else if (DEBUG_SELECT_ATTACK) {
+      // Create two SelectAttack panels for debugging - one for opponent, one for player
+      this.selectAttackOpponent = new SelectAttack(this, SelectAttack.TOP_POSITION.x, SelectAttack.TOP_POSITION.y, "opponent");
+      this.selectAttackOpponent.setDisplayMode("top"); // Start with opponent panel visible at top
+
+      this.selectAttackPlayer = new SelectAttack(this, SelectAttack.BOTTOM_POSITION.x, SelectAttack.BOTTOM_POSITION.y, "player");
+      this.selectAttackPlayer.setDisplayMode("bottom"); // Start with player panel visible at bottom
     }
 
     if (DEBUG_CARD_OBJECT) {
