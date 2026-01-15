@@ -62,6 +62,15 @@ export function loadBoardParticles(scene: Phaser.Scene): void {
 }
 
 /**
+ * Load CardInfo assets
+ * @param scene - Phaser scene to load assets into
+ */
+export function loadCardInfoAssets(scene: Phaser.Scene): void {
+  // Card information display panel
+  scene.load.image("card-info", "/webgl/assets/boards/card-info.png");
+}
+
+/**
  * Load all board-related assets
  * @param scene - Phaser scene to load assets into
  */
@@ -70,4 +79,5 @@ export function loadAllBoardAssets(scene: Phaser.Scene): void {
   loadUIOverlays(scene);
   loadZoneHighlights(scene);
   loadBoardParticles(scene);
+  loadCardInfoAssets(scene);
 }

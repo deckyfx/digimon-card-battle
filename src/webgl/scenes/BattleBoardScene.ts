@@ -4,10 +4,12 @@ import {
   DEBUG_CARD_OBJECT,
   DEBUG_BATTLEBOARD_OBJECT,
   DEBUG_DIALOG_OBJECT,
+  DEBUG_CARDINFO_OBJECT,
 } from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
 import { ChainedDialog } from "../objects/Dialog9Patch";
+import { CardInfo } from "../objects/CardInfo";
 import { FONTS } from "../loaders/fontAssets";
 
 /**
@@ -18,6 +20,7 @@ export class BattleBoardScene extends Phaser.Scene {
   private fpsText?: Phaser.GameObjects.Text;
   public battleBoard?: BattleBoard; // Public for external access
   public demoCard?: Card;
+  public cardInfo?: CardInfo; // Public for external access
 
   constructor() {
     super({ key: "BattleBoardScene" });
@@ -42,6 +45,11 @@ export class BattleBoardScene extends Phaser.Scene {
         faceUp: false, // Start face down (deck)
         listenToEventBus: true, // Enable event bus for debug mode
       });
+    }
+
+    if (DEBUG_CARDINFO_OBJECT) {
+      // Create CardInfo for card info debugging at TOP_POSITION
+      this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
     }
 
     if (DEBUG_DIALOG_OBJECT) {

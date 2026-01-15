@@ -8,8 +8,9 @@ import { PreloaderScene } from "./scenes/PreloaderScene";
 import { BattleBoardScene } from "./scenes/BattleBoardScene";
 import { CardDebugPanel } from "./components/CardDebugPanel";
 import { BattleBoardDebugPanel } from "./components/BattleBoardDebugPanel";
+import { CardInfoDebugPanel } from "./components/CardInfoDebugPanel";
 
-import { DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT } from "./config";
+import { DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT, DEBUG_CARDINFO_OBJECT } from "./config";
 
 import "./styles.css";
 
@@ -68,6 +69,8 @@ function App() {
       {DEBUG_BATTLEBOARD_OBJECT && <BattleBoardDebugPanel />}
 
       {DEBUG_CARD_OBJECT && <CardDebugPanel />}
+
+      {DEBUG_CARDINFO_OBJECT && <CardInfoDebugPanel />}
     </div>
   );
 }
