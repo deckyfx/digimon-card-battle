@@ -923,6 +923,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.drawCardToHand("opponent");
     });
 
+    // Draw card to specific hand position events (for debug)
+    BattleBoardEventBus.on("board:drawPlayerCardToHand", (target: CardPosition) => {
+      this.drawCardToHandTarget("player", target);
+    });
+
+    BattleBoardEventBus.on("board:drawOpponentCardToHand", (target: CardPosition) => {
+      this.drawCardToHandTarget("opponent", target);
+    });
+
     // Trash card events
     BattleBoardEventBus.on("board:trashPlayerCard", (source: CardPosition) => {
       this.trashCard("player", source);
@@ -1047,6 +1056,40 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     BattleBoardEventBus.on("board:moveActiveToTrashOpponent", () => {
       this.moveActiveToTrash("opponent");
+    });
+
+    // HP update events (updates top active card HP)
+    BattleBoardEventBus.on("board:setPlayerActiveHP", (hp: number) => {
+      this.setActiveHP("player", hp);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentActiveHP", (hp: number) => {
+      this.setActiveHP("opponent", hp);
+    });
+
+    // Attack power manual update events (for debug/testing)
+    BattleBoardEventBus.on("board:setPlayerAttackC", (value: number) => {
+      this.setAttackPower("player", "C", value);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerAttackT", (value: number) => {
+      this.setAttackPower("player", "T", value);
+    });
+
+    BattleBoardEventBus.on("board:setPlayerAttackX", (value: number) => {
+      this.setAttackPower("player", "X", value);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentAttackC", (value: number) => {
+      this.setAttackPower("opponent", "C", value);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentAttackT", (value: number) => {
+      this.setAttackPower("opponent", "T", value);
+    });
+
+    BattleBoardEventBus.on("board:setOpponentAttackX", (value: number) => {
+      this.setAttackPower("opponent", "X", value);
     });
 
     console.log("✅ [BattleBoard] EventBus listeners ready");
@@ -1422,6 +1465,117 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           // Animation complete
           const currentDeckCount = isPlayer ? this.playerDeckCount : this.opponentDeckCount;
           console.log(`✅ [BattleBoard] Card moved to ${emptyHandSlot}, deck now has ${currentDeckCount} cards`);
+        },
+      });
+    });
+  }
+
+  /**
+   * Draw a card from deck to specific hand position
+   * Moves top deck card to specified hand slot with animation
+   * @param owner - "player" or "opponent"
+   * @param target - Target hand position (hand-0, hand-1, hand-2, hand-3)
+   */
+  private drawCardToHandTarget(owner: "player" | "opponent", target: CardPosition): void {
+    console.log(`🎯 [BattleBoard] Drawing card for ${owner} to ${target}...`);
+
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Get all cards in deck position
+    const deckCards = cards.filter((c) => c.position === "deck");
+
+    if (deckCards.length === 0) {
+      console.log(`[BattleBoard] ${owner} deck is empty, cannot draw`);
+      return;
+    }
+
+    // Check if target hand slot is empty
+    const targetHandCard = cards.find((c) => c.position === target);
+    if (targetHandCard) {
+      console.log(`[BattleBoard] ${owner} ${target} is already occupied, cannot draw`);
+      return;
+    }
+
+    // Get top deck card (FIRST card in deck array - visually on top)
+    const topCard = deckCards[0];
+
+    if (!topCard) {
+      console.log(`[BattleBoard] ${owner} deck has no cards`);
+      return;
+    }
+
+    if (!topCard.cardObject) {
+      console.log(`[BattleBoard] ${owner} top deck card has no visual object`);
+      return;
+    }
+
+    const cardObj = topCard.cardObject;
+    console.log(`[BattleBoard] ${owner} draws ${topCard.cardData.name} to ${target}`);
+
+    // Remove card from deck group
+    const deckGroup = owner === "player" ? this.playerDeckGroup : this.opponentDeckGroup;
+    if (deckGroup) {
+      deckGroup.remove(cardObj);
+    }
+
+    // Get hand slot index
+    const handSlotIndex = parseInt(target.split("-")[1]!);
+
+    // Get target hand zone position
+    const handZoneKey = owner === "player"
+      ? (`PLAYER_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES)
+      : (`OPPONENT_HAND_${handSlotIndex + 1}` as keyof typeof UI_ZONES);
+
+    const handZone = UI_ZONES[handZoneKey];
+    const targetX = handZone.x + handZone.width / 2;
+    const targetY = handZone.y + handZone.height / 2;
+
+    // Update card position IMMEDIATELY (before animation)
+    topCard.position = target;
+
+    // Update store and visual counts immediately
+    const store = useBattleBoardStore.getState();
+    const isPlayer = owner === "player";
+    if (isPlayer) {
+      store.setPlayerDeckCount(this.playerDeckCount);
+      store.setPlayerHand(handSlotIndex, topCard.cardData.number);
+    } else {
+      store.setOpponentDeckCount(this.opponentDeckCount);
+      store.setOpponentHand(handSlotIndex, topCard.cardData.number);
+    }
+    this.updateDeckCountText();
+
+    // Animation sequence
+
+    // Step 1: Flip the card (300ms)
+    cardObj.flip();
+
+    // Step 2: Change to normal state after flip (at 300ms)
+    this.scene.time.delayedCall(300, () => {
+      cardObj.setDisplayState("normal", false);
+    });
+
+    // Step 3: Move to hand position after state change
+    this.scene.time.delayedCall(350, () => {
+      // Bring the card to the top of the display list
+      this.bringToTop(cardObj);
+
+      this.scene.tweens.add({
+        targets: cardObj,
+        x: targetX,
+        y: targetY,
+        duration: 400,
+        ease: "Power2",
+        onComplete: () => {
+          // Add card to hand group
+          const handGroup = owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+          if (handGroup) {
+            handGroup.add(cardObj);
+          }
+
+          // Animation complete
+          const currentDeckCount = isPlayer ? this.playerDeckCount : this.opponentDeckCount;
+          console.log(`✅ [BattleBoard] Card moved to ${target}, deck now has ${currentDeckCount} cards`);
         },
       });
     });
@@ -3234,6 +3388,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   /**
    * Update active digimon name and X effect based on top active card
    * Shows info from active-2 → active-1 → active-0 (top card priority)
+   * Also manages HP display: only topmost card shows HP
    */
   private updateActiveDigimonInfo(owner: "player" | "opponent"): void {
     const cards = owner === "player" ? this.playerCards : this.opponentCards;
@@ -3245,6 +3400,14 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       if (card) {
         topActiveCard = card;
         break; // Found the top card
+      }
+    }
+
+    // Turn off HP display for ALL active cards first
+    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+      const card = cards.find((c) => c.position === pos);
+      if (card && card.cardObject) {
+        card.cardObject.setDisplayHP(false);
       }
     }
 
@@ -3261,6 +3424,14 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.setAttackPower(owner, "C", topActiveCard.cardData.cPow);
       this.setAttackPower(owner, "T", topActiveCard.cardData.tPow);
       this.setAttackPower(owner, "X", topActiveCard.cardData.xPow);
+
+      // Show HP for topmost active card only
+      if (topActiveCard.cardObject) {
+        // Enable display first (makes it visible), then set HP (animates counting)
+        topActiveCard.cardObject.setDisplayHP(true);
+        topActiveCard.cardObject.setHP(topActiveCard.cardData.hp);
+        console.log(`✅ [BattleBoard] HP display enabled for top ${owner} active card: ${topActiveCard.cardData.name} (HP: ${topActiveCard.cardData.hp})`);
+      }
     } else {
       // No active cards, clear text and reset attack powers
       if (nameText) nameText.setText("");
@@ -3377,6 +3548,32 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       if (type === "C") this.opponentAttackCTween = tween;
       else if (type === "T") this.opponentAttackTTween = tween;
       else this.opponentAttackXTween = tween;
+    }
+  }
+
+  /**
+   * Set HP for top active card (for debug/testing)
+   * @param owner - "player" or "opponent"
+   * @param hp - New HP value
+   */
+  private setActiveHP(owner: "player" | "opponent", hp: number): void {
+    const cards = owner === "player" ? this.playerCards : this.opponentCards;
+
+    // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
+    let topActiveCard: ClientCard | null = null;
+    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+      const card = cards.find((c) => c.position === pos);
+      if (card) {
+        topActiveCard = card;
+        break; // Found the top card
+      }
+    }
+
+    if (topActiveCard && topActiveCard.cardObject) {
+      topActiveCard.cardObject.setHP(hp);
+      console.log(`✅ [BattleBoard] HP updated for top ${owner} active card: ${topActiveCard.cardData.name} (HP: ${hp})`);
+    } else {
+      console.log(`⚠️ [BattleBoard] No active card found for ${owner}, cannot update HP`);
     }
   }
 

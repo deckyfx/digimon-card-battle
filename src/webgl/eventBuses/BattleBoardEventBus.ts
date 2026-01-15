@@ -41,6 +41,8 @@ export type BattleBoardEvents = {
   // Draw card events (debug/game logic)
   "board:drawPlayerCard": void;
   "board:drawOpponentCard": void;
+  "board:drawPlayerCardToHand": CardPosition; // Draw to specific hand position
+  "board:drawOpponentCardToHand": CardPosition; // Draw to specific hand position
 
   // Trash card events (debug/game logic)
   "board:trashPlayerCard": CardPosition;
@@ -105,6 +107,10 @@ export type BattleBoardEvents = {
   "board:setOpponentAttackC": number;
   "board:setOpponentAttackT": number;
   "board:setOpponentAttackX": number;
+
+  // Set HP events (for testing, updates top active card HP)
+  "board:setPlayerActiveHP": number;
+  "board:setOpponentActiveHP": number;
 
   // Card creation/destruction events (Phaser side)
   "board:createCard": {

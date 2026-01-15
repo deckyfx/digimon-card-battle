@@ -1,7 +1,14 @@
 import Phaser from "phaser";
-import { SHOW_FPS_COUNTER, DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT } from "../config";
+import {
+  SHOW_FPS_COUNTER,
+  DEBUG_CARD_OBJECT,
+  DEBUG_BATTLEBOARD_OBJECT,
+  DEBUG_DIALOG_OBJECT,
+} from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
+import { ChainedDialog } from "../objects/Dialog9Patch";
+import { FONTS } from "../loaders/fontAssets";
 
 /**
  * Battle Board Scene
@@ -40,6 +47,123 @@ export class BattleBoardScene extends Phaser.Scene {
         displayState: "pilled", // Start in pilled state (deck)
         faceUp: false, // Start face down (deck)
         listenToEventBus: true, // Enable event bus for debug mode
+      });
+    }
+
+    if (DEBUG_DIALOG_OBJECT) {
+      // Helper function to generate random position within bounds
+      const randomPos = () => ({
+        x: 200 + Math.random() * (width - 400), // Keep 200px margin from edges
+        y: 150 + Math.random() * (height - 300), // Keep 150px margin from edges
+      });
+
+      // Demo ChainedDialog: Clean sequential dialog flow with Singleton Factory pattern
+      ChainedDialog.show(this, [
+        // Dialog 1: Welcome message with auto-dismiss (2 seconds)
+        async (_prevResult) => {
+          const pos = randomPos();
+          return {
+            x: pos.x,
+            y: pos.y,
+            textLines: [
+              "Welcome to Digimon Battle!",
+              "This demonstrates the ChainedDialog system.",
+              "Auto-dismisses in 2 seconds...",
+            ],
+            textConfig: {
+              fontSize: "24px",
+              fontFamily: FONTS.HEADING,
+              color: "#ffffff",
+              lineSpacing: 15,
+            },
+            dismissOnClick: true,
+            autoDismiss: 2000, // Auto-dismiss after 2 seconds
+          };
+        },
+
+        // Dialog 2: Choice prompt
+        async (_prevResult) => {
+          const pos = randomPos();
+          return {
+            x: pos.x,
+            y: pos.y,
+            textLines: ["Choose your starting partner:"],
+            options: [
+              {
+                text: "🔥 Agumon",
+                callback: () => console.log("Selected: Agumon"),
+              },
+              {
+                text: "❄️ Gabumon",
+                callback: () => console.log("Selected: Gabumon"),
+              },
+              {
+                text: "✨ Patamon",
+                callback: () => console.log("Selected: Patamon"),
+              },
+            ],
+            textConfig: {
+              fontSize: "20px",
+              fontFamily: FONTS.UI,
+              color: "#ffffff",
+            },
+          };
+        },
+
+        // Dialog 3: Confirmation based on previous choice (click disabled, auto-dismiss only)
+        async (prevResult) => {
+          const pos = randomPos();
+          const partnerNames = ["Agumon", "Gabumon", "Patamon"];
+          const selectedPartner =
+            prevResult !== null ? partnerNames[prevResult] : "Unknown";
+
+          return {
+            x: pos.x,
+            y: pos.y,
+            textLines: [
+              `You selected: ${selectedPartner}!`,
+              "Good luck in battle!",
+              "(Cannot click, auto-dismisses in 2.5s)",
+            ],
+            textConfig: {
+              fontSize: "22px",
+              fontFamily: FONTS.HEADING,
+              color: "#ffff00",
+              lineSpacing: 12,
+            },
+            dismissOnClick: false, // Cannot click to dismiss
+            autoDismiss: 2500, // Must wait for auto-dismiss (2.5 seconds)
+          };
+        },
+
+        // Dialog 4: Final message (no auto-dismiss, click only)
+        async (_prevResult) => {
+          const pos = randomPos();
+          return {
+            x: pos.x,
+            y: pos.y,
+            textLines: [
+              "ChainedDialog Demo Complete! 🎉",
+              "Features demonstrated:",
+              "✓ Singleton Factory pattern",
+              "✓ Random positioning",
+              "✓ dismissOnClick: true/false",
+              "✓ autoDismiss: custom/disabled",
+              "Click to finish",
+            ],
+            textConfig: {
+              fontSize: "20px",
+              fontFamily: FONTS.UI,
+              color: "#00ff00",
+              lineSpacing: 10,
+            },
+            dismissOnClick: true,
+            autoDismiss: 0, // Disabled - must click to dismiss
+          };
+        },
+      ]).then((finalResult) => {
+        console.log("✅ ChainedDialog sequence completed!");
+        console.log("📊 Final result:", finalResult);
       });
     }
 
@@ -106,7 +230,11 @@ export class BattleBoardScene extends Phaser.Scene {
         const height = Math.abs(pointer.y - this.dragStartY);
 
         // Log drag completion for zone plotting
-        console.log(`🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(y)}, width: ${Math.round(width)}, height: ${Math.round(height)}`);
+        console.log(
+          `🎯 [Drag Complete] x: ${Math.round(x)}, y: ${Math.round(
+            y
+          )}, width: ${Math.round(width)}, height: ${Math.round(height)}`
+        );
 
         this.isDragging = false;
 
@@ -119,7 +247,9 @@ export class BattleBoardScene extends Phaser.Scene {
       }
     });
 
-    console.log("🎮 [Scene] Mouse event logging enabled for zone coordinate plotting");
+    console.log(
+      "🎮 [Scene] Mouse event logging enabled for zone coordinate plotting"
+    );
   }
 
   override update(): void {

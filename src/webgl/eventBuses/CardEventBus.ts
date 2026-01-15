@@ -11,6 +11,10 @@ export type CardEvents = {
   // Card data
   "card:setCardData": CardData; // Set all card properties from CardData object
 
+  // HP display
+  "card:setDisplayHP": boolean; // Toggle HP display
+  "card:setHP": number; // Set HP value
+
   // Card transition (unified move/flip/state change)
   "card:transition": {
     targetPosition?: { x: number; y: number };

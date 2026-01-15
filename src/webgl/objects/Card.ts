@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { CardEventBus } from "../eventBuses/CardEventBus";
 import { type Card as CardData } from "../loaders/cardData";
 import { isDigivolveOptionCard } from "../../system/PartnerConfig";
+import { FONTS } from "../loaders/fontAssets";
 
 /**
  * Card type - determines frame border asset
@@ -92,6 +93,8 @@ export class Card extends Phaser.GameObjects.Container {
   private _cardIcon: CardIcon = "Fire"; // Determines modifier icon (top right)
   private _rankIconVisible: boolean = true; // Track rank icon visibility
   private _iconVisible: boolean = true; // Track modifier icon visibility
+  private _displayHP: boolean = false; // Whether to display HP bar
+  private _HP: number = 0; // Current HP value
 
   // Visual elements
   private frameImage!: Phaser.GameObjects.Image; // Card frame (type-based)
@@ -107,6 +110,10 @@ export class Card extends Phaser.GameObjects.Container {
   private reflectionTimer?: Phaser.Time.TimerEvent;
   private badgeImage?: Phaser.GameObjects.Image;
   private badgeBounceTween?: Phaser.Tweens.Tween;
+  private hpBar?: Phaser.GameObjects.Rectangle; // Black background for HP display
+  private hpText?: Phaser.GameObjects.Text; // HP text display
+  private hpTween?: Phaser.Tweens.Tween; // HP counting animation tween
+  private currentDisplayedHP: number = 0; // Current displayed HP value for animation
 
   // Card face image dimensions (actual image size)
   private readonly CARD_IMAGE_WIDTH = 145;
@@ -162,6 +169,18 @@ export class Card extends Phaser.GameObjects.Container {
     CardEventBus.on("card:setCardData", (cardData) => {
       console.log(`🟢 [Card] EventBus received - card:setCardData`);
       this.setCardData(cardData);
+    });
+
+    // Listen for HP display toggle
+    CardEventBus.on("card:setDisplayHP", (display) => {
+      console.log(`🟢 [Card] EventBus received - card:setDisplayHP:`, display);
+      this.setDisplayHP(display);
+    });
+
+    // Listen for HP value change
+    CardEventBus.on("card:setHP", (hp) => {
+      console.log(`🟢 [Card] EventBus received - card:setHP:`, hp);
+      this.setHP(hp);
     });
 
     // Listen for unified transition (move/flip/state change)
@@ -331,6 +350,31 @@ export class Card extends Phaser.GameObjects.Container {
     this.glowOverlay.setOrigin(0.5);
     this.glowOverlay.setBlendMode(Phaser.BlendModes.ADD);
 
+    // Create HP bar and text (initially hidden)
+    const hpBarHeight = 20;
+    const hpBarWidth = this.CARD_IMAGE_WIDTH;
+    const hpBarY = this.CARD_IMAGE_Y + this.CARD_IMAGE_HEIGHT / 2 - hpBarHeight / 2 - 5;
+
+    this.hpBar = this.scene.add.rectangle(
+      0,
+      hpBarY,
+      hpBarWidth,
+      hpBarHeight,
+      0x000000,
+      0.8
+    );
+    this.hpBar.setOrigin(0.5);
+    this.hpBar.setVisible(false);
+
+    this.hpText = this.scene.add.text(0, hpBarY, `HP ${this._HP}`, {
+      fontSize: "20px",
+      fontFamily: FONTS.NUMBERS,
+      color: "#ffffff",
+      fontStyle: "bold",
+    });
+    this.hpText.setOrigin(0.5);
+    this.hpText.setVisible(false);
+
     // Add all elements to container (layer order matters - first is bottom)
     this.add([
       this.faceDownImage, // Card back (bottom layer)
@@ -338,6 +382,8 @@ export class Card extends Phaser.GameObjects.Container {
       this.frameImage, // Card frame with transparent center (overlays face image)
       this.rankIcon, // Rank badge on top left
       this.modifierIcon, // Specialty badge on top right
+      this.hpBar!, // HP bar on top of card image
+      this.hpText!, // HP text on top of HP bar
     ]);
     this.add(this.glowOverlay); // Glow on top
 
@@ -534,6 +580,77 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Update HP display visibility based on conditions
+   * Only shows when: displayHP=true AND isFaceUp=true AND displayState="normal"
+   * Note: Does not update HP value - use setHP() for that
+   */
+  private updateHPDisplay(): void {
+    if (!this.hpBar || !this.hpText) return;
+
+    const shouldShow =
+      this._displayHP && this.isFaceUp && this.currentDisplayState === "normal";
+
+    this.hpBar.setVisible(shouldShow);
+    this.hpText.setVisible(shouldShow);
+
+    if (shouldShow) {
+      console.log(`✅ HP display shown`);
+    } else {
+      console.log(`✅ HP display hidden`);
+    }
+  }
+
+  /**
+   * Set whether HP should be displayed
+   * @param display - Whether to show HP bar
+   */
+  public setDisplayHP(display: boolean): void {
+    this._displayHP = display;
+    this.updateHPDisplay();
+  }
+
+  /**
+   * Set HP value with animated counting
+   * @param hp - HP value to display
+   */
+  public setHP(hp: number): void {
+    this._HP = hp;
+
+    if (!this.hpText) return;
+
+    // Cancel any existing HP animation
+    if (this.hpTween) {
+      this.hpTween.stop();
+      this.hpTween.remove();
+    }
+
+    // Animate from current displayed value to new value
+    this.hpTween = this.scene.tweens.add({
+      targets: this,
+      currentDisplayedHP: hp,
+      duration: 500,
+      ease: "Power2",
+      onUpdate: () => {
+        // Update text with current integer value
+        const displayValue = Math.floor(this.currentDisplayedHP);
+        this.hpText!.setText(`HP ${displayValue}`);
+      },
+      onComplete: () => {
+        // Ensure final value is exact
+        this.hpText!.setText(`HP ${this._HP}`);
+        this.currentDisplayedHP = this._HP;
+      },
+    });
+  }
+
+  /**
+   * Get current HP value
+   */
+  public getHP(): number {
+    return this._HP;
+  }
+
+  /**
    * Create pulsing glow border effect
    */
   private createHighlightGlow(): void {
@@ -696,6 +813,9 @@ export class Card extends Phaser.GameObjects.Container {
     this.modifierIcon.setAlpha(
       this._iconVisible && this.getIconPath() !== null ? 1 : 0
     );
+
+    // Update HP display
+    this.updateHPDisplay();
   }
 
   /**
@@ -712,6 +832,15 @@ export class Card extends Phaser.GameObjects.Container {
     // Face down image uses the same frame dimensions as the card
     const dimensions = CardDimensions[this.currentDisplayState];
     this.faceDownImage.setDisplaySize(dimensions.width, dimensions.height);
+
+    // Turn off HP display flag when flipping face down
+    if (this._displayHP) {
+      this._displayHP = false;
+      console.log(`✅ HP display flag turned off due to flip to face down`);
+    }
+
+    // Update HP display (will hide when face down)
+    this.updateHPDisplay();
   }
 
   /**
@@ -758,6 +887,12 @@ export class Card extends Phaser.GameObjects.Container {
     console.log(
       `🎴 [Card] Changing display state: ${this.currentDisplayState} → ${state}`
     );
+
+    // Turn off HP display flag if changing to non-normal state
+    if (state !== "normal" && this._displayHP) {
+      this._displayHP = false;
+      console.log(`✅ HP display flag turned off due to state change to ${state}`);
+    }
 
     const dimensions = CardDimensions[state];
     const newWidth = dimensions.width;
@@ -887,6 +1022,9 @@ export class Card extends Phaser.GameObjects.Container {
     this.cardWidth = newWidth;
     this.cardHeight = newHeight;
     this.currentDisplayState = state;
+
+    // Update HP display (will hide if not in "normal" state)
+    this.updateHPDisplay();
 
     console.log(
       `✅ [Card] Display state updated to ${state} (${newWidth}x${newHeight}, ${newRotation}°), card image: ${newCardImageWidth}x${newCardImageHeight}, icons: ${newIconSize}px at (${rankIconX}, ${badgeY}), (${modifierIconX}, ${badgeY})`
@@ -1228,11 +1366,15 @@ export class Card extends Phaser.GameObjects.Container {
         ? "Rp"
         : (cardData.level as CardRank);
 
+    // Set HP from card data
+    this._HP = cardData.hp;
+
     // Update the face image to show the new card
     this.updateFaceImage();
     this.updateFrame();
     this.updateRankIcon();
     this.updateIcon();
+    this.updateHPDisplay();
   }
 
   /**
@@ -1523,7 +1665,7 @@ export class Card extends Phaser.GameObjects.Container {
       let effectText: Phaser.GameObjects.Text | null = null;
       if (text) {
         effectText = this.scene.add.text(0, 0, text, {
-          fontSize: "18px",
+          fontSize: "20px",
           fontFamily: "Arial",
           color: "#ffffff",
           fontStyle: "bold",

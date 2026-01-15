@@ -33,6 +33,8 @@ export function CardDebugPanel() {
   const [currentLocation, setCurrentLocation] = useState<"deck" | "hand" | "trash" | "dp" | "active" | "support">("deck");
   const [isFaceUp, setIsFaceUp] = useState(false); // Track current face state
   const [isEffectsExpanded, setIsEffectsExpanded] = useState(false); // Track Effects section collapse state
+  const [displayHP, setDisplayHP] = useState(false); // Track HP display state
+  const [hp, setHp] = useState(0); // Track HP value
 
   // Load card data on mount
   useEffect(() => {
@@ -59,6 +61,8 @@ export function CardDebugPanel() {
       const card = cardData.getCard(selectedCardId);
       if (card) {
         CardEventBus.emit("card:setCardData", card);
+        // Update HP from card data
+        setHp(card.hp);
       }
     }
   }, [cardsLoaded, selectedCardId]);
@@ -69,7 +73,20 @@ export function CardDebugPanel() {
     const card = cardData.getCard(cardId);
     if (card) {
       CardEventBus.emit("card:setCardData", card);
+      // Update HP from card data
+      setHp(card.hp);
     }
+  };
+
+  // HP display handlers
+  const handleDisplayHPToggle = (checked: boolean) => {
+    setDisplayHP(checked);
+    CardEventBus.emit("card:setDisplayHP", checked);
+  };
+
+  const handleHPChange = (value: number) => {
+    setHp(value);
+    CardEventBus.emit("card:setHP", value);
   };
 
   // Event handlers
@@ -267,6 +284,32 @@ export function CardDebugPanel() {
         </select>
         <div className="mt-2 text-xs text-slate-500">
           Sets card data via setCardData() method
+        </div>
+      </div>
+
+      {/* HP Display */}
+      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">HP Display</h3>
+      <div className="mb-4">
+        <label className="flex items-center mb-3">
+          <input
+            type="checkbox"
+            checked={displayHP}
+            onChange={(e) => handleDisplayHPToggle(e.target.checked)}
+            className="mr-2"
+          />
+          <span className="text-xs text-slate-400">Display HP Bar</span>
+        </label>
+        <label className="block text-xs text-slate-400 mb-1">HP Value</label>
+        <input
+          type="number"
+          value={hp}
+          onChange={(e) => handleHPChange(parseInt(e.target.value) || 0)}
+          className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500"
+          min="0"
+          max="9999"
+        />
+        <div className="mt-2 text-xs text-slate-500">
+          HP shows when: displayHP=true AND faceUp=true AND state=normal
         </div>
       </div>
 

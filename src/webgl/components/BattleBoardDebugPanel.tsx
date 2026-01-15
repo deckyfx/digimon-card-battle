@@ -20,6 +20,10 @@ export function BattleBoardDebugPanel() {
     zonesVisible,
   } = useBattleBoardStore();
 
+  // Track which hand position to draw to next (cycles 0-3)
+  const [playerDrawIndex, setPlayerDrawIndex] = useState(0);
+  const [opponentDrawIndex, setOpponentDrawIndex] = useState(0);
+
   // Track which hand position to trash next (cycles 0-3)
   const [playerTrashIndex, setPlayerTrashIndex] = useState(0);
   const [opponentTrashIndex, setOpponentTrashIndex] = useState(0);
@@ -43,6 +47,10 @@ export function BattleBoardDebugPanel() {
   // Track which hand position to move to active next (cycles 0-3)
   const [playerActiveIndex, setPlayerActiveIndex] = useState(0);
   const [opponentActiveIndex, setOpponentActiveIndex] = useState(0);
+
+  // Custom card IDs for deck population (comma-separated)
+  const [playerCustomCards, setPlayerCustomCards] = useState("");
+  const [opponentCustomCards, setOpponentCustomCards] = useState("");
 
   // Test functions
   const handleInfoChange = (field: string, value: string) => {
@@ -94,15 +102,19 @@ export function BattleBoardDebugPanel() {
   };
 
   const drawPlayerCard = () => {
-    console.log("🎲 [DebugPanel] Draw Player Card button clicked - emitting event");
-    BattleBoardEventBus.emit("board:drawPlayerCard", undefined);
-    console.log("🎲 [DebugPanel] Event emitted");
+    console.log(`🎲 [DebugPanel] Draw Player Card button clicked - target hand-${playerDrawIndex}`);
+    // Draw to specific hand position and cycle to next (0->1->2->3->0)
+    const position = `hand-${playerDrawIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:drawPlayerCardToHand", position);
+    setPlayerDrawIndex((playerDrawIndex + 1) % 4); // Cycle 0-3
   };
 
   const drawOpponentCard = () => {
-    console.log("🎲 [DebugPanel] Draw Opponent Card button clicked - emitting event");
-    BattleBoardEventBus.emit("board:drawOpponentCard", undefined);
-    console.log("🎲 [DebugPanel] Event emitted");
+    console.log(`🎲 [DebugPanel] Draw Opponent Card button clicked - target hand-${opponentDrawIndex}`);
+    // Draw to specific hand position and cycle to next (0->1->2->3->0)
+    const position = `hand-${opponentDrawIndex}` as "hand-0" | "hand-1" | "hand-2" | "hand-3";
+    BattleBoardEventBus.emit("board:drawOpponentCardToHand", position);
+    setOpponentDrawIndex((opponentDrawIndex + 1) % 4); // Cycle 0-3
   };
 
   const trashPlayerHandCard = () => {
@@ -261,31 +273,115 @@ export function BattleBoardDebugPanel() {
     BattleBoardEventBus.emit("board:moveActiveToTrashOpponent", undefined);
   };
 
+  const updatePlayerActiveHP = (hp: number) => {
+    console.log(`💚 [DebugPanel] Update Player Active HP: ${hp}`);
+    BattleBoardEventBus.emit("board:setPlayerActiveHP", hp);
+  };
+
+  const updateOpponentActiveHP = (hp: number) => {
+    console.log(`❤️ [DebugPanel] Update Opponent Active HP: ${hp}`);
+    BattleBoardEventBus.emit("board:setOpponentActiveHP", hp);
+  };
+
+  const updatePlayerAttackC = (value: number) => {
+    console.log(`⚔️ [DebugPanel] Update Player Attack C: ${value}`);
+    BattleBoardEventBus.emit("board:setPlayerAttackC", value);
+  };
+
+  const updatePlayerAttackT = (value: number) => {
+    console.log(`🔺 [DebugPanel] Update Player Attack T: ${value}`);
+    BattleBoardEventBus.emit("board:setPlayerAttackT", value);
+  };
+
+  const updatePlayerAttackX = (value: number) => {
+    console.log(`✖️ [DebugPanel] Update Player Attack X: ${value}`);
+    BattleBoardEventBus.emit("board:setPlayerAttackX", value);
+  };
+
+  const updateOpponentAttackC = (value: number) => {
+    console.log(`⚔️ [DebugPanel] Update Opponent Attack C: ${value}`);
+    BattleBoardEventBus.emit("board:setOpponentAttackC", value);
+  };
+
+  const updateOpponentAttackT = (value: number) => {
+    console.log(`🔺 [DebugPanel] Update Opponent Attack T: ${value}`);
+    BattleBoardEventBus.emit("board:setOpponentAttackT", value);
+  };
+
+  const updateOpponentAttackX = (value: number) => {
+    console.log(`✖️ [DebugPanel] Update Opponent Attack X: ${value}`);
+    BattleBoardEventBus.emit("board:setOpponentAttackX", value);
+  };
+
   const givePlayerDeck = () => {
-    // Get cards 0-29 (first 30 cards)
     const deckCards = [];
-    for (let i = 0; i < 30; i++) {
-      const cardId = i.toString().padStart(3, "0");
-      const card = cardData.getCard(cardId);
-      if (card) {
-        deckCards.push(card);
+
+    if (playerCustomCards.trim()) {
+      // Use custom card IDs from text area (any delimiter: space, comma, semicolon, etc.)
+      const cardIds = playerCustomCards
+        .split(/[^a-zA-Z0-9]+/)
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0);
+
+      for (const rawId of cardIds) {
+        // Pad ID to 3 digits (e.g., "5" → "005")
+        const cardId = rawId.padStart(3, "0");
+        const card = cardData.getCard(cardId);
+        if (card) {
+          deckCards.push(card);
+        } else {
+          console.warn(`[Debug] Card ID "${cardId}" not found, skipping`);
+        }
       }
+      console.log(`[Debug] Giving player custom deck: ${deckCards.length} cards (${cardIds.join(", ")})`);
+    } else {
+      // Default: Get cards 0-29 (first 30 cards)
+      for (let i = 0; i < 30; i++) {
+        const cardId = i.toString().padStart(3, "0");
+        const card = cardData.getCard(cardId);
+        if (card) {
+          deckCards.push(card);
+        }
+      }
+      console.log(`[Debug] Giving player default deck: ${deckCards.length} cards (000-029)`);
     }
-    console.log(`[Debug] Giving player deck: ${deckCards.length} cards (000-029)`);
+
     BattleBoardEventBus.emit("board:setPlayerDeck", deckCards);
   };
 
   const giveOpponentDeck = () => {
-    // Get cards 29-59 (next 30 cards)
     const deckCards = [];
-    for (let i = 29; i < 59; i++) {
-      const cardId = i.toString().padStart(3, "0");
-      const card = cardData.getCard(cardId);
-      if (card) {
-        deckCards.push(card);
+
+    if (opponentCustomCards.trim()) {
+      // Use custom card IDs from text area (any delimiter: space, comma, semicolon, etc.)
+      const cardIds = opponentCustomCards
+        .split(/[^a-zA-Z0-9]+/)
+        .map((id) => id.trim())
+        .filter((id) => id.length > 0);
+
+      for (const rawId of cardIds) {
+        // Pad ID to 3 digits (e.g., "5" → "005")
+        const cardId = rawId.padStart(3, "0");
+        const card = cardData.getCard(cardId);
+        if (card) {
+          deckCards.push(card);
+        } else {
+          console.warn(`[Debug] Card ID "${cardId}" not found, skipping`);
+        }
       }
+      console.log(`[Debug] Giving opponent custom deck: ${deckCards.length} cards (${cardIds.join(", ")})`);
+    } else {
+      // Default: Get cards 29-59 (next 30 cards)
+      for (let i = 29; i < 59; i++) {
+        const cardId = i.toString().padStart(3, "0");
+        const card = cardData.getCard(cardId);
+        if (card) {
+          deckCards.push(card);
+        }
+      }
+      console.log(`[Debug] Giving opponent default deck: ${deckCards.length} cards (029-058)`);
     }
-    console.log(`[Debug] Giving opponent deck: ${deckCards.length} cards (029-058)`);
+
     BattleBoardEventBus.emit("board:setOpponentDeck", deckCards);
   };
 
@@ -421,19 +517,48 @@ export function BattleBoardDebugPanel() {
             {zonesVisible ? "✅ Debug Zones Visible" : "❌ Debug Zones Hidden"}
           </button>
 
+          {/* Custom Card IDs Section */}
+          <div className="space-y-2 bg-gray-800 p-3 rounded">
+            <div className="text-xs text-gray-400 mb-2">
+              Custom Card IDs (any delimiter: space, comma, semicolon, etc.)
+              <br />
+              Examples: "1 2 3", "1,2,3", "1;2;3" | Leave empty for default cards
+            </div>
+            <div>
+              <label className="text-green-400 block mb-1 text-xs font-semibold">Player Cards:</label>
+              <textarea
+                value={playerCustomCards}
+                onChange={(e) => setPlayerCustomCards(e.target.value)}
+                placeholder="1 2 3 4 5 or 1,2,3,4,5 (any delimiter)"
+                className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs font-mono"
+                rows={2}
+              />
+            </div>
+            <div>
+              <label className="text-red-400 block mb-1 text-xs font-semibold">Opponent Cards:</label>
+              <textarea
+                value={opponentCustomCards}
+                onChange={(e) => setOpponentCustomCards(e.target.value)}
+                placeholder="30 31 32 33 34 or 30,31,32,33,34 (any delimiter)"
+                className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs font-mono"
+                rows={2}
+              />
+            </div>
+          </div>
+
           {/* Deck Population Buttons - Horizontal Split */}
           <div className="flex gap-2">
             <button
               onClick={givePlayerDeck}
               className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 rounded text-xs"
             >
-              Player Deck
+              📦 Give Player Deck
             </button>
             <button
               onClick={giveOpponentDeck}
               className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 rounded text-xs"
             >
-              Opponent Deck
+              📦 Give Opponent Deck
             </button>
           </div>
 
@@ -443,17 +568,15 @@ export function BattleBoardDebugPanel() {
               onClick={drawPlayerCard}
               className="flex-1 px-3 py-2 bg-cyan-600 hover:bg-cyan-700 rounded text-xs"
             >
-              Player
-              <br />
-              Draw Card
+              🎲 Player Draw
+              <br />→ Hand ({playerDrawIndex + 1})
             </button>
             <button
               onClick={drawOpponentCard}
               className="flex-1 px-3 py-2 bg-pink-600 hover:bg-pink-700 rounded text-xs"
             >
-              Opponent
-              <br />
-              Draw Card
+              🎲 Opponent Draw
+              <br />→ Hand ({opponentDrawIndex + 1})
             </button>
           </div>
 
@@ -709,6 +832,134 @@ export function BattleBoardDebugPanel() {
               <br />
               Active → Trash
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* HP Controls */}
+      <div className="mb-6">
+        <h3 className="text-lg font-semibold mb-2 text-pink-400">
+          Active Card HP
+        </h3>
+        <div className="bg-gray-800 p-3 rounded space-y-3 text-sm">
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <label className="text-gray-400 block mb-1">Player HP:</label>
+              <input
+                type="number"
+                defaultValue={0}
+                onChange={(e) => updatePlayerActiveHP(parseInt(e.target.value) || 0)}
+                className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                min="0"
+                max="9999"
+              />
+            </div>
+            <div className="flex-1">
+              <label className="text-gray-400 block mb-1">Opponent HP:</label>
+              <input
+                type="number"
+                defaultValue={0}
+                onChange={(e) => updateOpponentActiveHP(parseInt(e.target.value) || 0)}
+                className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                min="0"
+                max="9999"
+              />
+            </div>
+          </div>
+          <div className="text-xs text-gray-500">
+            Updates HP of topmost active card (active-2 → active-1 → active-0)
+          </div>
+        </div>
+      </div>
+
+      {/* Attack Power Controls */}
+      <div className="mb-6">
+        <h3 className="text-lg font-semibold mb-2 text-orange-400">
+          Attack Powers
+        </h3>
+        <div className="bg-gray-800 p-3 rounded space-y-3 text-sm">
+          {/* Player Attack Powers */}
+          <div>
+            <label className="text-green-400 block mb-2 font-semibold">Player:</label>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">⚫ Circle:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updatePlayerAttackC(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">🔺 Triangle:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updatePlayerAttackT(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">✖️ Cross:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updatePlayerAttackX(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Opponent Attack Powers */}
+          <div>
+            <label className="text-red-400 block mb-2 font-semibold">Opponent:</label>
+            <div className="flex gap-2">
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">⚫ Circle:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updateOpponentAttackC(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">🔺 Triangle:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updateOpponentAttackT(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+              <div className="flex-1">
+                <label className="text-gray-400 block mb-1 text-xs">✖️ Cross:</label>
+                <input
+                  type="number"
+                  defaultValue={0}
+                  onChange={(e) => updateOpponentAttackX(parseInt(e.target.value) || 0)}
+                  className="w-full px-2 py-1 bg-gray-700 text-white rounded text-xs"
+                  min="0"
+                  max="9999"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="text-xs text-gray-500">
+            Manually set attack power values with animated counting
           </div>
         </div>
       </div>
