@@ -6,12 +6,14 @@ import {
   DEBUG_DIALOG_OBJECT,
   DEBUG_CARDINFO_OBJECT,
   DEBUG_SELECT_ATTACK,
+  DEBUG_ATTACK_OBJECT,
 } from "../config";
 import { Card } from "../objects/Card";
 import { BattleBoard } from "../objects/BattleBoard";
 import { ChainedDialog } from "../objects/Dialog9Patch";
 import { CardInfo } from "../objects/CardInfo";
 import { SelectAttack } from "../objects/SelectAttack";
+import { Attack } from "../objects/Attack";
 import { FONTS } from "../loaders/fontAssets";
 
 /**
@@ -25,6 +27,8 @@ export class BattleBoardScene extends Phaser.Scene {
   public cardInfo?: CardInfo; // Public for external access
   public selectAttackOpponent?: SelectAttack; // Public for external access
   public selectAttackPlayer?: SelectAttack; // Public for external access
+  public attackPlayer?: Attack; // Public for external access
+  public attackOpponent?: Attack; // Public for external access
 
   constructor() {
     super({ key: "BattleBoardScene" });
@@ -56,6 +60,13 @@ export class BattleBoardScene extends Phaser.Scene {
 
       this.selectAttackPlayer = new SelectAttack(this, SelectAttack.BOTTOM_POSITION.x, SelectAttack.BOTTOM_POSITION.y, "player");
       this.selectAttackPlayer.setDisplayMode("bottom"); // Start with player panel visible at bottom
+    } else if (DEBUG_ATTACK_OBJECT) {
+      // Create two Attack objects for debugging - one for player, one for opponent
+      this.attackPlayer = new Attack(this, Attack.PLAYER_POSITION.x, Attack.PLAYER_POSITION.y, "player");
+      this.attackOpponent = new Attack(this, Attack.OPPONENT_POSITION.x, Attack.OPPONENT_POSITION.y, "opponent");
+
+      // Listen for debug panel events
+      this.setupAttackDebugListeners();
     }
 
     if (DEBUG_CARD_OBJECT) {
@@ -213,5 +224,40 @@ export class BattleBoardScene extends Phaser.Scene {
     }
 
     // Game loop
+  }
+
+  /**
+   * Setup event listeners for Attack debug panel
+   */
+  private setupAttackDebugListeners(): void {
+    // Player attack events
+    window.addEventListener("attack:player", ((event: CustomEvent) => {
+      const { attackType } = event.detail;
+      if (this.attackPlayer) {
+        this.attackPlayer.animateAttack(attackType);
+      }
+    }) as EventListener);
+
+    window.addEventListener("attack:player:reset", () => {
+      if (this.attackPlayer) {
+        this.attackPlayer.reset();
+      }
+    });
+
+    // Opponent attack events
+    window.addEventListener("attack:opponent", ((event: CustomEvent) => {
+      const { attackType } = event.detail;
+      if (this.attackOpponent) {
+        this.attackOpponent.animateAttack(attackType);
+      }
+    }) as EventListener);
+
+    window.addEventListener("attack:opponent:reset", () => {
+      if (this.attackOpponent) {
+        this.attackOpponent.reset();
+      }
+    });
+
+    console.log("✅ [BattleBoardScene] Attack debug listeners set up");
   }
 }

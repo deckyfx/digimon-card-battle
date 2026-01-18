@@ -10,8 +10,9 @@ import { CardDebugPanel } from "./components/CardDebugPanel";
 import { BattleBoardDebugPanel } from "./components/BattleBoardDebugPanel";
 import { CardInfoDebugPanel } from "./components/CardInfoDebugPanel";
 import { SelectAttackDebugPanel } from "./components/SelectAttackDebugPanel";
+import { AttackDebugPanel } from "./components/AttackDebugPanel";
 
-import { DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT, DEBUG_CARDINFO_OBJECT, DEBUG_SELECT_ATTACK } from "./config";
+import { DEBUG_CARD_OBJECT, DEBUG_BATTLEBOARD_OBJECT, DEBUG_CARDINFO_OBJECT, DEBUG_SELECT_ATTACK, DEBUG_ATTACK_OBJECT } from "./config";
 
 import "./styles.css";
 
@@ -74,6 +75,8 @@ function App() {
       {DEBUG_CARDINFO_OBJECT && <CardInfoDebugPanel />}
 
       {DEBUG_SELECT_ATTACK && <SelectAttackDebugPanel />}
+
+      {DEBUG_ATTACK_OBJECT && <AttackDebugPanel />}
     </div>
   );
 }

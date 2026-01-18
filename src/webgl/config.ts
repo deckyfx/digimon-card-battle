@@ -57,3 +57,10 @@ export const DEBUG_CARDINFO_OBJECT = false;
  * Shows attack selection UI for player/opponent
  */
 export const DEBUG_SELECT_ATTACK = true;
+
+/**
+ * Debug Attack object (attack animation display)
+ * Enables: Attack rendering with slide animations, AttackDebugPanel
+ * Shows attack slide-in animations for player/opponent
+ */
+export const DEBUG_ATTACK_OBJECT = false;

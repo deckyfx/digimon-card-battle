@@ -4,6 +4,7 @@ import { loadAllCardAssets } from "../loaders/cardAssets";
 import { loadAllBoardAssets } from "../loaders/boardAssets";
 import { loadAllFontAssets } from "../loaders/fontAssets";
 import { loadAllDialogAssets } from "../loaders/dialogAssets";
+import { loadAttackAssets } from "../loaders/attackAssets";
 import { CardEventBus } from "../eventBuses/CardEventBus";
 
 /**
@@ -118,6 +119,9 @@ export class PreloaderScene extends Phaser.Scene {
 
     // Load all dialog assets (9-patch UI elements)
     loadAllDialogAssets(this);
+
+    // Load all attack assets (circle, triangle, cross)
+    loadAttackAssets(this);
 
     // ============================================================
     // FUTURE AUDIO ASSETS (Add when ready)
