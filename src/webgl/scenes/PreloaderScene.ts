@@ -5,6 +5,8 @@ import { loadAllBoardAssets } from "../loaders/boardAssets";
 import { loadAllFontAssets } from "../loaders/fontAssets";
 import { loadAllDialogAssets } from "../loaders/dialogAssets";
 import { loadAttackAssets } from "../loaders/attackAssets";
+import { loadAnimationsConfig, loadAllAnimationAssets } from "../loaders/animationAssets";
+import { AnimationManager } from "../managers/AnimationManager";
 import { CardEventBus } from "../eventBuses/CardEventBus";
 
 /**
@@ -18,6 +20,7 @@ export class PreloaderScene extends Phaser.Scene {
   private percentText!: Phaser.GameObjects.Text;
   private assetText!: Phaser.GameObjects.Text;
   private cardDataLoaded = false;
+  private animationsLoaded = false;
 
   constructor() {
     super({ key: "PreloaderScene" });
@@ -26,6 +29,7 @@ export class PreloaderScene extends Phaser.Scene {
   preload() {
     this.createLoadingUI();
     this.loadCardData();
+    this.loadAnimations();
     this.loadAllGameAssets();
   }
 
@@ -94,6 +98,44 @@ export class PreloaderScene extends Phaser.Scene {
       console.error("[PreloaderScene] Failed to load card data:", error);
       this.assetText.setText("Failed to load card data!");
       this.assetText.setColor("#ff0000");
+    }
+  }
+
+  /**
+   * Load RMMV animations and initialize AnimationManager
+   */
+  private async loadAnimations() {
+    try {
+      this.assetText.setText("Loading animations config...");
+
+      // Load animations.json
+      const animConfigs = await loadAnimationsConfig(this);
+
+      if (animConfigs.length === 0) {
+        console.warn("[PreloaderScene] No animations loaded, skipping");
+        this.animationsLoaded = true;
+        return;
+      }
+
+      // Initialize AnimationManager with configs
+      const animManager = AnimationManager.getInstance();
+      animManager.initialize(this, animConfigs);
+
+      // Get aggregated assets and load them
+      const assets = animManager.getAssets();
+      loadAllAnimationAssets(this, assets);
+
+      this.animationsLoaded = true;
+      console.log(
+        `[PreloaderScene] Animation system initialized: ${animConfigs.length} animations, ${assets.spritesheets.length} sprites, ${assets.soundEffects.length} SFX`
+      );
+
+      this.assetText.setText(`Loaded ${animConfigs.length} animations`);
+    } catch (error) {
+      console.error("[PreloaderScene] Failed to load animations:", error);
+      this.assetText.setText("Failed to load animations!");
+      this.assetText.setColor("#ff0000");
+      this.animationsLoaded = true; // Continue anyway
     }
   }
 
@@ -195,10 +237,17 @@ export class PreloaderScene extends Phaser.Scene {
   }
 
   /**
-   * Wait for card data to be loaded before proceeding
+   * Called after preload() completes
+   */
+  create() {
+    console.log("[PreloaderScene] Assets loaded, waiting for data...");
+  }
+
+  /**
+   * Wait for card data and animations to be loaded before proceeding
    */
   private waitForCardData() {
-    if (this.cardDataLoaded) {
+    if (this.cardDataLoaded && this.animationsLoaded) {
       this.startBattle();
     } else {
       // Check again in 100ms

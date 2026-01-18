@@ -1,10 +1,14 @@
 import Phaser from "phaser";
+import { BattleAnimations } from "../helpers/BattleAnimations";
+import type { AttackType } from "../helpers/BattleAnimations";
 
 /**
  * Attack Object - Animation display for battle attacks
  *
  * Renders all 3 attack types (circle, triangle, cross) and animates them sliding
  * into center position. Only the selected attack is displayed after animation.
+ *
+ * After slide-in animation completes, triggers RMMV attack animation.
  *
  * Usage:
  * - Player attack: Circle slides from bottom
@@ -25,6 +29,9 @@ export class Attack extends Phaser.GameObjects.Container {
   // Owner type (determines circle slide direction)
   private owner: "player" | "opponent";
 
+  // Battle animations helper
+  private battleAnims: BattleAnimations;
+
   // Animation offsets
   private readonly SLIDE_OFFSET = 200; // Distance to slide from
   private readonly SLIDE_DURATION = 300; // Animation duration in ms
@@ -33,6 +40,9 @@ export class Attack extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     this.owner = owner;
+
+    // Initialize battle animations helper
+    this.battleAnims = new BattleAnimations(scene);
 
     // Create attack images (all hidden initially)
     this.circleImage = scene.add.image(0, 0, "attack-circle");
@@ -57,13 +67,26 @@ export class Attack extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Animate attack selection with slide-in effect
+   * Animate attack selection with slide-in effect, then trigger RMMV animation
    * @param attackType - Selected attack type to display
-   * @returns Promise that resolves when animation completes
+   * @returns Promise that resolves when both animations complete
    */
-  public animateAttack(attackType: "circle" | "triangle" | "cross"): Promise<void> {
+  public async animateAttack(attackType: AttackType): Promise<void> {
     console.log(`🎬 [Attack-${this.owner}] Animating attack: ${attackType}`);
 
+    // Step 1: Slide-in animation (UI indicator)
+    await this.playSlideInAnimation(attackType);
+
+    // Step 2: Play RMMV attack animation
+    await this.playRMMVAttackAnimation(attackType);
+
+    console.log(`✅ [Attack-${this.owner}] Attack animation complete: ${attackType}`);
+  }
+
+  /**
+   * Play slide-in animation (existing UI animation)
+   */
+  private playSlideInAnimation(attackType: AttackType): Promise<void> {
     return new Promise((resolve) => {
       // Reset positions and visibility
       this.reset();
@@ -102,10 +125,41 @@ export class Attack extends Phaser.GameObjects.Container {
         onComplete: () => {
           // After slide-in, hide non-selected attacks
           this.showSelectedAttack(attackType);
+          console.log(`✅ [Attack-${this.owner}] Slide-in complete: ${attackType}`);
           resolve();
         },
       });
     });
+  }
+
+  /**
+   * Play RMMV attack animation
+   */
+  private async playRMMVAttackAnimation(attackType: AttackType): Promise<void> {
+    try {
+      // Get world position for animation
+      const worldPos = this.getWorldPosition();
+
+      console.log(`🎬 [Attack-${this.owner}] Playing RMMV animation at (${worldPos.x}, ${worldPos.y})`);
+
+      // Play attack animation at this position
+      await this.battleAnims.playAttackAnimation(attackType, worldPos);
+    } catch (error) {
+      console.warn(`[Attack-${this.owner}] RMMV animation failed:`, error);
+      // Continue even if animation fails (graceful degradation)
+    }
+  }
+
+  /**
+   * Get world position of this attack container
+   */
+  private getWorldPosition(): { x: number; y: number } {
+    // Get the transform matrix to convert local coords to world coords
+    const worldMatrix = this.getWorldTransformMatrix();
+    return {
+      x: worldMatrix.tx,
+      y: worldMatrix.ty,
+    };
   }
 
   /**

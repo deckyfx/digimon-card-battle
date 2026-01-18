@@ -165,7 +165,7 @@ export function AttackDebugPanel() {
             <li>Opponent: Circle from top</li>
           </ul>
           <p className="mt-2 text-xs text-yellow-400">
-            💡 Click an attack button to see the slide animation
+            💡 Attack buttons trigger slide-in animation + RMMV animation at center
           </p>
         </div>
       </div>

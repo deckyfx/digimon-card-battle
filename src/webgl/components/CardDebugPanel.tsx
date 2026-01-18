@@ -8,31 +8,11 @@ import { cardData } from "../loaders/cardData";
  * Controls for manipulating the demo card in the game
  */
 export function CardDebugPanel() {
-  const {
-    particleCount,
-    spawnRadius,
-    particleDuration,
-    growEffect,
-    flashDuration,
-    direction,
-    movement,
-    text,
-    setParticleCount,
-    setSpawnRadius,
-    setParticleDuration,
-    setGrowEffect,
-    setFlashDuration,
-    setDirection,
-    setMovement,
-    setText,
-  } = useCardDebugStore();
-
   const [availableCards, setAvailableCards] = useState<Array<{ number: string; name: string; specialty: string }>>([]);
   const [selectedCardId, setSelectedCardId] = useState("002");
   const [cardsLoaded, setCardsLoaded] = useState(false);
   const [currentLocation, setCurrentLocation] = useState<"deck" | "hand" | "trash" | "dp" | "active" | "support">("deck");
   const [isFaceUp, setIsFaceUp] = useState(false); // Track current face state
-  const [isEffectsExpanded, setIsEffectsExpanded] = useState(false); // Track Effects section collapse state
   const [displayHP, setDisplayHP] = useState(false); // Track HP display state
   const [hp, setHp] = useState(0); // Track HP value
 
@@ -90,19 +70,6 @@ export function CardDebugPanel() {
   };
 
   // Event handlers
-  const handleBrightEffect = () => {
-    CardEventBus.emit("card:brightEffect", {
-      particleCount,
-      spawnRadius,
-      particleDuration,
-      growEffect,
-      flashDuration,
-      direction,
-      movement,
-      text,
-    });
-  };
-
   const handleToggleHighlight = () => {
     CardEventBus.emit("card:toggleHighlight", undefined);
   };
@@ -313,131 +280,23 @@ export function CardDebugPanel() {
         </div>
       </div>
 
-      {/* Effects */}
-      <fieldset className="border border-slate-600 rounded px-4 pb-4 mb-4">
-        <legend
-          onClick={() => setIsEffectsExpanded(!isEffectsExpanded)}
-          className="text-sm font-semibold text-slate-200 px-2 cursor-pointer hover:text-blue-400 transition-colors select-none"
+      {/* RMMV Animations */}
+      <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">RMMV Animations</h3>
+      <div className="mb-4">
+        <button
+          onClick={() => {
+            window.dispatchEvent(new CustomEvent("card:play-animation", {
+              detail: { animationId: 1 }
+            }));
+          }}
+          className="w-full px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded cursor-pointer transition-colors mb-2"
         >
-          {isEffectsExpanded ? "▼" : "▶"} Effects
-        </legend>
-        {isEffectsExpanded && (
-          <>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Particle Count</label>
-              <input
-                type="number"
-                value={particleCount}
-                onChange={(e) => setParticleCount(parseInt(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-                min="50"
-                max="500"
-                step="50"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Spawn Radius</label>
-              <input
-                type="number"
-                value={spawnRadius}
-                onChange={(e) => setSpawnRadius(parseInt(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-                min="50"
-                max="500"
-                step="10"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Particle Duration (ms)</label>
-              <input
-                type="number"
-                value={particleDuration}
-                onChange={(e) => setParticleDuration(parseInt(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-                min="200"
-                max="2000"
-                step="100"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Grow Effect</label>
-              <input
-                type="number"
-                value={growEffect}
-                onChange={(e) => setGrowEffect(parseFloat(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-                min="0.8"
-                max="2.0"
-                step="0.1"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Flash Duration (ms)</label>
-              <input
-                type="number"
-                value={flashDuration}
-                onChange={(e) => setFlashDuration(parseInt(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-                min="50"
-                max="500"
-                step="50"
-              />
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Direction</label>
-              <select
-                value={direction}
-                onChange={(e) => setDirection(e.target.value as "inward" | "outward")}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-              >
-                <option value="inward">Inward (Gathering)</option>
-                <option value="outward">Outward (Radiating)</option>
-              </select>
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Movement</label>
-              <select
-                value={movement}
-                onChange={(e) => setMovement(e.target.value as "linear" | "spiraled")}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-              >
-                <option value="linear">Linear</option>
-                <option value="spiraled">Spiraled</option>
-              </select>
-            </div>
-            <div className="mb-4">
-              <label className="block text-xs text-slate-400 mb-1">Effect Text</label>
-              <select
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-2"
-              >
-                <option value="">None</option>
-                <option value="1st Attack is set">1st Attack is set</option>
-                <option value="Counter Attack is set">Counter Attack is set</option>
-                <option value="Crash is set">Crash is set</option>
-                <option value="Revive is set">Revive is set</option>
-                <option value="Eat-up HP is set">Eat-up HP is set</option>
-              </select>
-              <input
-                type="text"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder="Custom text..."
-                className="w-full px-3 py-2 bg-slate-700 border border-slate-600 text-white rounded focus:outline-none focus:border-blue-500 mb-3"
-              />
-            </div>
-            <div className="mb-4">
-              <button
-                onClick={handleBrightEffect}
-                className="w-full px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white font-bold rounded cursor-pointer transition-colors"
-              >
-                Bright Effect
-              </button>
-            </div>
-          </>
-        )}
-      </fieldset>
+          Play Animation ID 1 (Hit Physical)
+        </button>
+        <div className="text-xs text-slate-500 mt-2">
+          Plays RMMV animation on card position using card as target object
+        </div>
+      </div>
 
       {/* Card Effects */}
       <h3 className="text-sm font-semibold text-slate-200 mt-5 mb-3">Card Effects</h3>

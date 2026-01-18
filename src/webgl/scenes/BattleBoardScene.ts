@@ -15,6 +15,8 @@ import { CardInfo } from "../objects/CardInfo";
 import { SelectAttack } from "../objects/SelectAttack";
 import { Attack } from "../objects/Attack";
 import { FONTS } from "../loaders/fontAssets";
+import { BattleAnimations } from "../helpers/BattleAnimations";
+import { AnimationManager } from "../managers/AnimationManager";
 
 /**
  * Battle Board Scene
@@ -39,6 +41,11 @@ export class BattleBoardScene extends Phaser.Scene {
 
   create(): void {
     const { width, height } = this.cameras.main;
+
+    // CRITICAL: Update AnimationManager scene reference after transition from PreloaderScene
+    // This ensures AnimationPlayer listens to BattleBoardScene's update events
+    const animManager = AnimationManager.getInstance();
+    animManager.setScene(this);
 
     // Conditional rendering based on debug mode
     if (DEBUG_BATTLEBOARD_OBJECT) {
@@ -76,6 +83,9 @@ export class BattleBoardScene extends Phaser.Scene {
         faceUp: false, // Start face down (deck)
         listenToEventBus: true, // Enable event bus for debug mode
       });
+
+      // Setup animation listener for card
+      this.setupCardAnimationListener();
     }
 
     if (DEBUG_DIALOG_OBJECT) {
@@ -259,5 +269,29 @@ export class BattleBoardScene extends Phaser.Scene {
     });
 
     console.log("✅ [BattleBoardScene] Attack debug listeners set up");
+  }
+
+  /**
+   * Setup event listener for card animation from debug panel
+   */
+  private setupCardAnimationListener(): void {
+    window.addEventListener("card:play-animation", ((event: CustomEvent) => {
+      const { animationId } = event.detail;
+      if (this.demoCard) {
+        console.log(`🎬 [BattleBoardScene] Playing animation ID ${animationId} on card`);
+
+        const battleAnims = new BattleAnimations(this);
+        // Use card object directly as target (has x, y properties and setTint method)
+        battleAnims.playAnimationById(animationId, this.demoCard)
+          .then(() => {
+            console.log(`✅ [BattleBoardScene] Card animation complete: ID ${animationId}`);
+          })
+          .catch((error) => {
+            console.error(`❌ [BattleBoardScene] Card animation failed:`, error);
+          });
+      }
+    }) as EventListener);
+
+    console.log("✅ [BattleBoardScene] Card animation listener set up");
   }
 }

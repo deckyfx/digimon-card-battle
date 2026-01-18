@@ -28,7 +28,7 @@ export const SHOW_DEBUG_BATTLE_BOARD_ZONES = true;
  * Enables: CardDebugPanel, demo card rendering
  * Disables: BattleBoard, BattleBoardDebugPanel
  */
-export const DEBUG_CARD_OBJECT = false;
+export const DEBUG_CARD_OBJECT = true;
 
 /**
  * Debug BattleBoard object (full battle board)
@@ -56,7 +56,7 @@ export const DEBUG_CARDINFO_OBJECT = false;
  * Enables: SelectAttack rendering with zone plotting, SelectAttackDebugPanel
  * Shows attack selection UI for player/opponent
  */
-export const DEBUG_SELECT_ATTACK = true;
+export const DEBUG_SELECT_ATTACK = false;
 
 /**
  * Debug Attack object (attack animation display)

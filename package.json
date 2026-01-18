@@ -15,6 +15,7 @@
     "db:seed": "bun src/db/seed.ts"
   },
   "dependencies": {
+    "@decky.fx/rmmv-animation-player": "file:../rmmv-animation-studio/packages/player",
     "@elysiajs/cors": "^1.4.0",
     "@elysiajs/static": "^1.4.7",
     "@mishieck/ink-titled-box": "^0.3.0",
