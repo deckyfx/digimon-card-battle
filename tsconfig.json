@@ -31,8 +31,6 @@
     "paths": {
       "@src/*": ["src/*"],
       "@public/*": ["src/server/public/*"],
-      "@server-routes/*": ["src/server/routes/*"],
-      "@server-middleware/*": ["src/server/middleware/*"],
       "@react-app/*": ["src/server/public/app/*"]
     }
   }

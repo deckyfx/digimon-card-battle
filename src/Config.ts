@@ -12,6 +12,7 @@ class Config {
   public readonly PUBLIC_ROUTE: string;
   public readonly ASSETS_DIR_PATH: string;
   public readonly ASSETS_ROUTE: string;
+  public readonly JWT_SECRET: string;
 
   private constructor() {
     // Parse environment variables with defaults
@@ -22,6 +23,7 @@ class Config {
     this.PUBLIC_ROUTE = process.env.PUBLIC_ROUTE || "/u";
     this.ASSETS_DIR_PATH = process.env.ASSETS_DIR_PATH || "src/server/public";
     this.ASSETS_ROUTE = process.env.ASSETS_ROUTE || "/assets";
+    this.JWT_SECRET = process.env.JWT_SECRET || "change-this-secret-in-production";
   }
 
   /**

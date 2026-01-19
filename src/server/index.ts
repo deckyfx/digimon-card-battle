@@ -2,11 +2,10 @@ import { Elysia } from "elysia";
 import { staticPlugin } from "@elysiajs/static";
 
 import Config from "@src/Config";
-import { redirectToFrontend } from "@server-routes/redirect";
-import { serveFrontend } from "@server-routes/frontend";
-import { servePublicApp } from "@server-routes/public-app";
-import { apiRoutes } from "@server-routes/api";
-// import { authGuard } from "@server-middleware/auth-guard";
+import { apiRoutePlugin } from "./plugins/api-plugin";
+import { redirectFromRootPluggin } from "./plugins/root-plugin";
+import { publicRoutePlugin } from "./plugins/public-route-plugin";
+import { guardedRoutePlugin } from "./plugins/guarded-route-plugin";
 
 new Elysia()
   // Public assets
@@ -17,37 +16,17 @@ new Elysia()
     }),
   )
 
-  // Routes
-  // API endpoints
-  .group("/api", apiRoutes as any)
+  // Plugin-based routes
+  .use(redirectFromRootPluggin)
+  .use(apiRoutePlugin)
+  .use(publicRoutePlugin)
+  .use(guardedRoutePlugin)
 
-  // Redirect guard
-  .get("/", redirectToFrontend)
+  // WebSocket server
+  //.ws("/ws", {
+  //  message(ws, message) {
+  //    ws.send(message);
+  //  },
+  //})
 
-  // Public React SPA
-  .get(Config.PUBLIC_ROUTE, servePublicApp)
-  .use(
-    staticPlugin({
-      assets: Config.PUBLIC_DIST_PATH,
-      prefix: Config.PUBLIC_ROUTE,
-      alwaysStatic: true,
-    }),
-  )
-
-  // Guarded React SPA
-  .get(Config.FRONTEND_ROUTE, serveFrontend)
-  .use(
-    staticPlugin({
-      assets: Config.FRONTEND_DIST_PATH,
-      prefix: Config.FRONTEND_ROUTE,
-      alwaysStatic: true,
-    }),
-  )
-
-  // Init websocket server
-  .ws("/ws", {
-    message(ws, message) {
-      ws.send(message);
-    },
-  })
   .listen(Config.PORT);
