@@ -18,7 +18,13 @@ function SignUp() {
 
     const data = await response.json();
     console.log("Signup response:", data);
-    alert(data.message);
+
+    if (data.success) {
+      // Redirect to signin after successful signup
+      window.location.href = "/u/signin";
+    } else {
+      alert(data.message || "Signup failed");
+    }
   };
 
   return (
@@ -48,7 +54,7 @@ function SignUp() {
         <button type="submit">Sign Up</button>
       </form>
       <p>
-        <Link to="/">Back to Home</Link>
+        Already have an account? <Link to="/signin">Sign In</Link>
       </p>
     </main>
   );

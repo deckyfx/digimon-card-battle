@@ -18,7 +18,13 @@ function SignIn() {
 
     const data = await response.json();
     console.log("Signin response:", data);
-    alert(data.message);
+
+    if (data.success) {
+      // Redirect to game after successful signin
+      window.location.href = "/game";
+    } else {
+      alert(data.message || "Signin failed");
+    }
   };
 
   return (
@@ -48,7 +54,7 @@ function SignIn() {
         <button type="submit">Sign In</button>
       </form>
       <p>
-        <Link to="/">Back to Home</Link>
+        Don't have an account? <Link to="/signup">Sign Up</Link>
       </p>
     </main>
   );

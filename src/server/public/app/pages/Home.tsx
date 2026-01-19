@@ -1,19 +1,9 @@
-import { Link } from "react-router-dom";
-
 function Home() {
   return (
     <main>
-      <h1>Digimon Card Battle</h1>
-      <p>Welcome to the game!</p>
-      <div>
-        <Link to="/signup">
-          <button>Sign Up</button>
-        </Link>
-        <br />
-        <Link to="/signin">
-          <button>Sign In</button>
-        </Link>
-      </div>
+      <h1>Digimon Card Battle - Game</h1>
+      <p>Welcome back! You are now in the game.</p>
+      <p>This is the protected game area (SPA).</p>
     </main>
   );
 }
