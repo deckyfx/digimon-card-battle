@@ -1,6 +1,6 @@
 import type { Cookie } from "elysia";
 import Config from "@src/Config";
-import type { JWT } from "./isAuthenticated";
+import type { JWT, JWTPayload } from "./isAuthenticated";
 import { isAuthenticated } from "./isAuthenticated";
 import { castCookie } from "./cookie-types";
 
@@ -11,7 +11,7 @@ import { castCookie } from "./cookie-types";
 export async function checkAuth(
   jwt: JWT,
   cookie: Record<string, Cookie<unknown>>,
-): Promise<any | null> {
+): Promise<JWTPayload | null> {
   const authCookie = castCookie<{ auth: string }>(cookie);
   const token = authCookie.auth?.value as string | undefined;
   return await isAuthenticated(jwt, token);
