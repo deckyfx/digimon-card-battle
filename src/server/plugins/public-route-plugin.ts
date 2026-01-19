@@ -1,20 +1,25 @@
 import { Elysia } from "elysia";
 import { staticPlugin } from "@elysiajs/static";
-import { jwt } from "@elysiajs/jwt";
 import Config from "@src/Config";
-import { setupElysiaJWT, isAuthenticated } from "../utils/isAuthenticated";
+import { setupElysiaJWT } from "../utils/isAuthenticated";
+import { guestGuard } from "../utils/auth-guard";
 
 /**
- * Frontend routes plugin
- * Handles React SPA serving for public and protected routes
- *
- * Note: Expects JWT plugin decorations (jwt, cookie) from parent Elysia instance
+ * Public routes plugin
+ * Handles React SPA serving for unauthenticated users (signin/signup pages)
+ * Redirects to game if already authenticated
  */
 export const publicRoutePlugin = new Elysia({ prefix: Config.PUBLIC_ROUTE })
   .use(setupElysiaJWT)
-  .get("/", () => {
-    return Bun.file(`${Config.PUBLIC_DIST_PATH}index.html`);
-  })
+  .get(
+    "/",
+    () => {
+      return Bun.file(`${Config.PUBLIC_DIST_PATH}index.html`);
+    },
+    {
+      beforeHandle: guestGuard,
+    },
+  )
   .use(
     staticPlugin({
       assets: Config.PUBLIC_DIST_PATH,

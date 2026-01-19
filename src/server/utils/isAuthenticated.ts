@@ -10,7 +10,7 @@ export const setupElysiaJWT = new Elysia({ name: "setup" }).use(
   }),
 );
 
-type JWT = typeof setupElysiaJWT.decorator.jwt;
+export type JWT = typeof setupElysiaJWT.decorator.jwt;
 
 /**
  * Helper to check if user is authenticated

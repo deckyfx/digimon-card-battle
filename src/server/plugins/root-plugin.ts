@@ -1,16 +1,18 @@
 import Elysia from "elysia";
-
 import Config from "@src/Config";
-import { setupElysiaJWT, isAuthenticated } from "../utils/isAuthenticated";
+import { setupElysiaJWT } from "../utils/isAuthenticated";
+import { checkAuth } from "../utils/auth-guard";
 
 export const redirectFromRootPluggin = new Elysia()
   .use(setupElysiaJWT)
   .get("/", async ({ cookie, redirect, jwt }) => {
-    const token = cookie.auth?.value as string;
-    const auth = isAuthenticated(jwt, token);
-    if (!auth) {
+    const user = await checkAuth(jwt, cookie);
+
+    if (user) {
+      // User is authenticated, redirect to game
       return redirect(Config.FRONTEND_ROUTE);
     }
 
+    // User is not authenticated, redirect to public app
     return redirect(Config.PUBLIC_ROUTE);
   });
