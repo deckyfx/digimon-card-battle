@@ -38,3 +38,6 @@ data/*
 
 # CSV files
 *.csv
+
+# No need to push Legacy Codes
+legacy/
