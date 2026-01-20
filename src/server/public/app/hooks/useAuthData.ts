@@ -1,20 +1,24 @@
 import { use, useEffect } from "react";
 import { useAuthStore } from "@react-app/store/authStore";
+import { Eden } from "@react-app/lib/api";
 import type { MeResponse } from "@react-app/types/api";
 
 /**
- * Fetch user data from /api/me
+ * Fetch user data from /api/me using Eden Treaty
  * Returns a promise for React Suspense
  */
-function fetchUserData(): Promise<MeResponse> {
-  return fetch("/api/me", {
-    credentials: "include",
-  }).then((res) => {
-    if (!res.ok) {
-      throw new Error("Failed to fetch user data");
-    }
-    return res.json();
-  });
+async function fetchUserData(): Promise<MeResponse> {
+  const { data, error } = await Eden.api.me.get();
+
+  if (error) {
+    throw new Error("Failed to fetch user data");
+  }
+
+  if (!data) {
+    throw new Error("No response data");
+  }
+
+  return data;
 }
 
 // Cache the promise to prevent refetching on re-renders

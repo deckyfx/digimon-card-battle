@@ -1,9 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { treaty } from "@elysiajs/eden";
-import type { App } from "@src/server/index";
-
-const ServerApp = treaty<App>(window.location.origin);
+import { Eden } from "@react-app/lib/api";
 
 function SignUp() {
   const [username, setUsername] = useState("");
@@ -12,7 +9,7 @@ function SignUp() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const { data, error } = await ServerApp.api.auth.signup.post({
+    const { data, error } = await Eden.api.auth.signup.post({
       username,
       password,
     });

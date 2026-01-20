@@ -1,5 +1,6 @@
 import { Elysia } from "elysia";
 import { staticPlugin } from "@elysiajs/static";
+import { serverTiming } from "@elysiajs/server-timing";
 
 import Config from "@src/Config";
 import { apiRoutePlugin } from "./plugins/routeApi";
@@ -8,6 +9,9 @@ import { publicRoutePlugin } from "./plugins/routePublic";
 import { guardedRoutePlugin } from "./plugins/routeGuarded";
 
 const app = new Elysia()
+  // Server timing for performance monitoring
+  .use(serverTiming())
+
   // Public assets (global for entire app)
   .use(
     await staticPlugin({
