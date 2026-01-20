@@ -2,13 +2,13 @@ import { Elysia } from "elysia";
 import { staticPlugin } from "@elysiajs/static";
 
 import Config from "@src/Config";
-import { apiRoutePluginImproved } from "./plugins/routeApiEnhanced";
+import { apiRoutePlugin } from "./plugins/routeApi";
 import { redirectFromRootPluggin } from "./plugins/routeRoot";
 import { publicRoutePlugin } from "./plugins/routePublic";
 import { guardedRoutePlugin } from "./plugins/routeGuarded";
 
-new Elysia()
-  // Public assets
+const app = new Elysia()
+  // Public assets (global for entire app)
   .use(
     await staticPlugin({
       assets: Config.ASSETS_DIR_PATH,
@@ -18,15 +18,22 @@ new Elysia()
 
   // Plugin-based routes
   .use(redirectFromRootPluggin)
-  .use(apiRoutePluginImproved)
+  .use(apiRoutePlugin)
   .use(publicRoutePlugin)
   .use(guardedRoutePlugin)
 
   // WebSocket server
-  //.ws("/ws", {
-  //  message(ws, message) {
-  //    ws.send(message);
-  //  },
-  //})
+  .ws("/ws", {
+   message(ws, message) {
+     ws.send(message);
+   },
+  })
 
-  .listen(Config.PORT);
+  .listen({
+    port: Config.PORT,
+    development: {
+      hmr: true,
+    },
+  });
+
+export type App = typeof app;

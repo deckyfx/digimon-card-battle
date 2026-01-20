@@ -1,40 +1,8 @@
 import { Elysia } from "elysia";
-import { setupElysiaJWT } from "../utils/isAuthenticated";
-import { apiSignup, apiSignupSchema } from "../api/apiSignup";
-import { apiSignin, apiSigninSchema } from "../api/apiSignin";
-import { apiMe } from "../api/apiMe";
-import {
-  apiGetUsers,
-  apiUpdateUser,
-  apiUpdateUserSchema,
-  apiDeleteUser,
-  apiDeleteUserSchema,
-} from "../api/apiUsers";
-import {
-  apiGetPlayers,
-  apiUpdatePlayer,
-  apiUpdatePlayerSchema,
-  apiDeletePlayer,
-  apiDeletePlayerSchema,
-} from "../api/apiPlayers";
-import {
-  apiGetMasterCards,
-  apiCreateMasterCard,
-  apiCreateMasterCardSchema,
-  apiUpdateMasterCard,
-  apiUpdateMasterCardSchema,
-  apiDeleteMasterCard,
-  apiDeleteMasterCardSchema,
-} from "../api/apiMasterCards";
-import {
-  apiGetPlayerCards,
-  apiCreatePlayerCard,
-  apiCreatePlayerCardSchema,
-  apiUpdatePlayerCard,
-  apiUpdatePlayerCardSchema,
-  apiDeletePlayerCard,
-  apiDeletePlayerCardSchema,
-} from "../api/apiPlayerCards";
+import { setupElysiaJWT } from "@utils/isAuthenticated";
+import { apiSignup, apiSignupSchema } from "@api/apiSignup";
+import { apiSignin, apiSigninSchema } from "@api/apiSignin";
+import { apiMe } from "@api/apiMe";
 import {
   apiGetPlayerDecks,
   apiGetPlayerDecksSchema,
@@ -44,7 +12,7 @@ import {
   apiUpdateDeckSchema,
   apiDeleteDeck,
   apiDeleteDeckSchema,
-} from "../api/apiDecks";
+} from "@api/apiDecks";
 import {
   apiGetPlayerPartners,
   apiGetPlayerPartnersSchema,
@@ -56,48 +24,119 @@ import {
   apiDeletePartnerSchema,
   apiAddPartnerExp,
   apiAddPartnerExpSchema,
-} from "../api/apiPartners";
+} from "@api/apiPartners";
+import { checkAuth } from "@utils/auth-guard";
+import { UnauthorizedError, ForbiddenError } from "@utils/errors";
+import type { ElysiaAuthContext } from "@serverTypes/index";
+
+/**
+ * Authentication guard as beforeHandle hook
+ * Verifies user is authenticated
+ */
+async function authGuardHook({ jwt, cookie }: ElysiaAuthContext) {
+  const user = await checkAuth(jwt, cookie);
+
+  if (!user) {
+    throw new UnauthorizedError("Please sign in to continue");
+  }
+}
 
 /**
  * API routes plugin
- * Handles authentication and game API endpoints
+ * Uses guards for cleaner authentication handling
  */
-export const apiRoutePlugin = new Elysia({ prefix: "/api", cookie: {} })
+export const apiRoutePlugin = new Elysia({
+  prefix: "/api",
+  cookie: {},
+})
   .use(setupElysiaJWT)
-  // Auth routes
-  .post("/signup", apiSignup, apiSignupSchema)
-  .post("/signin", apiSignin, apiSigninSchema)
-  .get("/me", apiMe)
-  // User management routes (admin only)
-  .get("/users", apiGetUsers)
-  .put("/users/:id", apiUpdateUser, apiUpdateUserSchema)
-  .delete("/users/:id", apiDeleteUser, apiDeleteUserSchema)
-  // Player management routes (admin only)
-  .get("/players", apiGetPlayers)
-  .put("/players/:id", apiUpdatePlayer, apiUpdatePlayerSchema)
-  .delete("/players/:id", apiDeletePlayer, apiDeletePlayerSchema)
-  // Master card management routes (admin only)
-  .get("/master-cards", apiGetMasterCards)
-  .post("/master-cards", apiCreateMasterCard, apiCreateMasterCardSchema)
-  .put("/master-cards/:number", apiUpdateMasterCard, apiUpdateMasterCardSchema)
-  .delete(
-    "/master-cards/:number",
-    apiDeleteMasterCard,
-    apiDeleteMasterCardSchema,
+
+  // ========== Public Routes (No Auth Required) ==========
+  .group("/auth", (app) =>
+    app
+      .post("/signup", apiSignup, apiSignupSchema)
+      .post("/signin", apiSignin, apiSigninSchema)
   )
-  // Player card management routes (admin only)
-  .get("/player-cards", apiGetPlayerCards)
-  .post("/player-cards", apiCreatePlayerCard, apiCreatePlayerCardSchema)
-  .put("/player-cards/:id", apiUpdatePlayerCard, apiUpdatePlayerCardSchema)
-  .delete("/player-cards/:id", apiDeletePlayerCard, apiDeletePlayerCardSchema)
-  // Deck management routes
-  .get("/decks/player/:playerId", apiGetPlayerDecks, apiGetPlayerDecksSchema)
-  .post("/decks", apiCreateDeck, apiCreateDeckSchema)
-  .put("/decks/:id", apiUpdateDeck, apiUpdateDeckSchema)
-  .delete("/decks/:id", apiDeleteDeck, apiDeleteDeckSchema)
-  // Partner management routes
-  .get("/partners/player/:playerId", apiGetPlayerPartners, apiGetPlayerPartnersSchema)
-  .post("/partners", apiCreatePartner, apiCreatePartnerSchema)
-  .patch("/partners/:id", apiUpdatePartner, apiUpdatePartnerSchema)
-  .delete("/partners/:id", apiDeletePartner, apiDeletePartnerSchema)
-  .post("/partners/:id/exp", apiAddPartnerExp, apiAddPartnerExpSchema);
+
+  // ========== Protected Routes (Auth Required) ==========
+  // Apply auth guard to all these routes
+  .guard({ beforeHandle: authGuardHook }, (app) =>
+    app
+      // User info
+      .get("/me", apiMe)
+
+      // Deck management (user's own decks)
+      .group("/decks", (app) =>
+        app
+          .get("/player/:playerId", apiGetPlayerDecks, apiGetPlayerDecksSchema)
+          .post("/", apiCreateDeck, apiCreateDeckSchema)
+          .put("/:id", apiUpdateDeck, apiUpdateDeckSchema)
+          .delete("/:id", apiDeleteDeck, apiDeleteDeckSchema)
+      )
+
+      // Partner management (user's own partners)
+      .group("/partners", (app) =>
+        app
+          .get(
+            "/player/:playerId",
+            apiGetPlayerPartners,
+            apiGetPlayerPartnersSchema
+          )
+          .post("/", apiCreatePartner, apiCreatePartnerSchema)
+          .patch("/:id", apiUpdatePartner, apiUpdatePartnerSchema)
+          .delete("/:id", apiDeletePartner, apiDeletePartnerSchema)
+          .post("/:id/exp", apiAddPartnerExp, apiAddPartnerExpSchema)
+      )
+  )
+
+  // ========== Error Handling ==========
+  .onError(({ code, error, set }) => {
+    // Custom application errors
+    if (error instanceof UnauthorizedError) {
+      set.status = 401;
+      return {
+        success: false,
+        message: error.message,
+        code: "UNAUTHORIZED",
+      };
+    }
+
+    if (error instanceof ForbiddenError) {
+      set.status = 403;
+      return {
+        success: false,
+        message: error.message,
+        code: "FORBIDDEN",
+      };
+    }
+
+    // Elysia validation errors
+    if (code === "VALIDATION") {
+      set.status = 400;
+      return {
+        success: false,
+        message: "Invalid request data",
+        code: "VALIDATION_ERROR",
+        details: error,
+      };
+    }
+
+    // Route not found
+    if (code === "NOT_FOUND") {
+      set.status = 404;
+      return {
+        success: false,
+        message: "Endpoint not found",
+        code: "NOT_FOUND",
+      };
+    }
+
+    // Fallback for unexpected errors
+    console.error("API Error:", error);
+    set.status = 500;
+    return {
+      success: false,
+      message: "An unexpected error occurred",
+      code: "INTERNAL_ERROR",
+    };
+  });

@@ -1,9 +1,9 @@
-import type { ElysiaDefaultCookie } from "@src/server/types";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
 import { t, type Cookie } from "elysia";
 import { db, players, playerPartners, masterCards } from "@src/db";
 import { eq, and } from "drizzle-orm";
-import type { JWT } from "../utils/isAuthenticated";
-import { checkAuth } from "../utils/auth-guard";
+import type { JWT } from "@utils/isAuthenticated";
+import { checkAuth } from "@utils/auth-guard";
 import { PARTNER_ARMORS, PARTNER_CARD_IDS } from "@src/system/PartnerConfig";
 
 /**

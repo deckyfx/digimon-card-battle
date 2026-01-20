@@ -1,8 +1,9 @@
 import Config from "@src/Config";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
+
 import type { JWT, JWTPayload } from "./isAuthenticated";
 import { isAuthenticated } from "./isAuthenticated";
 import { castCookie } from "./cookie-types";
-import type { ElysiaDefaultCookie } from "@src/server/types";
 
 /**
  * Check authentication and return user or null

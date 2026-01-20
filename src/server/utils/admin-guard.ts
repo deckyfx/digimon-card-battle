@@ -1,9 +1,11 @@
 import { db, users } from "@src/db";
 import { eq } from "drizzle-orm";
+
 import Config from "@src/Config";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
+
 import type { JWT } from "./isAuthenticated";
 import { checkAuth } from "./auth-guard";
-import type { ElysiaDefaultCookie } from "@src/server/types";
 
 /**
  * Check if user is admin

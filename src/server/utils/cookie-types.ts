@@ -1,5 +1,5 @@
 import type { Cookie } from "elysia";
-import type { ElysiaDefaultCookie } from "@src/server/types";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
 
 /**
  * Typed cookie with set method

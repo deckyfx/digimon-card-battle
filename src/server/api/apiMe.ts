@@ -1,8 +1,8 @@
 import { db, users, players } from "@src/db";
 import { eq } from "drizzle-orm";
-import type { JWT, JWTPayload } from "../utils/isAuthenticated";
-import { checkAuth } from "../utils/auth-guard";
-import type { ElysiaDefaultCookie } from "@src/server/types";
+import type { JWT, JWTPayload } from "@utils/isAuthenticated";
+import { checkAuth } from "@utils/auth-guard";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
 
 /**
  * Get current user info from JWT cookie

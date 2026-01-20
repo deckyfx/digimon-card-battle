@@ -1,8 +1,8 @@
 import { Elysia } from "elysia";
-import { staticPlugin } from "@elysiajs/static";
 import Config from "@src/Config";
-import { setupElysiaJWT } from "../utils/isAuthenticated";
-import { authGuard } from "../utils/auth-guard";
+import { setupElysiaJWT } from "@utils/isAuthenticated";
+import { authGuard } from "@utils/auth-guard";
+import index from "@public/index.html";
 
 /**
  * Frontend routes plugin
@@ -10,19 +10,9 @@ import { authGuard } from "../utils/auth-guard";
  */
 export const guardedRoutePlugin = new Elysia({ prefix: Config.FRONTEND_ROUTE })
   .use(setupElysiaJWT)
-  .get(
-    "/",
-    () => {
-      return Bun.file(`${Config.FRONTEND_DIST_PATH}index.html`);
-    },
-    {
-      beforeHandle: authGuard,
-    },
-  )
-  .use(
-    staticPlugin({
-      assets: Config.FRONTEND_DIST_PATH,
-      prefix: "/",
-      alwaysStatic: true,
-    }),
-  );
+  .get("/", index, {
+    beforeHandle: authGuard,
+  })
+  .get("/*", index, {
+    beforeHandle: authGuard,
+  });

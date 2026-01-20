@@ -31,7 +31,12 @@
     "paths": {
       "@src/*": ["src/*"],
       "@public/*": ["src/server/public/*"],
-      "@react-app/*": ["src/server/public/app/*"]
+      "@react-app/*": ["src/server/public/app/*"],
+      "@utils/*": ["src/server/utils/*"],
+      "@plugins/*": ["src/server/plugins/*"],
+      "@api/*": ["src/server/api/*"],
+      "@serverTypes/*": ["src/server/types/*"]
     }
-  }
+  },
+  "exclude": ["legacy"]
 }

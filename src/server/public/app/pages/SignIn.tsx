@@ -1,35 +1,41 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { treaty } from "@elysiajs/eden";
+import type { App } from "@src/server/index";
 
-function SignUp() {
+const ServerApp = treaty<App>(window.location.origin);
+
+function SignIn() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const response = await fetch("/api/signup", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ username, password }),
+    const { data, error } = await ServerApp.api.auth.signin.post({
+      username,
+      password,
     });
 
-    const data = await response.json();
-    console.log("Signup response:", data);
+    if (error) {
+      alert("Signin failed");
+      return;
+    }
 
-    if (data.success) {
-      // Redirect to signin after successful signup
-      window.location.href = "/u/signin";
+    console.log("Signin response:", data);
+
+    if (data?.success) {
+      // Redirect to game after successful signin
+      window.location.href = "/game";
     } else {
-      alert(data.message || "Signup failed");
+      alert(data?.message || "Signin failed");
     }
   };
 
   return (
     <main>
-      <h1>Sign Up</h1>
+      <h1>Sign In</h1>
+      <img src="/assets/sample.png" alt="Test" style={{ maxWidth: "200px" }} />
       <form onSubmit={handleSubmit}>
         <label>
           Username:
@@ -51,13 +57,13 @@ function SignUp() {
           />
         </label>
         <br />
-        <button type="submit">Sign Up</button>
+        <button type="submit">Sign In</button>
       </form>
       <p>
-        Already have an account? <Link to="/signin">Sign In</Link>
+        Don't have an account? <Link to="/signup">Sign Up</Link>
       </p>
     </main>
   );
 }
 
-export default SignUp;
+export default SignIn;

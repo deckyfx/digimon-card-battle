@@ -7,11 +7,12 @@
     "dev": "bun run --hot src/server/index.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio",
+    "db:studio": "drizzle-kit studio --port 10021 --host 192.168.0.102",
     "db:migrate-master-cards": "bun run src/db/migrate-master-cards.ts",
     "db:seed": "bun run src/db/seed.ts"
   },
   "dependencies": {
+    "@elysiajs/eden": "^1.4.6",
     "@elysiajs/jwt": "^1.4.0",
     "@elysiajs/static": "^1.4.7",
     "@types/react": "^19.2.8",

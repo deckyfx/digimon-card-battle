@@ -1,9 +1,9 @@
-import type { ElysiaDefaultCookie } from "@src/server/types";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
 import { t, type Cookie } from "elysia";
 import { db, users } from "@src/db";
 import { eq } from "drizzle-orm";
-import type { JWT } from "../utils/isAuthenticated";
-import { castCookie } from "../utils/cookie-types";
+import type { JWT } from "@utils/isAuthenticated";
+import { castCookie } from "@utils/cookie-types";
 
 export const apiSigninSchema = {
   body: t.Object({

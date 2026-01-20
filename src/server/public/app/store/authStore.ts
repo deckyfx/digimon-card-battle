@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import type { User, Player, MeResponse } from "@react-app/types/api";
+import type { User, Player } from "@react-app/types/api";
+import { api } from "@react-app/lib/api";
 
 /**
  * Auth store state
@@ -26,21 +27,13 @@ interface AuthActions {
 type AuthStore = AuthState & AuthActions;
 
 /**
- * Fetch user data from /api/me
+ * Fetch user data from /api/me using Eden Treaty
  */
 async function fetchUserData(): Promise<{ user: User; player: Player | null }> {
-  const response = await fetch("/api/me", {
-    credentials: "include",
-  });
+  const { data, error } = await api.api.me.get();
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch user data");
-  }
-
-  const data: MeResponse = await response.json();
-
-  if (!data.success || !data.data) {
-    throw new Error(data.message || "Not authenticated");
+  if (error || !data || !data.success || !data.data) {
+    throw new Error(data?.message || error?.message || "Not authenticated");
   }
 
   return {
