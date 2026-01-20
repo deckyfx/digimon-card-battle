@@ -1,3 +1,4 @@
+import type { ElysiaDefaultCookie } from "@src/server/types";
 import { t, type Cookie } from "elysia";
 import { db, users } from "@src/db";
 import { eq } from "drizzle-orm";
@@ -21,7 +22,7 @@ export const apiSignin = async ({
 }: {
   body: PostBodyData;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const { username, password } = body;

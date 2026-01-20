@@ -1,9 +1,34 @@
-import type { Cookie } from "elysia";
 import { db, users } from "@src/db";
 import { eq } from "drizzle-orm";
 import Config from "@src/Config";
 import type { JWT } from "./isAuthenticated";
 import { checkAuth } from "./auth-guard";
+import type { ElysiaDefaultCookie } from "@src/server/types";
+
+/**
+ * Check if user is admin
+ * Returns true if user is authenticated and has admin privileges
+ */
+export async function checkAdmin(
+  jwt: JWT,
+  cookie: ElysiaDefaultCookie,
+): Promise<boolean> {
+  // First check if user is authenticated
+  const authUser = await checkAuth(jwt, cookie);
+
+  if (!authUser) {
+    return false;
+  }
+
+  // Check if user is admin
+  const user = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, authUser.id))
+    .limit(1);
+
+  return user[0]?.isAdmin || false;
+}
 
 /**
  * Admin guard for admin-only routes
@@ -16,24 +41,19 @@ export async function adminGuard({
   redirect,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
   redirect: (url: string) => Response;
 }) {
-  // First check if user is authenticated
-  const authUser = await checkAuth(jwt, cookie);
+  const isAdmin = await checkAdmin(jwt, cookie);
 
-  if (!authUser) {
-    return redirect(`${Config.PUBLIC_ROUTE}/signin`);
-  }
+  if (!isAdmin) {
+    // Check if user is authenticated at all
+    const authUser = await checkAuth(jwt, cookie);
 
-  // Check if user is admin
-  const user = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, authUser.id))
-    .limit(1);
+    if (!authUser) {
+      return redirect(`${Config.PUBLIC_ROUTE}/signin`);
+    }
 
-  if (!user[0] || !user[0].isAdmin) {
     // Not an admin, redirect to game home
     return redirect(Config.FRONTEND_ROUTE);
   }

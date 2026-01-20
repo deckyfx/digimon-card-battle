@@ -1,8 +1,8 @@
-import type { Cookie } from "elysia";
 import Config from "@src/Config";
 import type { JWT, JWTPayload } from "./isAuthenticated";
 import { isAuthenticated } from "./isAuthenticated";
 import { castCookie } from "./cookie-types";
+import type { ElysiaDefaultCookie } from "@src/server/types";
 
 /**
  * Check authentication and return user or null
@@ -10,7 +10,7 @@ import { castCookie } from "./cookie-types";
  */
 export async function checkAuth(
   jwt: JWT,
-  cookie: Record<string, Cookie<unknown>>,
+  cookie: ElysiaDefaultCookie,
 ): Promise<JWTPayload | null> {
   const authCookie = castCookie<{ auth: string }>(cookie);
   const token = authCookie.auth?.value as string | undefined;
@@ -27,7 +27,7 @@ export async function authGuard({
   redirect,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
   redirect: (url: string) => Response;
 }) {
   const user = await checkAuth(jwt, cookie);
@@ -50,7 +50,7 @@ export async function guestGuard({
   redirect,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
   redirect: (url: string) => Response;
 }) {
   const user = await checkAuth(jwt, cookie);

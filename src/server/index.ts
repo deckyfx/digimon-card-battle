@@ -2,10 +2,10 @@ import { Elysia } from "elysia";
 import { staticPlugin } from "@elysiajs/static";
 
 import Config from "@src/Config";
-import { apiRoutePlugin } from "./plugins/api-plugin";
-import { redirectFromRootPluggin } from "./plugins/root-plugin";
-import { publicRoutePlugin } from "./plugins/public-route-plugin";
-import { guardedRoutePlugin } from "./plugins/guarded-route-plugin";
+import { apiRoutePluginImproved } from "./plugins/routeApiEnhanced";
+import { redirectFromRootPluggin } from "./plugins/routeRoot";
+import { publicRoutePlugin } from "./plugins/routePublic";
+import { guardedRoutePlugin } from "./plugins/routeGuarded";
 
 new Elysia()
   // Public assets
@@ -18,7 +18,7 @@ new Elysia()
 
   // Plugin-based routes
   .use(redirectFromRootPluggin)
-  .use(apiRoutePlugin)
+  .use(apiRoutePluginImproved)
   .use(publicRoutePlugin)
   .use(guardedRoutePlugin)
 

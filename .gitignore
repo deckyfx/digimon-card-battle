@@ -41,3 +41,9 @@ data/*
 
 # No need to push Legacy Codes
 legacy/
+
+# Skills files
+.claude/skills/
+.codex/skills/
+.gemini/skills/
+.opencode/skills/

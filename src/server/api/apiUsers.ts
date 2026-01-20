@@ -1,3 +1,4 @@
+import type { ElysiaDefaultCookie } from "@src/server/types";
 import { t, type Cookie } from "elysia";
 import { db, users } from "@src/db";
 import { eq } from "drizzle-orm";
@@ -13,7 +14,7 @@ export const apiGetUsers = async ({
   cookie,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -81,7 +82,7 @@ export const apiUpdateUser = async ({
   body: UpdateUserBody;
   params: UpdateUserParams;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -157,7 +158,7 @@ export const apiDeleteUser = async ({
 }: {
   params: DeleteUserParams;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);

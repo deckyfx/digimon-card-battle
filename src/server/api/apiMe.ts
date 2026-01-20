@@ -1,8 +1,8 @@
-import type { Cookie } from "elysia";
 import { db, users, players } from "@src/db";
 import { eq } from "drizzle-orm";
 import type { JWT, JWTPayload } from "../utils/isAuthenticated";
 import { checkAuth } from "../utils/auth-guard";
+import type { ElysiaDefaultCookie } from "@src/server/types";
 
 /**
  * Get current user info from JWT cookie
@@ -13,7 +13,7 @@ export const apiMe = async ({
   cookie,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     // Check authentication - returns properly typed JWTPayload or null

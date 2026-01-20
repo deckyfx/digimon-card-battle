@@ -1,3 +1,4 @@
+import type { ElysiaDefaultCookie } from "@src/server/types";
 import { t, type Cookie } from "elysia";
 import { db, users, masterCards } from "@src/db";
 import { eq } from "drizzle-orm";
@@ -13,7 +14,7 @@ export const apiGetMasterCards = async ({
   cookie,
 }: {
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -74,7 +75,7 @@ export const apiCreateMasterCard = async ({
 }: {
   body: CreateMasterCardBody;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -153,7 +154,7 @@ export const apiUpdateMasterCard = async ({
   body: UpdateMasterCardBody;
   params: UpdateMasterCardParams;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -223,7 +224,7 @@ export const apiDeleteMasterCard = async ({
 }: {
   params: DeleteMasterCardParams;
   jwt: JWT;
-  cookie: Record<string, Cookie<unknown>>;
+  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);

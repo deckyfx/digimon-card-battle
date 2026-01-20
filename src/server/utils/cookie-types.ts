@@ -1,4 +1,5 @@
 import type { Cookie } from "elysia";
+import type { ElysiaDefaultCookie } from "@src/server/types";
 
 /**
  * Typed cookie with set method
@@ -24,7 +25,7 @@ export type TypedCookie<T = string> = Cookie<T> & {
  * authCookie.auth.set({ value: "token", httpOnly: true });
  */
 export function castCookie<T extends Record<string, unknown>>(
-  cookie: Record<string, Cookie<unknown>>,
+  cookie: ElysiaDefaultCookie,
 ): Record<keyof T, TypedCookie<T[keyof T]>> {
   return cookie as unknown as Record<keyof T, TypedCookie<T[keyof T]>>;
 }
