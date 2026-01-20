@@ -1,10 +1,10 @@
 import Elysia from "elysia";
 import Config from "@src/Config";
-import { setupElysiaJWT } from "@utils/isAuthenticated";
+import { ElysiaJWT } from "@utils/isAuthenticated";
 import { checkAuth } from "@utils/auth-guard";
 
 export const redirectFromRootPluggin = new Elysia()
-  .use(setupElysiaJWT)
+  .use(ElysiaJWT)
   .get("/", async ({ cookie, redirect, jwt }) => {
     const user = await checkAuth(jwt, cookie);
 

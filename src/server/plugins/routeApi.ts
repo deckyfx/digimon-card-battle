@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { setupElysiaJWT } from "@utils/isAuthenticated";
+import { ElysiaJWT } from "@utils/isAuthenticated";
 import { apiSignup, apiSignupSchema } from "@api/apiSignup";
 import { apiSignin, apiSigninSchema } from "@api/apiSignin";
 import { apiMe } from "@api/apiMe";
@@ -28,6 +28,7 @@ import {
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
+import { LogixlysiaPino } from "../utils/logixlysiaPino";
 
 /**
  * Authentication guard as beforeHandle hook
@@ -49,13 +50,14 @@ export const apiRoutePlugin = new Elysia({
   prefix: "/api",
   cookie: {},
 })
-  .use(setupElysiaJWT)
+  .use(ElysiaJWT)
+  .use(LogixlysiaPino)
 
   // ========== Public Routes (No Auth Required) ==========
   .group("/auth", (app) =>
     app
       .post("/signup", apiSignup, apiSignupSchema)
-      .post("/signin", apiSignin, apiSigninSchema)
+      .post("/signin", apiSignin, apiSigninSchema),
   )
 
   // ========== Protected Routes (Auth Required) ==========
@@ -71,7 +73,7 @@ export const apiRoutePlugin = new Elysia({
           .get("/player/:playerId", apiGetPlayerDecks, apiGetPlayerDecksSchema)
           .post("/", apiCreateDeck, apiCreateDeckSchema)
           .put("/:id", apiUpdateDeck, apiUpdateDeckSchema)
-          .delete("/:id", apiDeleteDeck, apiDeleteDeckSchema)
+          .delete("/:id", apiDeleteDeck, apiDeleteDeckSchema),
       )
 
       // Partner management (user's own partners)
@@ -80,13 +82,13 @@ export const apiRoutePlugin = new Elysia({
           .get(
             "/player/:playerId",
             apiGetPlayerPartners,
-            apiGetPlayerPartnersSchema
+            apiGetPlayerPartnersSchema,
           )
           .post("/", apiCreatePartner, apiCreatePartnerSchema)
           .patch("/:id", apiUpdatePartner, apiUpdatePartnerSchema)
           .delete("/:id", apiDeletePartner, apiDeletePartnerSchema)
-          .post("/:id/exp", apiAddPartnerExp, apiAddPartnerExpSchema)
-      )
+          .post("/:id/exp", apiAddPartnerExp, apiAddPartnerExpSchema),
+      ),
   )
 
   // ========== Error Handling ==========

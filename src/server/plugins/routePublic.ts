@@ -1,6 +1,6 @@
 import { Elysia } from "elysia";
 import Config from "@src/Config";
-import { setupElysiaJWT } from "@utils/isAuthenticated";
+import { ElysiaJWT } from "@utils/isAuthenticated";
 import { guestGuard } from "@utils/auth-guard";
 
 import index from "@public/public.html";
@@ -11,7 +11,7 @@ import index from "@public/public.html";
  * Redirects to game if already authenticated
  */
 export const publicRoutePlugin = new Elysia({ prefix: Config.PUBLIC_ROUTE })
-  .use(setupElysiaJWT)
+  .use(ElysiaJWT)
   .get("/", index, {
     beforeHandle: guestGuard,
   })

@@ -17,7 +17,7 @@ const jwtPayloadSchema = t.Object({
  */
 export type JWTPayload = typeof jwtPayloadSchema.static;
 
-export const setupElysiaJWT = new Elysia({ name: "setup" }).use(
+export const ElysiaJWT = new Elysia({ name: "setup" }).use(
   jwt({
     name: "jwt",
     secret: Config.JWT_SECRET,
@@ -25,7 +25,7 @@ export const setupElysiaJWT = new Elysia({ name: "setup" }).use(
   }),
 );
 
-export type JWT = typeof setupElysiaJWT.decorator.jwt;
+export type JWT = typeof ElysiaJWT.decorator.jwt;
 
 /**
  * Helper to check if user is authenticated

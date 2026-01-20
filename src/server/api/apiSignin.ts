@@ -1,4 +1,4 @@
-import type { ElysiaDefaultCookie } from "@serverTypes/index";
+import type { ElysiaDefaultCookie, ElysiaPinoStore } from "@serverTypes/index";
 import { t } from "elysia";
 import { db, users } from "@src/db";
 import { dbModel } from "@src/db/model";
@@ -22,10 +22,12 @@ export const apiSignin = async ({
   body,
   jwt,
   cookie,
+  store: { pino },
 }: {
   body: PostBodyData;
   jwt: JWT;
   cookie: ElysiaDefaultCookie;
+  store: ElysiaPinoStore;
 }) => {
   try {
     const { username, password } = body;
@@ -49,6 +51,10 @@ export const apiSignin = async ({
       .limit(1);
 
     if (userResult.length === 0) {
+      pino.warn(
+        { username },
+        "Pino Says: Signin attempt with non-existent username",
+      );
       return {
         success: false,
         message: "Invalid username or password",
@@ -67,6 +73,7 @@ export const apiSignin = async ({
     const isPasswordValid = await Bun.password.verify(password, user.password);
 
     if (!isPasswordValid) {
+      pino.warn({ username }, "Failed signin attempt - invalid password");
       return {
         success: false,
         message: "Invalid username or password",
@@ -89,6 +96,8 @@ export const apiSignin = async ({
       });
     }
 
+    pino.info({ userId: user.id, username }, "User signed in successfully");
+
     return {
       success: true,
       message: "Signin successful",
@@ -98,7 +107,13 @@ export const apiSignin = async ({
       },
     };
   } catch (error) {
-    console.error("Signin error:", error);
+    pino.error(
+      {
+        error: error instanceof Error ? error.message : String(error),
+        username: body.username,
+      },
+      "Signin error",
+    );
     return {
       success: false,
       message: "An error occurred during signin",
