@@ -1,1 +1,4 @@
+@import "./assets/css/fonts.css";
+@import "./assets/css/fontawesome.min.css";
+
 @tailwind base;
