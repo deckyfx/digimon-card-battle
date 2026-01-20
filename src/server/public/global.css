@@ -1,4 +1,11 @@
 @import "./assets/css/fonts.css";
 @import "./assets/css/fontawesome.min.css";
 
-@tailwind base;
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes:
+    fantasy --default,
+    aqua --prefersdark,
+    garden,
+    lemonade;
+}
