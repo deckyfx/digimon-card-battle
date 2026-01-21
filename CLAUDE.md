@@ -193,21 +193,32 @@ const { user, player } = await UserStore.createUser(username, hashedPassword, fa
 ```
 
 #### PlayerCardStore (`src/db/stores/PlayerCardStore.ts`)
-Handles player card collection operations with business logic.
+Handles player card collection operations with business logic and deck tracking.
 
 **Business Rules**:
 - Maximum 6 unique cards per player
+- **Validates card exists in master_cards before adding**
 - Automatic quantity increment for existing cards
 - Statistics tracking (wins, losses, highest stats)
+- **Prevents removing cards currently in decks**
 
 **Methods**:
-- `addCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Add cards with max 6 unique validation
-- `removeCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Remove cards from collection
-- `getPlayerCards(playerId): Promise<Array<PlayerCard & { card: MasterCard }>>` - Get all cards with full details
+- `addCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Add cards with master_cards validation and max 6 unique limit
+- `removeCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Remove cards (checks if cards are in decks)
+- `getPlayerCards(playerId): Promise<PlayerCardWithDetails[]>` - Get all cards with full details and deck usage
 - `getCardQuantity(playerId, cardId): Promise<number>` - Get quantity of specific card
 - `getUniqueCardCount(playerId): Promise<number>` - Count unique cards owned
 - `canAddUniqueCard(playerId): Promise<boolean>` - Check if player can add more unique cards
+- `getCardInDeckCount(playerId, cardId): Promise<number>` - Count how many of card are in decks
 - `updateCardStats(playerId, cardId, stats): Promise<{ success: boolean; message: string }>` - Update card statistics
+
+**Extended Interface**:
+```typescript
+interface PlayerCardWithDetails extends PlayerCard {
+  card: MasterCard;
+  inDeckCount: number; // How many of this card are currently in decks
+}
+```
 
 **Example Usage**:
 ```typescript
@@ -219,8 +230,109 @@ if (!result.success) {
   return { success: false, message: result.message }; // "Cannot add new card. Player already has maximum of 6 unique cards."
 }
 
-// Check if player can add unique card before showing UI
-const canAdd = await PlayerCardStore.canAddUniqueCard(playerId);
+// Get cards with deck usage information
+const cards = await PlayerCardStore.getPlayerCards(playerId);
+// Returns: [{ id, playerId, cardId, numOwned, card: {...}, inDeckCount: 3 }, ...]
+
+// Remove card (automatically checks deck usage)
+const removeResult = await PlayerCardStore.removeCard(playerId, cardId, 2);
+if (!removeResult.success) {
+  // "Cannot remove card. 3x currently in decks (need at least 3, have 5)"
+}
+```
+
+#### DeckStore (`src/db/stores/DeckStore.ts`)
+Handles comprehensive deck management with validation and statistics.
+
+**Deck Rules**:
+- Maximum 3 decks per player
+- Exactly 30 cards required per deck
+- Maximum 4 copies of the same card
+- At least 1 Digimon card required
+- Cannot delete active deck
+- Can only set complete/valid decks as active
+- Validates card ownership before allowing in deck
+
+**Constants**:
+```typescript
+export const DECK_SIZE = 30;
+export const MAX_DECKS_PER_PLAYER = 3;
+export const MAX_COPIES_PER_CARD = 4;
+export const MIN_DIGIMON_CARDS = 1;
+```
+
+**Interfaces**:
+```typescript
+interface DeckStatistics {
+  totalCards: number;
+  digimonCount: number;
+  optionCount: number;
+  // Specialty (color) counts
+  fireCount: number;
+  iceCount: number;
+  natureCount: number;
+  darknessCount: number;
+  rareCount: number;
+  // Level (rarity) counts
+  rCount: number;
+  cCount: number;
+  uCount: number;
+  // Validity
+  isValid: boolean;
+  isComplete: boolean;
+}
+
+interface DeckWithDetails extends PlayerDeck {
+  cards: string[];  // Array of card IDs
+  stats: DeckStatistics;
+}
+```
+
+**Methods**:
+- `getPlayerDecks(playerId): Promise<DeckWithDetails[]>` - Get all decks with cards and statistics
+- `getDeckCards(deckId): Promise<string[]>` - Get card IDs in deck (ordered by position)
+- `calculateDeckStats(cardIds): Promise<DeckStatistics>` - Calculate comprehensive deck statistics
+- `createDeck(playerId, name): Promise<DeckWithDetails>` - Create new deck (checks max 3 limit)
+- `updateDeckCards(deckId, cardIds, playerId): Promise<DeckWithDetails>` - Update deck cards with full validation
+- `validateDeckCards(cardIds, playerId): Promise<{ valid: boolean; error?: string }>` - Validate deck composition
+- `renameDeck(deckId, name): Promise<PlayerDeck | null>` - Rename deck
+- `deleteDeck(deckId, playerId): Promise<boolean>` - Delete deck (prevents deleting active deck)
+- `setActiveDeck(playerId, deckId): Promise<boolean>` - Set active deck (must be complete/valid)
+
+**Example Usage**:
+```typescript
+import { DeckStore } from "@dbstore/DeckStore";
+
+// Create new deck
+const deck = await DeckStore.createDeck(playerId, "My Fire Deck");
+// Returns: { id, playerId, name, cards: [], stats: {...}, ... }
+
+// Update deck cards with validation
+try {
+  const updated = await DeckStore.updateDeckCards(deckId, cardIds, playerId);
+  // Validates: exactly 30 cards, max 4 copies, ownership, at least 1 Digimon
+} catch (error) {
+  // Error examples:
+  // - "Deck must contain exactly 30 cards"
+  // - "Card 001 exceeds maximum of 4 copies"
+  // - "Not enough copies of card 001 (need 4, own 2)"
+  // - "Deck must contain at least 1 Digimon card"
+}
+
+// Set active deck (validates completeness)
+const success = await DeckStore.setActiveDeck(playerId, deckId);
+// Throws error if deck is not complete or invalid
+
+// Delete deck (prevents deleting active deck)
+try {
+  await DeckStore.deleteDeck(deckId, playerId);
+} catch (error) {
+  // "Cannot delete active deck. Set another deck as active first."
+}
+
+// Get decks with full details
+const decks = await DeckStore.getPlayerDecks(playerId);
+// Returns array with cards and statistics for each deck
 ```
 
 ### Creating New Stores

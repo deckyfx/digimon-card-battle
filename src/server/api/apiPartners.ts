@@ -1,30 +1,67 @@
-import type { ElysiaDefaultCookie } from "@serverTypes/index";
-import { t, type Cookie } from "elysia";
-import { db, players, playerPartners, masterCards } from "@src/db";
+import type { ElysiaAuthContext } from "@serverTypes/index";
+import { t, type Static } from "elysia";
+import { db, playerPartners, masterCards } from "@db/index";
 import { eq, and } from "drizzle-orm";
-import type { JWT } from "@utils/isAuthenticated";
 import { checkAuth } from "@utils/auth-guard";
 import { PARTNER_ARMORS, PARTNER_CARD_IDS } from "@src/system/PartnerConfig";
 
 /**
- * GET /api/partners/player/:playerId - Get all partners for a player
+ * All schemas for partner endpoints
  */
-export const apiGetPlayerPartnersSchema = {
-  params: t.Object({
-    playerId: t.String(),
-  }),
+export const apiPartnersSchemas = {
+  getPlayerPartners: {
+    params: t.Object({
+      playerId: t.String(),
+    }),
+  },
+  createPartner: {
+    body: t.Object({
+      playerId: t.String(),
+      cardId: t.String(),
+      slotIndex: t.Number({ minimum: 0, maximum: 2 }),
+    }),
+  },
+  updatePartner: {
+    params: t.Object({
+      id: t.String(),
+    }),
+    body: t.Object({
+      activeArmorId: t.Optional(t.Union([t.String(), t.Null()])),
+    }),
+  },
+  deletePartner: {
+    params: t.Object({
+      id: t.String(),
+    }),
+  },
+  addPartnerExp: {
+    params: t.Object({
+      id: t.String(),
+    }),
+    body: t.Object({
+      amount: t.Number({ minimum: 1 }),
+    }),
+  },
 };
 
-type GetPlayerPartnersParams = typeof apiGetPlayerPartnersSchema.params.static;
+type GetPlayerPartnersParams = Static<typeof apiPartnersSchemas.getPlayerPartners.params>;
+type CreatePartnerBody = Static<typeof apiPartnersSchemas.createPartner.body>;
+type UpdatePartnerParams = Static<typeof apiPartnersSchemas.updatePartner.params>;
+type UpdatePartnerBody = Static<typeof apiPartnersSchemas.updatePartner.body>;
+type DeletePartnerParams = Static<typeof apiPartnersSchemas.deletePartner.params>;
+type AddPartnerExpParams = Static<typeof apiPartnersSchemas.addPartnerExp.params>;
+type AddPartnerExpBody = Static<typeof apiPartnersSchemas.addPartnerExp.body>;
+
+/**
+ * GET /api/partners/player/:playerId - Get all partners for a player
+ */
 
 export const apiGetPlayerPartners = async ({
   params,
   jwt,
   cookie,
-}: {
+}: ElysiaAuthContext & {
   params: GetPlayerPartnersParams;
-  jwt: JWT;
-  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -75,7 +112,7 @@ export const apiGetPlayerPartners = async ({
           availableArmorCards: allArmorCards,
           expToNextLevel: partner.level * 100,
         };
-      })
+      }),
     );
 
     return {
@@ -92,24 +129,13 @@ export const apiGetPlayerPartners = async ({
 /**
  * POST /api/partners - Register a new partner
  */
-export const apiCreatePartnerSchema = {
-  body: t.Object({
-    playerId: t.String(),
-    cardId: t.String(),
-    slotIndex: t.Number({ minimum: 0, maximum: 2 }),
-  }),
-};
-
-type CreatePartnerBody = typeof apiCreatePartnerSchema.body.static;
 
 export const apiCreatePartner = async ({
   body,
   jwt,
   cookie,
-}: {
+}: ElysiaAuthContext & {
   body: CreatePartnerBody;
-  jwt: JWT;
-  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -133,8 +159,8 @@ export const apiCreatePartner = async ({
       .where(
         and(
           eq(playerPartners.playerId, body.playerId),
-          eq(playerPartners.slotIndex, body.slotIndex)
-        )
+          eq(playerPartners.slotIndex, body.slotIndex),
+        ),
       );
 
     if (existing.length > 0) {
@@ -152,8 +178,8 @@ export const apiCreatePartner = async ({
       .where(
         and(
           eq(playerPartners.playerId, body.playerId),
-          eq(playerPartners.cardId, body.cardId)
-        )
+          eq(playerPartners.cardId, body.cardId),
+        ),
       );
 
     if (alreadyRegistered.length > 0) {
@@ -216,28 +242,15 @@ export const apiCreatePartner = async ({
 /**
  * PATCH /api/partners/:id - Update partner (set active armor)
  */
-export const apiUpdatePartnerSchema = {
-  params: t.Object({
-    id: t.String(),
-  }),
-  body: t.Object({
-    activeArmorId: t.Optional(t.Union([t.String(), t.Null()])),
-  }),
-};
-
-type UpdatePartnerParams = typeof apiUpdatePartnerSchema.params.static;
-type UpdatePartnerBody = typeof apiUpdatePartnerSchema.body.static;
 
 export const apiUpdatePartner = async ({
   params,
   body,
   jwt,
   cookie,
-}: {
+}: ElysiaAuthContext & {
   params: UpdatePartnerParams;
   body: UpdatePartnerBody;
-  jwt: JWT;
-  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -290,22 +303,13 @@ export const apiUpdatePartner = async ({
 /**
  * DELETE /api/partners/:id - Remove partner from slot
  */
-export const apiDeletePartnerSchema = {
-  params: t.Object({
-    id: t.String(),
-  }),
-};
-
-type DeletePartnerParams = typeof apiDeletePartnerSchema.params.static;
 
 export const apiDeletePartner = async ({
   params,
   jwt,
   cookie,
-}: {
+}: ElysiaAuthContext & {
   params: DeletePartnerParams;
-  jwt: JWT;
-  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);
@@ -338,28 +342,15 @@ export const apiDeletePartner = async ({
 /**
  * POST /api/partners/:id/exp - Add experience to partner (debug endpoint)
  */
-export const apiAddPartnerExpSchema = {
-  params: t.Object({
-    id: t.String(),
-  }),
-  body: t.Object({
-    amount: t.Number({ minimum: 1 }),
-  }),
-};
-
-type AddPartnerExpParams = typeof apiAddPartnerExpSchema.params.static;
-type AddPartnerExpBody = typeof apiAddPartnerExpSchema.body.static;
 
 export const apiAddPartnerExp = async ({
   params,
   body,
   jwt,
   cookie,
-}: {
+}: ElysiaAuthContext & {
   params: AddPartnerExpParams;
   body: AddPartnerExpBody;
-  jwt: JWT;
-  cookie: ElysiaDefaultCookie;
 }) => {
   try {
     const authUser = await checkAuth(jwt, cookie);

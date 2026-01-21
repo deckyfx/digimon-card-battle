@@ -5,11 +5,9 @@ import { apiSignin, apiSigninSchema } from "@api/apiSignin";
 import { apiMe } from "@api/apiMe";
 import {
   apiUpdatePlayer,
-  apiUpdatePlayerSchema,
   apiGetAllPlayers,
-  apiGetAllPlayersSchema,
   apiGiveCardToPlayer,
-  apiGiveCardToPlayerSchema,
+  apiPlayersSchemas,
 } from "@api/apiPlayers";
 import {
   apiGetAllMasterCards,
@@ -17,25 +15,26 @@ import {
 } from "@api/apiMasterCards";
 import {
   apiGetPlayerDecks,
-  apiGetPlayerDecksSchema,
   apiCreateDeck,
-  apiCreateDeckSchema,
-  apiUpdateDeck,
-  apiUpdateDeckSchema,
+  apiUpdateDeckCards,
+  apiRenameDeck,
   apiDeleteDeck,
-  apiDeleteDeckSchema,
+  apiSetActiveDeck,
+  apiDecksSchemas,
 } from "@api/apiDecks";
 import {
+  apiGetPlayerCards,
+  apiGetPlayerCardsSchema,
+  apiRemovePlayerCard,
+  apiRemovePlayerCardSchema,
+} from "@api/apiPlayerCards";
+import {
   apiGetPlayerPartners,
-  apiGetPlayerPartnersSchema,
   apiCreatePartner,
-  apiCreatePartnerSchema,
   apiUpdatePartner,
-  apiUpdatePartnerSchema,
   apiDeletePartner,
-  apiDeletePartnerSchema,
   apiAddPartnerExp,
-  apiAddPartnerExpSchema,
+  apiPartnersSchemas,
 } from "@api/apiPartners";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
@@ -82,9 +81,9 @@ export const apiRoutePlugin = new Elysia({
       // Player management
       .group("/players", (app) =>
         app
-          .get("/", apiGetAllPlayers, apiGetAllPlayersSchema)
-          .put("/:id", apiUpdatePlayer, apiUpdatePlayerSchema)
-          .post("/give-card", apiGiveCardToPlayer, apiGiveCardToPlayerSchema),
+          .get("/", apiGetAllPlayers, apiPlayersSchemas.getAllPlayers)
+          .put("/:id", apiUpdatePlayer, apiPlayersSchemas.updatePlayer)
+          .post("/give-card", apiGiveCardToPlayer, apiPlayersSchemas.giveCardToPlayer),
       )
 
       // Master cards
@@ -92,13 +91,30 @@ export const apiRoutePlugin = new Elysia({
         app.get("/", apiGetAllMasterCards, apiGetAllMasterCardsSchema),
       )
 
+      // Player card inventory
+      .group("/player-cards", (app) =>
+        app
+          .get("/:playerId", apiGetPlayerCards, apiGetPlayerCardsSchema)
+          .delete(
+            "/:playerId/:cardId",
+            apiRemovePlayerCard,
+            apiRemovePlayerCardSchema,
+          ),
+      )
+
       // Deck management (user's own decks)
       .group("/decks", (app) =>
         app
-          .get("/player/:playerId", apiGetPlayerDecks, apiGetPlayerDecksSchema)
-          .post("/", apiCreateDeck, apiCreateDeckSchema)
-          .put("/:id", apiUpdateDeck, apiUpdateDeckSchema)
-          .delete("/:id", apiDeleteDeck, apiDeleteDeckSchema),
+          .get("/player/:playerId", apiGetPlayerDecks, apiDecksSchemas.getPlayerDecks)
+          .post("/player/:playerId", apiCreateDeck, apiDecksSchemas.createDeck)
+          .put("/update/:deckId/cards", apiUpdateDeckCards, apiDecksSchemas.updateDeckCards)
+          .put("/update/:deckId/rename", apiRenameDeck, apiDecksSchemas.renameDeck)
+          .delete("/delete/:deckId", apiDeleteDeck, apiDecksSchemas.deleteDeck)
+          .post(
+            "/player/:playerId/active",
+            apiSetActiveDeck,
+            apiDecksSchemas.setActiveDeck,
+          ),
       )
 
       // Partner management (user's own partners)
@@ -107,12 +123,12 @@ export const apiRoutePlugin = new Elysia({
           .get(
             "/player/:playerId",
             apiGetPlayerPartners,
-            apiGetPlayerPartnersSchema,
+            apiPartnersSchemas.getPlayerPartners,
           )
-          .post("/", apiCreatePartner, apiCreatePartnerSchema)
-          .patch("/:id", apiUpdatePartner, apiUpdatePartnerSchema)
-          .delete("/:id", apiDeletePartner, apiDeletePartnerSchema)
-          .post("/:id/exp", apiAddPartnerExp, apiAddPartnerExpSchema),
+          .post("/", apiCreatePartner, apiPartnersSchemas.createPartner)
+          .patch("/:id", apiUpdatePartner, apiPartnersSchemas.updatePartner)
+          .delete("/:id", apiDeletePartner, apiPartnersSchemas.deletePartner)
+          .post("/:id/exp", apiAddPartnerExp, apiPartnersSchemas.addPartnerExp),
       ),
   )
 

@@ -1,4 +1,4 @@
-import { dbModel } from "@src/db/model";
+import { dbModel } from "@db/model";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";

@@ -17,7 +17,7 @@ import { spreads } from "./utils";
  * - Insert schema: dbModel.insert.users
  * - Select schema: dbModel.select.users
  *
- * Access from anywhere: import { dbModel } from "@src/db/model"
+ * Access from anywhere: import { dbModel } from "@db/model"
  */
 export const dbModel = {
   insert: spreads(

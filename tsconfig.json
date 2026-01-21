@@ -36,6 +36,7 @@
       "@plugins/*": ["src/server/plugins/*"],
       "@api/*": ["src/server/api/*"],
       "@serverTypes/*": ["src/server/types/*"],
+      "@db/*": ["src/db/*"],
       "@dbstore/*": ["src/db/stores/*"]
     }
   },

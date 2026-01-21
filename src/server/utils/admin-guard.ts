@@ -1,4 +1,4 @@
-import { db, users } from "@src/db";
+import { db, users } from "@db/index";
 import { eq } from "drizzle-orm";
 
 import Config from "@src/Config";

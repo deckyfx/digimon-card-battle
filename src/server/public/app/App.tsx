@@ -7,13 +7,22 @@ import Home from "@react-app/pages/Home";
 import Admin from "@react-app/pages/Admin";
 import CardDatabase from "@react-app/pages/CardDatabase";
 import GiveCards from "@react-app/pages/GiveCards";
+import CardInventory from "@react-app/pages/CardInventory";
+import ManageDecks from "@react-app/pages/ManageDecks";
+
+/**
+ * Application error type with optional auth error flag
+ */
+export interface AppError extends Error {
+  authError?: boolean;
+}
 
 /**
  * Error boundary for authentication errors
  */
 class AuthErrorBoundary extends Component<
   { children: ReactNode },
-  { hasError: boolean; error: Error | null }
+  { hasError: boolean; error: AppError | null }
 > {
   constructor(props: { children: ReactNode }) {
     super(props);
@@ -21,7 +30,7 @@ class AuthErrorBoundary extends Component<
   }
 
   static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error };
+    return { hasError: true, error: error as AppError };
   }
 
   handleReload = () => {
@@ -31,7 +40,7 @@ class AuthErrorBoundary extends Component<
 
   override render() {
     if (this.state.hasError) {
-      const isAuthError = (this.state.error as any)?.authError;
+      const isAuthError = this.state.error?.authError;
 
       return (
         <div
@@ -94,6 +103,8 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
+      <Route path="/cards" element={<CardInventory />} />
+      <Route path="/decks" element={<ManageDecks />} />
       {isAdmin && <Route path="/admin" element={<Admin />} />}
       {isAdmin && <Route path="/admin/cards" element={<CardDatabase />} />}
       {isAdmin && <Route path="/admin/give-cards" element={<GiveCards />} />}

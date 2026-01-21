@@ -1,7 +1,7 @@
-import { db } from "@src/db";
-import { players } from "@src/db/schema";
+import { db } from "@db/index";
+import { players } from "@db/schema";
 import { eq, asc } from "drizzle-orm";
-import type { Player } from "@src/db/schema";
+import type { Player } from "@db/schema";
 
 /**
  * PlayerStore

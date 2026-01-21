@@ -1,8 +1,8 @@
-import { db } from "@src/db";
-import { masterCards } from "@src/db/schema";
+import { db } from "@db/index";
+import { masterCards } from "@db/schema";
 import { asc, desc, eq, and, like, sql, count } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
-import type { MasterCard } from "@src/db/schema";
+import type { MasterCard } from "@db/schema";
 
 /**
  * Search parameters for master cards

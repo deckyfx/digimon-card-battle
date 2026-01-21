@@ -1,8 +1,8 @@
-import { db } from "@src/db";
-import { users, players } from "@src/db/schema";
+import { db } from "@db/index";
+import { users, players } from "@db/schema";
 import { eq } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import type { User, Player } from "@src/db/schema";
+import type { User, Player } from "@db/schema";
 
 /**
  * UserStore

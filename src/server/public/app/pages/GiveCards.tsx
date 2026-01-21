@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
-import type { MasterCard } from "@src/db/schema";
+import type { MasterCard } from "@db/schema";
 
 interface Player {
   id: string;
@@ -23,7 +23,10 @@ function GiveCards() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "digimon" | "option">("all");
   const [giving, setGiving] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   // Pagination state
   const [page, setPage] = useState(1);
@@ -44,7 +47,7 @@ function GiveCards() {
       if (playersRes.data?.success) {
         // Deduplicate players by ID (in case of duplicate data)
         const uniquePlayers = Array.from(
-          new Map(playersRes.data.data.map((p) => [p.id, p])).values()
+          new Map(playersRes.data.data.map((p) => [p.id, p])).values(),
         );
         setPlayers(uniquePlayers);
       }
@@ -139,7 +142,6 @@ function GiveCards() {
     setPage(1); // Reset to first page when search changes
   };
 
-
   return (
     <main className="min-h-screen bg-base-100 p-8">
       {/* Theme Switcher */}
@@ -155,7 +157,9 @@ function GiveCards() {
               <i className="fa-solid fa-gift mr-2"></i>
               Give Cards to Player
             </h1>
-            <p className="text-sm opacity-70 mt-1">Admin tool - Give cards to any player</p>
+            <p className="text-sm opacity-70 mt-1">
+              Admin tool - Give cards to any player
+            </p>
           </div>
           <Link to="/admin" className="btn btn-ghost">
             <i className="fa-solid fa-arrow-left mr-2"></i>
@@ -169,7 +173,8 @@ function GiveCards() {
           <div>
             <div className="font-semibold">Admin Mode</div>
             <div className="text-sm">
-              This page is for testing purposes. Cards given here bypass normal game mechanics.
+              This page is for testing purposes. Cards given here bypass normal
+              game mechanics.
             </div>
           </div>
         </div>
@@ -183,7 +188,9 @@ function GiveCards() {
           >
             <i
               className={`fa-solid ${
-                message.type === "success" ? "fa-check-circle" : "fa-exclamation-circle"
+                message.type === "success"
+                  ? "fa-check-circle"
+                  : "fa-exclamation-circle"
               }`}
             ></i>
             <span>{message.text}</span>
@@ -218,7 +225,9 @@ function GiveCards() {
           {/* Type Filter */}
           <select
             value={filter}
-            onChange={(e) => handleFilterChange(e.target.value as "all" | "digimon" | "option")}
+            onChange={(e) =>
+              handleFilterChange(e.target.value as "all" | "digimon" | "option")
+            }
             className="select select-bordered"
           >
             <option value="all">All Types</option>
@@ -228,19 +237,22 @@ function GiveCards() {
 
           {/* Quantity */}
           <div className="flex items-center gap-2">
-            <label className="text-sm font-medium whitespace-nowrap">Qty:</label>
+            <label className="text-sm font-medium whitespace-nowrap">
+              Qty:
+            </label>
             <input
               type="number"
               min="1"
               max="99"
               value={quantity}
               onChange={(e) =>
-                setQuantity(Math.max(1, Math.min(99, parseInt(e.target.value) || 1)))
+                setQuantity(
+                  Math.max(1, Math.min(99, parseInt(e.target.value) || 1)),
+                )
               }
               className="input input-bordered w-20 text-center"
             />
           </div>
-
         </div>
 
         {/* Card Grid with Loading Overlay */}
@@ -256,56 +268,60 @@ function GiveCards() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
             {cards.map((card) => {
-            const isGiving = giving === card.number;
+              const isGiving = giving === card.number;
 
-            return (
-              <div
-                key={card.number}
-                className="card bg-base-200 shadow-md hover:shadow-xl transition-shadow"
-              >
-                <div className="card-body p-4">
-                  <div className="flex items-center gap-3 mb-2">
-                    <CardView card={card} size="sm" />
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm opacity-70">#{card.number}</span>
-                        <span
-                          className={`badge badge-sm ${
-                            card.type === "digimon" ? "badge-primary" : "badge-secondary"
-                          }`}
-                        >
-                          {card.type}
-                        </span>
-                      </div>
-                      <div className="font-medium">{card.name}</div>
-                      <div className="text-xs opacity-70">
-                        {card.specialty || card.level || "-"}
+              return (
+                <div
+                  key={card.number}
+                  className="card bg-base-200 shadow-md hover:shadow-xl transition-shadow"
+                >
+                  <div className="card-body p-4">
+                    <div className="flex items-center gap-3 mb-2">
+                      <CardView card={card} size="sm" />
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-sm opacity-70">
+                            #{card.number}
+                          </span>
+                          <span
+                            className={`badge badge-sm ${
+                              card.type === "digimon"
+                                ? "badge-primary"
+                                : "badge-secondary"
+                            }`}
+                          >
+                            {card.type}
+                          </span>
+                        </div>
+                        <div className="font-medium">{card.name}</div>
+                        <div className="text-xs opacity-70">
+                          {card.specialty || card.level || "-"}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="card-actions justify-end">
-                    <button
-                      onClick={() => giveCard(card.number)}
-                      disabled={isGiving || !selectedPlayer}
-                      className="btn btn-primary btn-sm"
-                    >
-                      {isGiving ? (
-                        <>
-                          <span className="loading loading-spinner loading-xs"></span>
-                          Giving...
-                        </>
-                      ) : (
-                        <>
-                          <i className="fa-solid fa-plus mr-1"></i>
-                          Give {quantity}x
-                        </>
-                      )}
-                    </button>
+                    <div className="card-actions justify-end">
+                      <button
+                        onClick={() => giveCard(card.number)}
+                        disabled={isGiving || !selectedPlayer}
+                        className="btn btn-primary btn-sm"
+                      >
+                        {isGiving ? (
+                          <>
+                            <span className="loading loading-spinner loading-xs"></span>
+                            Giving...
+                          </>
+                        ) : (
+                          <>
+                            <i className="fa-solid fa-plus mr-1"></i>
+                            Give {quantity}x
+                          </>
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
           </div>
         </div>
 

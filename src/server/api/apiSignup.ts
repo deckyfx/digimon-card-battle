@@ -1,5 +1,5 @@
 import { t } from "elysia";
-import { dbModel } from "@src/db/model";
+import { dbModel } from "@db/model";
 import { UserStore } from "@dbstore/UserStore";
 
 const { users: userSchema } = dbModel.insert;

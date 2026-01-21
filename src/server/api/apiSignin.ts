@@ -1,6 +1,6 @@
 import type { ElysiaDefaultCookie, ElysiaPinoStore } from "@serverTypes/index";
 import { t } from "elysia";
-import { dbModel } from "@src/db/model";
+import { dbModel } from "@db/model";
 import type { JWT } from "@utils/isAuthenticated";
 import { castCookie } from "@utils/cookie-types";
 import { UserStore } from "@dbstore/UserStore";

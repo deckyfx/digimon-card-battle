@@ -1,4 +1,4 @@
-import { dbModel } from "@src/db/model";
+import { dbModel } from "@db/model";
 import { checkAuth } from "@utils/auth-guard";
 import { ForbiddenError, UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
@@ -7,15 +7,62 @@ import { PlayerStore } from "@dbstore/PlayerStore";
 import { PlayerCardStore } from "@dbstore/PlayerCardStore";
 
 /**
+ * All schemas for player endpoints
+ */
+export const apiPlayersSchemas = {
+  updatePlayer: {
+    params: t.Object({
+      id: t.String(),
+    }),
+    body: t.Object({
+      displayName: t.String({ minLength: 1, maxLength: 50 }),
+    }),
+  },
+  getAllPlayers: {
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Array(
+          t.Object({
+            ...dbModel.select.players,
+          }),
+        ),
+      }),
+    },
+  },
+  giveCardToPlayer: {
+    body: t.Object({
+      playerId: t.String(),
+      cardId: t.String(),
+      quantity: t.Number({ minimum: 1, maximum: 99 }),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+      }),
+    },
+  },
+};
+
+type UpdatePlayerParams = Static<typeof apiPlayersSchemas.updatePlayer.params>;
+type UpdatePlayerBody = Static<typeof apiPlayersSchemas.updatePlayer.body>;
+type GiveCardToPlayerBody = Static<typeof apiPlayersSchemas.giveCardToPlayer.body>;
+
+/**
  * Update player display name
  * Players can only update their own display name
  */
-export const apiUpdatePlayer = async (
-  { jwt, cookie, params, body }: ElysiaAuthContext & {
-    params: { id: string };
-    body: { displayName: string };
-  },
-) => {
+export const apiUpdatePlayer = async ({
+  jwt,
+  cookie,
+  params,
+  body,
+}: ElysiaAuthContext & {
+  params: UpdatePlayerParams;
+  body: UpdatePlayerBody;
+}) => {
   try {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
@@ -50,7 +97,10 @@ export const apiUpdatePlayer = async (
     }
 
     // Handle ownership error from PlayerStore
-    if (error instanceof Error && error.message === "You can only update your own profile") {
+    if (
+      error instanceof Error &&
+      error.message === "You can only update your own profile"
+    ) {
       throw new ForbiddenError(error.message);
     }
 
@@ -61,35 +111,6 @@ export const apiUpdatePlayer = async (
       data: null,
     };
   }
-};
-
-/**
- * Schema for updating player
- */
-export const apiUpdatePlayerSchema = {
-  params: t.Object({
-    id: t.String(),
-  }),
-  body: t.Object({
-    displayName: t.String({ minLength: 1, maxLength: 50 }),
-  }),
-};
-
-/**
- * Schema for getting all players
- */
-export const apiGetAllPlayersSchema = {
-  response: {
-    200: t.Object({
-      success: t.Boolean(),
-      message: t.String(),
-      data: t.Array(
-        t.Object({
-          ...dbModel.select.players,
-        }),
-      ),
-    }),
-  },
 };
 
 /**
@@ -126,25 +147,6 @@ export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
     };
   }
 };
-
-/**
- * Schema for giving cards to player
- */
-export const apiGiveCardToPlayerSchema = {
-  body: t.Object({
-    playerId: t.String(),
-    cardId: t.String(),
-    quantity: t.Number({ minimum: 1, maximum: 99 }),
-  }),
-  response: {
-    200: t.Object({
-      success: t.Boolean(),
-      message: t.String(),
-    }),
-  },
-};
-
-type GiveCardToPlayerBody = Static<typeof apiGiveCardToPlayerSchema.body>;
 
 /**
  * Give cards to a player

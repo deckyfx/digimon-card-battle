@@ -2,7 +2,7 @@
  * CardView - Reusable component for displaying Digimon cards
  * Based on legacy Card.tsx but adapted for DaisyUI styling
  */
-import { type MasterCard } from "@src/db/schema";
+import { type MasterCard } from "@db/schema";
 import { CardImage } from "./CardImage";
 
 interface CardViewProps {
@@ -32,8 +32,9 @@ const getSpecialtyColor = (specialty: string | null): string => {
   }
 };
 
-
-const getSizeClasses = (size: string = "md"): { container: string; image: string } => {
+const getSizeClasses = (
+  size: string = "md",
+): { container: string; image: string } => {
   switch (size) {
     case "sm":
       return { container: "w-16 h-24", image: "h-20" };
@@ -92,7 +93,10 @@ export function CardView({
       </div>
 
       {/* Card Image Area */}
-      <div className="relative bg-base-200 flex items-center justify-center" style={{ height: sizeClasses.image }}>
+      <div
+        className="relative bg-base-200 flex items-center justify-center"
+        style={{ height: sizeClasses.image }}
+      >
         <CardImage card={card} size={size} className="max-w-full max-h-full" />
       </div>
     </div>

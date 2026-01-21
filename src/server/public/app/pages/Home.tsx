@@ -155,6 +155,26 @@ function Home() {
           </div>
         )}
 
+        {/* Quick Actions */}
+        <div className="card bg-base-200 shadow-xl mb-6">
+          <div className="card-body">
+            <h3 className="text-lg font-semibold mb-4">
+              <i className="fa-solid fa-gamepad mr-2"></i>
+              Quick Actions
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <Link to="/cards" className="btn btn-primary">
+                <i className="fa-solid fa-cards mr-2"></i>
+                Card Inventory
+              </Link>
+              <Link to="/decks" className="btn btn-primary">
+                <i className="fa-solid fa-layer-group mr-2"></i>
+                Manage Decks
+              </Link>
+            </div>
+          </div>
+        </div>
+
         {/* Navigation */}
         <div className="flex gap-4 justify-center">
           {isAdmin && (

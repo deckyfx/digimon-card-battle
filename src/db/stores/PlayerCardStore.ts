@@ -1,7 +1,15 @@
-import { db } from "@src/db";
-import { playerCards, masterCards } from "@src/db/schema";
+import { db } from "@db/index";
+import { playerCards, masterCards, playerDecks, deckCards } from "@db/schema";
 import { eq, and, count } from "drizzle-orm";
-import type { PlayerCard, MasterCard } from "@src/db/schema";
+import type { PlayerCard, MasterCard } from "@db/schema";
+
+/**
+ * Extended player card with deck usage information
+ */
+export interface PlayerCardWithDetails extends PlayerCard {
+  card: MasterCard;
+  inDeckCount: number;
+}
 
 /**
  * PlayerCardStore
@@ -33,6 +41,20 @@ export class PlayerCardStore {
       return {
         success: false,
         message: "Quantity must be between 1 and 99",
+      };
+    }
+
+    // Validate card exists in master cards
+    const masterCard = await db
+      .select()
+      .from(masterCards)
+      .where(eq(masterCards.number, cardId))
+      .limit(1);
+
+    if (masterCard.length === 0) {
+      return {
+        success: false,
+        message: `Card ${cardId} does not exist in master cards database`,
       };
     }
 
@@ -91,6 +113,7 @@ export class PlayerCardStore {
 
   /**
    * Remove cards from player's collection
+   * Prevents removing cards that are currently in decks
    *
    * @param playerId - Player ID
    * @param cardId - Card ID to remove
@@ -118,7 +141,18 @@ export class PlayerCardStore {
     }
 
     const card = existingCard[0];
+
+    // Check how many of this card are in decks
+    const inDeckCount = await this.getCardInDeckCount(playerId, cardId);
     const newQuantity = card.numOwned - quantity;
+
+    // Prevent removal if it would go below the number in decks
+    if (newQuantity < inDeckCount) {
+      return {
+        success: false,
+        message: `Cannot remove card. ${inDeckCount}x currently in decks (need at least ${inDeckCount}, have ${card.numOwned})`,
+      };
+    }
 
     if (newQuantity <= 0) {
       // Remove card entirely
@@ -143,24 +177,37 @@ export class PlayerCardStore {
   }
 
   /**
-   * Get all cards owned by player with full card details
+   * Get all cards owned by player with full card details and deck usage
    *
    * @param playerId - Player ID
-   * @returns Array of player cards with master card details
+   * @returns Array of player cards with master card details and deck counts
    */
   static async getPlayerCards(
     playerId: string,
-  ): Promise<Array<PlayerCard & { card: MasterCard }>> {
+  ): Promise<PlayerCardWithDetails[]> {
     const cards = await db
       .select()
       .from(playerCards)
-      .leftJoin(masterCards, eq(playerCards.cardId, masterCards.number))
+      .innerJoin(masterCards, eq(playerCards.cardId, masterCards.number))
       .where(eq(playerCards.playerId, playerId));
 
-    return cards.map((row) => ({
-      ...row.player_cards,
-      card: row.master_cards!,
-    }));
+    // Get deck counts for all cards
+    const cardsWithDeckCount = await Promise.all(
+      cards.map(async (row) => {
+        const inDeckCount = await this.getCardInDeckCount(
+          playerId,
+          row.player_cards.cardId,
+        );
+
+        return {
+          ...row.player_cards,
+          card: row.master_cards,
+          inDeckCount,
+        };
+      }),
+    );
+
+    return cardsWithDeckCount;
   }
 
   /**
@@ -209,6 +256,38 @@ export class PlayerCardStore {
   static async canAddUniqueCard(playerId: string): Promise<boolean> {
     const currentCount = await this.getUniqueCardCount(playerId);
     return currentCount < this.MAX_UNIQUE_CARDS;
+  }
+
+  /**
+   * Get count of specific card currently in player's decks
+   * Counts across all decks owned by player
+   *
+   * @param playerId - Player ID
+   * @param cardId - Card ID to count
+   * @returns Total count of card in all decks
+   */
+  static async getCardInDeckCount(
+    playerId: string,
+    cardId: string,
+  ): Promise<number> {
+    // Get all player's decks
+    const decks = await db
+      .select()
+      .from(playerDecks)
+      .where(eq(playerDecks.playerId, playerId));
+
+    // Count occurrences across all decks
+    let totalInDecks = 0;
+    for (const deck of decks) {
+      const cards = await db
+        .select()
+        .from(deckCards)
+        .where(eq(deckCards.deckId, deck.id));
+
+      totalInDecks += cards.filter((c) => c.cardId === cardId).length;
+    }
+
+    return totalInDecks;
   }
 
   /**

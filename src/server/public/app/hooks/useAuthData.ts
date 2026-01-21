@@ -2,6 +2,16 @@ import { use, useEffect } from "react";
 import { useAuthStore } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import type { MeResponse } from "@react-app/types/api";
+import type { AppError } from "@react-app/App";
+
+/**
+ * Create an authentication error with the authError flag
+ */
+function createAuthError(message: string): AppError {
+  const error = new Error(message) as AppError;
+  error.authError = true;
+  return error;
+}
 
 /**
  * Fetch user data from /api/me using Eden Treaty
@@ -49,9 +59,7 @@ export function useAuthData() {
     userDataPromise = null;
 
     // Create a more user-friendly error with redirect information
-    const error = new Error(response.message || "Not authenticated");
-    (error as any).authError = true; // Mark as auth error for special handling
-    throw error;
+    throw createAuthError(response.message || "Not authenticated");
   }
 
   // Extract data to satisfy TypeScript null checks

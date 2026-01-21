@@ -2,7 +2,7 @@
  * CardImage - Component for displaying card images with badges and icons
  * Implements the logic from legacy Card.ts for badge and icon display
  */
-import { type MasterCard } from "@src/db/schema";
+import { type MasterCard } from "@db/schema";
 
 interface CardImageProps {
   card: MasterCard;
@@ -46,7 +46,9 @@ const getRankBadgePath = (card: MasterCard): string | null => {
  * Checks if a card is a Digivolve option card
  */
 const isDigivolveOption = (card: MasterCard): boolean => {
-  return card.type === "option" && card.name.toLowerCase().includes("digivolve");
+  return (
+    card.type === "option" && card.name.toLowerCase().includes("digivolve")
+  );
 };
 
 /**
@@ -106,7 +108,11 @@ const getIconSize = (size: string = "md"): { badge: string; icon: string } => {
  * CardImage component
  * Displays a card image with rank badge (top-left) and modifier icon (top-right)
  */
-export function CardImage({ card, size = "md", className = "" }: CardImageProps) {
+export function CardImage({
+  card,
+  size = "md",
+  className = "",
+}: CardImageProps) {
   const rankBadgePath = getRankBadgePath(card);
   const modifierIconPath = getModifierIconPath(card);
   const iconSizes = getIconSize(size);
