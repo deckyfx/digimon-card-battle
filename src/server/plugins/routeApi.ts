@@ -56,6 +56,10 @@ import {
   apiAdminUnbanPlayer,
   apiAdminUnbanPlayerSchema,
 } from "@api/apiAdmin";
+import {
+  apiGetCurrentBattle,
+  apiBattleSchemas,
+} from "@api/apiBattle";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
@@ -164,6 +168,11 @@ export const apiRoutePlugin = new Elysia({
           .patch("/:id/overrides", apiUpdateEffectOverrides, apiPartnersSchemas.updateEffectOverrides)
           .delete("/:id", apiDeletePartner, apiPartnersSchemas.deletePartner)
           .post("/:id/exp", apiAddPartnerExp, apiPartnersSchemas.addPartnerExp),
+      )
+
+      // Battle operations
+      .group("/battle", (app) =>
+        app.get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle),
       )
 
       // Admin operations

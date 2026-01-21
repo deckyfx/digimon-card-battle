@@ -280,11 +280,8 @@ function PlayerTools() {
                       <div className="col-span-2">
                         Banned Until:{" "}
                         {selectedPlayerData.bannedUntil
-                          ? (selectedPlayerData.bannedUntil instanceof Date
-                              ? selectedPlayerData.bannedUntil
-                              : new Date(selectedPlayerData.bannedUntil as any)
-                            ).toLocaleDateString()
-                          : "Permanent"}
+                          ? selectedPlayerData.bannedUntil.toLocaleDateString()
+                          : "-"}
                       </div>
                     </>
                   )}

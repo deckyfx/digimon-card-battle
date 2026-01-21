@@ -163,6 +163,10 @@ function Home() {
               Player Menu
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <Link to="/lobby" className="btn btn-success btn-lg col-span-full">
+                <i className="fa-solid fa-users mr-2"></i>
+                Enter Battle Lobby
+              </Link>
               <Link to="/cards" className="btn btn-primary">
                 <i className="fa-solid fa-cards mr-2"></i>
                 Card Inventory

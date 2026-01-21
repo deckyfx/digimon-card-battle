@@ -1,8 +1,6 @@
 import { Elysia } from "elysia";
 import logixlysia from "logixlysia";
 
-const isDevelopment = Bun.env.NODE_ENV !== "production";
-
 /**
  * Setup Elysia Pino Logger Plugin
  * Makes logger available in route context via `logger`
@@ -15,7 +13,7 @@ const isDevelopment = Bun.env.NODE_ENV !== "production";
  * });
  * ```
  */
-export const LogixlysiaPino = new Elysia({ name: "logixlysia" }).use(
+export const LogixlysiaPino = new Elysia({ name: "logixlysia-pino" }).use(
   logixlysia({
     config: {
       pino: {

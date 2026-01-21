@@ -1,5 +1,5 @@
 import { Suspense, Component, type ReactNode } from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
 
 import { useAuthData } from "@react-app/hooks/useAuthData";
 import { useIsAdmin } from "@react-app/store/authStore";
@@ -12,6 +12,8 @@ import CardInventory from "@react-app/pages/CardInventory";
 import ManageDecks from "@react-app/pages/ManageDecks";
 import ManagePartners from "@react-app/pages/ManagePartners";
 import ViewPartners from "@react-app/pages/ViewPartners";
+import Battle, { battleLoader } from "@react-app/pages/Battle";
+import BattleLobby from "@react-app/pages/BattleLobby";
 
 /**
  * Application error type with optional auth error flag
@@ -94,28 +96,31 @@ class AuthErrorBoundary extends Component<
 }
 
 /**
- * Routes component that initializes auth data
- * Wrapped in Suspense to handle loading state
+ * Root layout component that initializes auth data
+ * All routes render through this layout
  */
-function AppRoutes() {
+function RootLayout() {
   // This will suspend until auth data is loaded and populate Zustand store
   useAuthData();
 
+  // Render child routes
+  return <Outlet />;
+}
+
+/**
+ * Admin route guard component
+ * Checks if user is admin before rendering admin routes
+ */
+function AdminGuard() {
   const isAdmin = useIsAdmin();
 
-  return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/cards" element={<CardInventory />} />
-      <Route path="/decks" element={<ManageDecks />} />
-      <Route path="/partners" element={<ViewPartners />} />
-      {isAdmin && <Route path="/admin" element={<Admin />} />}
-      {isAdmin && <Route path="/admin/cards" element={<CardDatabase />} />}
-      {isAdmin && <Route path="/admin/give-cards" element={<GiveCards />} />}
-      {isAdmin && <Route path="/admin/player-tools" element={<PlayerTools />} />}
-      {isAdmin && <Route path="/admin/partners" element={<ManagePartners />} />}
-    </Routes>
-  );
+  if (!isAdmin) {
+    // Redirect non-admin users to home
+    window.location.href = "/game";
+    return null;
+  }
+
+  return <Outlet />;
 }
 
 /**
@@ -136,15 +141,82 @@ function LoadingFallback() {
   );
 }
 
+/**
+ * Data router configuration
+ * Using React Router v6.4+ data APIs
+ */
+const router = createBrowserRouter([
+  {
+    path: "/",
+    element: (
+      <Suspense fallback={<LoadingFallback />}>
+        <RootLayout />
+      </Suspense>
+    ),
+    children: [
+      {
+        index: true,
+        element: <Home />,
+      },
+      {
+        path: "cards",
+        element: <CardInventory />,
+      },
+      {
+        path: "decks",
+        element: <ManageDecks />,
+      },
+      {
+        path: "partners",
+        element: <ViewPartners />,
+      },
+      {
+        path: "lobby",
+        element: <BattleLobby />,
+      },
+      {
+        path: "battle",
+        element: <Battle />,
+        loader: battleLoader,
+      },
+      // Admin routes with guard
+      {
+        path: "admin",
+        element: <AdminGuard />,
+        children: [
+          {
+            index: true,
+            element: <Admin />,
+          },
+          {
+            path: "cards",
+            element: <CardDatabase />,
+          },
+          {
+            path: "give-cards",
+            element: <GiveCards />,
+          },
+          {
+            path: "player-tools",
+            element: <PlayerTools />,
+          },
+          {
+            path: "partners",
+            element: <ManagePartners />,
+          },
+        ],
+      },
+    ],
+  },
+], {
+  basename: "/game"
+});
+
 function App() {
   return (
-    <BrowserRouter basename="/game">
-      <AuthErrorBoundary>
-        <Suspense fallback={<LoadingFallback />}>
-          <AppRoutes />
-        </Suspense>
-      </AuthErrorBoundary>
-    </BrowserRouter>
+    <AuthErrorBoundary>
+      <RouterProvider router={router} />
+    </AuthErrorBoundary>
   );
 }
 
