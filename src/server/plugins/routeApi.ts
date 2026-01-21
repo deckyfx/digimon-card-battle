@@ -4,6 +4,14 @@ import { apiSignup, apiSignupSchema } from "@api/apiSignup";
 import { apiSignin, apiSigninSchema } from "@api/apiSignin";
 import { apiMe } from "@api/apiMe";
 import {
+  apiUpdatePlayer,
+  apiUpdatePlayerSchema,
+} from "@api/apiPlayers";
+import {
+  apiGetAllMasterCards,
+  apiGetAllMasterCardsSchema,
+} from "@api/apiMasterCards";
+import {
   apiGetPlayerDecks,
   apiGetPlayerDecksSchema,
   apiCreateDeck,
@@ -66,6 +74,16 @@ export const apiRoutePlugin = new Elysia({
     app
       // User info
       .get("/me", apiMe)
+
+      // Player management
+      .group("/players", (app) =>
+        app.put("/:id", apiUpdatePlayer, apiUpdatePlayerSchema),
+      )
+
+      // Master cards
+      .group("/master-cards", (app) =>
+        app.get("/", apiGetAllMasterCards, apiGetAllMasterCardsSchema),
+      )
 
       // Deck management (user's own decks)
       .group("/decks", (app) =>

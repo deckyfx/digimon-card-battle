@@ -5,6 +5,7 @@ import { useAuthData } from "@react-app/hooks/useAuthData";
 import { useIsAdmin } from "@react-app/store/authStore";
 import Home from "@react-app/pages/Home";
 import Admin from "@react-app/pages/Admin";
+import CardDatabase from "@react-app/pages/CardDatabase";
 
 /**
  * Error boundary for authentication errors
@@ -93,6 +94,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Home />} />
       {isAdmin && <Route path="/admin" element={<Admin />} />}
+      {isAdmin && <Route path="/admin/cards" element={<CardDatabase />} />}
     </Routes>
   );
 }

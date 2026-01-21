@@ -30,34 +30,61 @@ function SignUp() {
   };
 
   return (
-    <main>
-      <h1>Sign Up</h1>
-      <form onSubmit={handleSubmit}>
-        <label>
-          Username:
-          <input
-            type="text"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </label>
-        <br />
-        <label>
-          Password:
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </label>
-        <br />
-        <button type="submit">Sign Up</button>
-      </form>
-      <p>
-        Already have an account? <Link to="/signin">Sign In</Link>
-      </p>
+    <main className="min-h-screen flex items-center justify-center bg-base-200 p-4">
+      <div className="card w-full max-w-md bg-base-100 shadow-xl">
+        <div className="card-body">
+          <h1 className="card-title text-3xl font-bold justify-center mb-6">
+            <i className="fa-solid fa-user-plus"></i>
+            Sign Up
+          </h1>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text">Username</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Choose a username"
+                className="input input-bordered w-full"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-control">
+              <label className="label">
+                <span className="label-text">Password</span>
+              </label>
+              <input
+                type="password"
+                placeholder="Choose a password"
+                className="input input-bordered w-full"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="form-control mt-6">
+              <button type="submit" className="btn btn-secondary w-full">
+                <i className="fa-solid fa-user-plus mr-2"></i>
+                Create Account
+              </button>
+            </div>
+          </form>
+
+          <div className="divider">OR</div>
+
+          <p className="text-center">
+            Already have an account?{" "}
+            <Link to="/signin" className="link link-primary">
+              Sign In
+            </Link>
+          </p>
+        </div>
+      </div>
     </main>
   );
 }
