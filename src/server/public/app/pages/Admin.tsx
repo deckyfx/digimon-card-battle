@@ -82,6 +82,22 @@ function Admin() {
             </div>
           </Link>
 
+          <Link to="/admin/partners" className="card bg-base-200 shadow-xl hover:shadow-2xl transition-shadow">
+            <div className="card-body">
+              <h2 className="card-title">
+                <i className="fa-solid fa-paw"></i>
+                Partner Management
+              </h2>
+              <p className="opacity-70">Register and manage player partners</p>
+              <div className="card-actions justify-end">
+                <button className="btn btn-primary btn-sm">
+                  <i className="fa-solid fa-arrow-right"></i>
+                  Open
+                </button>
+              </div>
+            </div>
+          </Link>
+
           <div className="card bg-base-200 shadow-xl">
             <div className="card-body">
               <h2 className="card-title">

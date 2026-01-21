@@ -3,13 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
-import type { MasterCard } from "@db/schema";
-
-interface Player {
-  id: string;
-  name: string;
-  displayName: string;
-}
+import type { MasterCard, Player } from "@db/schema";
 
 /**
  * Give Cards page - Admin tool to give cards to players

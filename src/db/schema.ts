@@ -117,20 +117,35 @@ export const playerPartners = sqliteTable("player_partners", {
   slotIndex: integer("slot_index").notNull(), // 0, 1, or 2
   obtainedAt: text("obtained_at").notNull(),
   updatedAt: text("updated_at").notNull(),
+
+  // Progression
   level: integer("level").notNull().default(1),
   exp: integer("exp").notNull().default(0),
-  // Combat stats (can grow beyond base)
-  hp: integer("hp").notNull(),
-  dpr: integer("dpr").notNull(),
-  dpb: integer("dpb").notNull(),
-  cPow: integer("c_pow").notNull(),
-  tPow: integer("t_pow").notNull(),
-  xPow: integer("x_pow").notNull(),
-  xEffect: text("x_effect").notNull().default(""),
-  xEffectSpeed: integer("x_effect_speed").notNull().default(0),
-  support: text("support").notNull().default(""),
-  supportSpeed: integer("support_speed").notNull().default(0),
-  activeArmorId: text("active_armor_id"), // null = base form, otherwise armor card ID
+  nextLevel: integer("next_level").notNull().default(100),
+
+  // Stat Corrections (added to base card or armor card stats)
+  hpCorrection: integer("hp_correction").notNull().default(0),
+  circlePowerCorrection: integer("circle_power_correction").notNull().default(0),
+  trianglePowerCorrection: integer("triangle_power_correction").notNull().default(0),
+  crossPowerCorrection: integer("cross_power_correction").notNull().default(0),
+  dpBonusCorrection: integer("dp_bonus_correction").notNull().default(0),
+
+  // Effect Overrides (complete replacement, includes speed)
+  crossEffectOverride: text("cross_effect_override"),
+  crossEffectSpeedOverride: integer("cross_effect_speed_override"),
+  supportEffectOverride: text("support_effect_override"),
+  supportEffectSpeedOverride: integer("support_effect_speed_override"),
+
+  // Armor System (unlocked armors)
+  armor1: text("armor_1"),
+  armor2: text("armor_2"),
+  armor3: text("armor_3"),
+  activeArmor: text("active_armor"), // currently equipped armor card ID
+
+  // Parts System
+  part1: text("part_1"),
+  part2: text("part_2"),
+  part3: text("part_3"),
 });
 
 /**

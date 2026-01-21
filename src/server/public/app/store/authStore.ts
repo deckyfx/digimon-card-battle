@@ -1,12 +1,17 @@
 import { create } from "zustand";
-import type { User, Player } from "@react-app/types/api";
+import type { User, Player } from "@db/schema";
 import { Eden } from "@react-app/lib/api";
+
+/**
+ * Client-safe user type (excludes sensitive fields like password)
+ */
+export type ClientUser = Pick<User, "id" | "username" | "isAdmin" | "createdAt">;
 
 /**
  * Auth store state
  */
 interface AuthState {
-  user: User | null;
+  user: ClientUser | null;
   player: Player | null;
   isLoading: boolean;
   error: string | null;
@@ -18,7 +23,7 @@ interface AuthState {
 interface AuthActions {
   fetchAuthData: () => Promise<void>;
   clearAuth: () => void;
-  setAuth: (user: User, player: Player | null) => void;
+  setAuth: (user: ClientUser, player: Player | null) => void;
 }
 
 /**
@@ -29,7 +34,7 @@ type AuthStore = AuthState & AuthActions;
 /**
  * Fetch user data from /api/me using Eden Treaty
  */
-async function fetchUserData(): Promise<{ user: User; player: Player | null }> {
+async function fetchUserData(): Promise<{ user: ClientUser; player: Player | null }> {
   const { data, error } = await Eden.api.me.get();
 
   if (error || !data || !data.success || !data.data) {
@@ -43,7 +48,7 @@ async function fetchUserData(): Promise<{ user: User; player: Player | null }> {
   }
 
   return {
-    user: data.data.user,
+    user: data.data.user as ClientUser,
     player: data.data.player,
   };
 }

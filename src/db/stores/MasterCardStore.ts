@@ -3,6 +3,12 @@ import { masterCards } from "@db/schema";
 import { asc, desc, eq, and, like, sql, count } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { MasterCard } from "@db/schema";
+import { getCardImageUrl } from "@utils/card-image";
+
+/**
+ * MasterCard with computed image URL
+ */
+export type MasterCardWithImage = MasterCard & { imgSrc: string };
 
 /**
  * Search parameters for master cards
@@ -22,7 +28,7 @@ export interface MasterCardSearchParams {
  * Search result with pagination metadata
  */
 export interface MasterCardSearchResult {
-  data: MasterCard[];
+  data: MasterCardWithImage[];
   pagination: {
     page: number;
     limit: number;
@@ -154,8 +160,14 @@ export class MasterCardStore {
       .limit(limit)
       .offset(offset);
 
+    // Add imgSrc to each card
+    const cardsWithImages = cards.map(card => ({
+      ...card,
+      imgSrc: getCardImageUrl(card.number)
+    }));
+
     return {
-      data: cards,
+      data: cardsWithImages,
       pagination: {
         page,
         limit,
@@ -171,13 +183,18 @@ export class MasterCardStore {
    * @param cardNumber - Card number
    * @returns Master card or null if not found
    */
-  static async findByNumber(cardNumber: string): Promise<MasterCard | null> {
+  static async findByNumber(cardNumber: string): Promise<MasterCardWithImage | null> {
     const result = await db
       .select()
       .from(masterCards)
       .where(eq(masterCards.number, cardNumber))
       .limit(1);
 
-    return result[0] || null;
+    if (!result[0]) return null;
+
+    return {
+      ...result[0],
+      imgSrc: getCardImageUrl(result[0].number)
+    };
   }
 }

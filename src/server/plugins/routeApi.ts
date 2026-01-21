@@ -33,10 +33,15 @@ import {
 } from "@api/apiPlayerCards";
 import {
   apiGetPlayerPartners,
-  apiCreatePartner,
-  apiUpdatePartner,
+  apiGetPartner,
+  apiRegisterPartner,
+  apiSetActiveArmor,
   apiDeletePartner,
   apiAddPartnerExp,
+  apiGetAvailablePartners,
+  apiRegisterArmor,
+  apiUpdateStatCorrections,
+  apiUpdateEffectOverrides,
   apiPartnersSchemas,
 } from "@api/apiPartners";
 import {
@@ -146,8 +151,17 @@ export const apiRoutePlugin = new Elysia({
             apiGetPlayerPartners,
             apiPartnersSchemas.getPlayerPartners,
           )
-          .post("/", apiCreatePartner, apiPartnersSchemas.createPartner)
-          .patch("/:id", apiUpdatePartner, apiPartnersSchemas.updatePartner)
+          .get(
+            "/available/:playerId",
+            apiGetAvailablePartners,
+            apiPartnersSchemas.getAvailablePartners,
+          )
+          .get("/:id", apiGetPartner, apiPartnersSchemas.getPartner)
+          .post("/", apiRegisterPartner, apiPartnersSchemas.registerPartner)
+          .post("/:id/register-armor", apiRegisterArmor, apiPartnersSchemas.registerArmor)
+          .patch("/:id/armor", apiSetActiveArmor, apiPartnersSchemas.setActiveArmor)
+          .patch("/:id/corrections", apiUpdateStatCorrections, apiPartnersSchemas.updateStatCorrections)
+          .patch("/:id/overrides", apiUpdateEffectOverrides, apiPartnersSchemas.updateEffectOverrides)
           .delete("/:id", apiDeletePartner, apiPartnersSchemas.deletePartner)
           .post("/:id/exp", apiAddPartnerExp, apiPartnersSchemas.addPartnerExp),
       )

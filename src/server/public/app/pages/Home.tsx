@@ -171,6 +171,10 @@ function Home() {
                 <i className="fa-solid fa-layer-group mr-2"></i>
                 Manage Decks
               </Link>
+              <Link to="/partners" className="btn btn-primary">
+                <i className="fa-solid fa-paw mr-2"></i>
+                My Partners
+              </Link>
             </div>
           </div>
         </div>

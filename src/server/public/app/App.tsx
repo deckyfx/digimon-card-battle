@@ -10,6 +10,8 @@ import GiveCards from "@react-app/pages/GiveCards";
 import PlayerTools from "@react-app/pages/PlayerTools";
 import CardInventory from "@react-app/pages/CardInventory";
 import ManageDecks from "@react-app/pages/ManageDecks";
+import ManagePartners from "@react-app/pages/ManagePartners";
+import ViewPartners from "@react-app/pages/ViewPartners";
 
 /**
  * Application error type with optional auth error flag
@@ -106,10 +108,12 @@ function AppRoutes() {
       <Route path="/" element={<Home />} />
       <Route path="/cards" element={<CardInventory />} />
       <Route path="/decks" element={<ManageDecks />} />
+      <Route path="/partners" element={<ViewPartners />} />
       {isAdmin && <Route path="/admin" element={<Admin />} />}
       {isAdmin && <Route path="/admin/cards" element={<CardDatabase />} />}
       {isAdmin && <Route path="/admin/give-cards" element={<GiveCards />} />}
       {isAdmin && <Route path="/admin/player-tools" element={<PlayerTools />} />}
+      {isAdmin && <Route path="/admin/partners" element={<ManagePartners />} />}
     </Routes>
   );
 }

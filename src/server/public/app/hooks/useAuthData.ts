@@ -1,8 +1,12 @@
 import { use, useEffect } from "react";
 import { useAuthStore } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
-import type { MeResponse } from "@react-app/types/api";
 import type { AppError } from "@react-app/App";
+
+/**
+ * Infer response type from Eden API
+ */
+type MeResponse = Awaited<ReturnType<typeof Eden.api.me.get>>["data"];
 
 /**
  * Create an authentication error with the authError flag
@@ -52,6 +56,13 @@ export function useAuthData() {
 
   // use() hook suspends the component until promise resolves
   const response = use(userDataPromise);
+
+  // Type guard: response should never be null here since fetchUserData throws on null
+  if (!response) {
+    clearAuth();
+    userDataPromise = null;
+    throw createAuthError("No response data");
+  }
 
   if (!response.success || !response.data) {
     // Clear auth state and cache on authentication failure
