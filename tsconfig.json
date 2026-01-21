@@ -37,7 +37,8 @@
       "@api/*": ["src/server/api/*"],
       "@serverTypes/*": ["src/server/types/*"],
       "@db/*": ["src/db/*"],
-      "@dbstore/*": ["src/db/stores/*"]
+      "@dbstore/*": ["src/db/stores/*"],
+      "@constants/*": ["src/server/constants/*"]
     }
   },
   "exclude": ["legacy"]

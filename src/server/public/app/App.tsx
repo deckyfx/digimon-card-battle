@@ -7,6 +7,7 @@ import Home from "@react-app/pages/Home";
 import Admin from "@react-app/pages/Admin";
 import CardDatabase from "@react-app/pages/CardDatabase";
 import GiveCards from "@react-app/pages/GiveCards";
+import PlayerTools from "@react-app/pages/PlayerTools";
 import CardInventory from "@react-app/pages/CardInventory";
 import ManageDecks from "@react-app/pages/ManageDecks";
 
@@ -108,6 +109,7 @@ function AppRoutes() {
       {isAdmin && <Route path="/admin" element={<Admin />} />}
       {isAdmin && <Route path="/admin/cards" element={<CardDatabase />} />}
       {isAdmin && <Route path="/admin/give-cards" element={<GiveCards />} />}
+      {isAdmin && <Route path="/admin/player-tools" element={<PlayerTools />} />}
     </Routes>
   );
 }

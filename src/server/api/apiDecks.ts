@@ -159,6 +159,41 @@ export const apiDecksSchemas = {
       }),
     },
   },
+  updateDeckSortMode: {
+    params: t.Object({
+      deckId: t.String(),
+    }),
+    body: t.Object({
+      sortMode: t.Union([t.Literal("id"), t.Literal("rank"), t.Literal("specialty"), t.Literal("type")]),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Optional(
+          t.Object({
+            ...dbModel.select.playerDecks,
+            cards: t.Array(t.String()),
+            stats: t.Object({
+              totalCards: t.Number(),
+              digimonCount: t.Number(),
+              optionCount: t.Number(),
+              fireCount: t.Number(),
+              iceCount: t.Number(),
+              natureCount: t.Number(),
+              darknessCount: t.Number(),
+              rareCount: t.Number(),
+              rCount: t.Number(),
+              cCount: t.Number(),
+              uCount: t.Number(),
+              isValid: t.Boolean(),
+              isComplete: t.Boolean(),
+            }),
+          }),
+        ),
+      }),
+    },
+  },
 };
 
 type GetPlayerDecksParams = Static<typeof apiDecksSchemas.getPlayerDecks.params>;
@@ -172,6 +207,8 @@ type DeleteDeckParams = Static<typeof apiDecksSchemas.deleteDeck.params>;
 type DeleteDeckBody = Static<typeof apiDecksSchemas.deleteDeck.body>;
 type SetActiveDeckParams = Static<typeof apiDecksSchemas.setActiveDeck.params>;
 type SetActiveDeckBody = Static<typeof apiDecksSchemas.setActiveDeck.body>;
+type UpdateDeckSortModeParams = Static<typeof apiDecksSchemas.updateDeckSortMode.params>;
+type UpdateDeckSortModeBody = Static<typeof apiDecksSchemas.updateDeckSortMode.body>;
 
 /**
  * Get all decks for a player with cards and statistics
@@ -470,6 +507,49 @@ export const apiSetActiveDeck = async ({
       success: false,
       message:
         error instanceof Error ? error.message : "Failed to set active deck",
+    };
+  }
+};
+
+/**
+ * Update deck's sort mode
+ */
+export const apiUpdateDeckSortMode = async ({
+  jwt,
+  cookie,
+  params,
+  body,
+}: ElysiaAuthContext & {
+  params: UpdateDeckSortModeParams;
+  body: UpdateDeckSortModeBody;
+}) => {
+  try {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    // Update deck sort mode using DeckStore
+    const updatedDeck = await DeckStore.updateDeckSortMode(params.deckId, body.sortMode);
+
+    return {
+      success: true,
+      message: "Deck sort mode updated successfully",
+      data: updatedDeck,
+    };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Update deck sort mode error:", error);
+    return {
+      success: false,
+      message:
+        error instanceof Error ? error.message : "Failed to update deck sort mode",
+      data: undefined,
     };
   }
 };

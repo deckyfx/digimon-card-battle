@@ -20,11 +20,14 @@ import {
   apiRenameDeck,
   apiDeleteDeck,
   apiSetActiveDeck,
+  apiUpdateDeckSortMode,
   apiDecksSchemas,
 } from "@api/apiDecks";
 import {
   apiGetPlayerCards,
   apiGetPlayerCardsSchema,
+  apiGetPlayerCardsPaginated,
+  apiGetPlayerCardsPaginatedSchema,
   apiRemovePlayerCard,
   apiRemovePlayerCardSchema,
 } from "@api/apiPlayerCards";
@@ -36,6 +39,18 @@ import {
   apiAddPartnerExp,
   apiPartnersSchemas,
 } from "@api/apiPartners";
+import {
+  apiAdminGiftCard,
+  apiAdminGiftCardSchema,
+  apiAdminGiftAllCards,
+  apiAdminGiftAllCardsSchema,
+  apiAdminResetPlayer,
+  apiAdminResetPlayerSchema,
+  apiAdminBanPlayer,
+  apiAdminBanPlayerSchema,
+  apiAdminUnbanPlayer,
+  apiAdminUnbanPlayerSchema,
+} from "@api/apiAdmin";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
@@ -95,6 +110,11 @@ export const apiRoutePlugin = new Elysia({
       .group("/player-cards", (app) =>
         app
           .get("/:playerId", apiGetPlayerCards, apiGetPlayerCardsSchema)
+          .get(
+            "/paginated/:playerId",
+            apiGetPlayerCardsPaginated,
+            apiGetPlayerCardsPaginatedSchema,
+          )
           .delete(
             "/:playerId/:cardId",
             apiRemovePlayerCard,
@@ -109,6 +129,7 @@ export const apiRoutePlugin = new Elysia({
           .post("/player/:playerId", apiCreateDeck, apiDecksSchemas.createDeck)
           .put("/update/:deckId/cards", apiUpdateDeckCards, apiDecksSchemas.updateDeckCards)
           .put("/update/:deckId/rename", apiRenameDeck, apiDecksSchemas.renameDeck)
+          .put("/update/:deckId/sortmode", apiUpdateDeckSortMode, apiDecksSchemas.updateDeckSortMode)
           .delete("/delete/:deckId", apiDeleteDeck, apiDecksSchemas.deleteDeck)
           .post(
             "/player/:playerId/active",
@@ -129,6 +150,16 @@ export const apiRoutePlugin = new Elysia({
           .patch("/:id", apiUpdatePartner, apiPartnersSchemas.updatePartner)
           .delete("/:id", apiDeletePartner, apiPartnersSchemas.deletePartner)
           .post("/:id/exp", apiAddPartnerExp, apiPartnersSchemas.addPartnerExp),
+      )
+
+      // Admin operations
+      .group("/admin", (app) =>
+        app
+          .post("/giftcard", apiAdminGiftCard, apiAdminGiftCardSchema)
+          .post("/giftallcards", apiAdminGiftAllCards, apiAdminGiftAllCardsSchema)
+          .post("/resetplayer", apiAdminResetPlayer, apiAdminResetPlayerSchema)
+          .post("/banplayer", apiAdminBanPlayer, apiAdminBanPlayerSchema)
+          .post("/unbanplayer", apiAdminUnbanPlayer, apiAdminUnbanPlayerSchema),
       ),
   )
 

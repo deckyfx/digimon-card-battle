@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
@@ -15,13 +15,17 @@ interface Player {
  * Give Cards page - Admin tool to give cards to players
  */
 function GiveCards() {
+  const navigate = useNavigate();
   const [players, setPlayers] = useState<Player[]>([]);
   const [cards, setCards] = useState<MasterCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPlayer, setSelectedPlayer] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "digimon" | "option">("all");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [specialtyFilter, setSpecialtyFilter] = useState("");
+  const [rankFilter, setRankFilter] = useState("");
+  const [optionTypeFilter, setOptionTypeFilter] = useState("");
   const [giving, setGiving] = useState<string | null>(null);
   const [message, setMessage] = useState<{
     type: "success" | "error";
@@ -39,7 +43,7 @@ function GiveCards() {
 
   useEffect(() => {
     loadCards();
-  }, [page, search, filter]);
+  }, [page, search, typeFilter, specialtyFilter, rankFilter, optionTypeFilter]);
 
   const loadPlayers = async () => {
     try {
@@ -69,14 +73,18 @@ function GiveCards() {
           page,
           limit: 50,
           search: search || undefined,
+          specialty: specialtyFilter || undefined,
+          rank: rankFilter || undefined,
+          optionType: optionTypeFilter || undefined,
         },
       });
 
       if (cardsRes.data?.success) {
-        // Filter cards client-side based on type since API doesn't have type filter
         let filteredCards = cardsRes.data.data;
-        if (filter !== "all") {
-          filteredCards = filteredCards.filter((card) => card.type === filter);
+
+        // Apply type filter client-side if needed
+        if (typeFilter) {
+          filteredCards = filteredCards.filter((card) => card.type === typeFilter);
         }
 
         setCards(filteredCards);
@@ -107,7 +115,7 @@ function GiveCards() {
       setGiving(cardId);
       setMessage(null);
 
-      const { data, error } = await Eden.api.players["give-card"].post({
+      const { data, error } = await Eden.api.admin.giftcard.post({
         playerId: selectedPlayer,
         cardId,
         quantity,
@@ -132,14 +140,29 @@ function GiveCards() {
     }
   };
 
-  const handleFilterChange = (newFilter: "all" | "digimon" | "option") => {
-    setFilter(newFilter);
-    setPage(1); // Reset to first page when filter changes
-  };
-
   const handleSearchChange = (newSearch: string) => {
     setSearch(newSearch);
-    setPage(1); // Reset to first page when search changes
+    setPage(1);
+  };
+
+  const handleTypeFilterChange = (newFilter: string) => {
+    setTypeFilter(newFilter);
+    setPage(1);
+  };
+
+  const handleSpecialtyFilterChange = (newFilter: string) => {
+    setSpecialtyFilter(newFilter);
+    setPage(1);
+  };
+
+  const handleRankFilterChange = (newFilter: string) => {
+    setRankFilter(newFilter);
+    setPage(1);
+  };
+
+  const handleOptionTypeFilterChange = (newFilter: string) => {
+    setOptionTypeFilter(newFilter);
+    setPage(1);
   };
 
   return (
@@ -161,10 +184,10 @@ function GiveCards() {
               Admin tool - Give cards to any player
             </p>
           </div>
-          <Link to="/admin" className="btn btn-ghost">
+          <button onClick={() => navigate(-1)} className="btn btn-ghost">
             <i className="fa-solid fa-arrow-left mr-2"></i>
             Back to Admin
-          </Link>
+          </button>
         </div>
 
         {/* Warning Banner */}
@@ -198,12 +221,12 @@ function GiveCards() {
         )}
 
         {/* Controls */}
-        <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
           {/* Player Selection */}
           <select
             value={selectedPlayer}
             onChange={(e) => setSelectedPlayer(e.target.value)}
-            className="select select-bordered"
+            className="select select-bordered select-sm"
           >
             <option value="">Select Player</option>
             {players.map((player) => (
@@ -219,40 +242,78 @@ function GiveCards() {
             placeholder="Search by name..."
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="input input-bordered"
+            className="input input-bordered input-sm"
           />
 
           {/* Type Filter */}
           <select
-            value={filter}
-            onChange={(e) =>
-              handleFilterChange(e.target.value as "all" | "digimon" | "option")
-            }
-            className="select select-bordered"
+            value={typeFilter}
+            onChange={(e) => handleTypeFilterChange(e.target.value)}
+            className="select select-bordered select-sm"
           >
-            <option value="all">All Types</option>
+            <option value="">All Types</option>
             <option value="digimon">Digimon</option>
             <option value="option">Option</option>
           </select>
 
-          {/* Quantity */}
-          <div className="flex items-center gap-2">
-            <label className="text-sm font-medium whitespace-nowrap">
-              Qty:
-            </label>
-            <input
-              type="number"
-              min="1"
-              max="99"
-              value={quantity}
-              onChange={(e) =>
-                setQuantity(
-                  Math.max(1, Math.min(99, parseInt(e.target.value) || 1)),
-                )
-              }
-              className="input input-bordered w-20 text-center"
-            />
-          </div>
+          {/* Specialty Filter (for digimon) */}
+          <select
+            value={specialtyFilter}
+            onChange={(e) => handleSpecialtyFilterChange(e.target.value)}
+            className="select select-bordered select-sm"
+            disabled={typeFilter === "option"}
+          >
+            <option value="">All Specialties</option>
+            <option value="Fire">Fire</option>
+            <option value="Ice">Ice</option>
+            <option value="Nature">Nature</option>
+            <option value="Darkness">Darkness</option>
+            <option value="Rare">Rare</option>
+          </select>
+
+          {/* Rank Filter (for digimon) */}
+          <select
+            value={rankFilter}
+            onChange={(e) => handleRankFilterChange(e.target.value)}
+            className="select select-bordered select-sm"
+            disabled={typeFilter === "option"}
+          >
+            <option value="">All Ranks</option>
+            <option value="partner">Partner</option>
+            <option value="Rookie">Rookie</option>
+            <option value="Champion">Champion</option>
+            <option value="Ultimate">Ultimate</option>
+            <option value="Mega">Mega</option>
+          </select>
+
+          {/* Option Type Filter (for options) */}
+          <select
+            value={optionTypeFilter}
+            onChange={(e) => handleOptionTypeFilterChange(e.target.value)}
+            className="select select-bordered select-sm"
+            disabled={typeFilter === "digimon"}
+          >
+            <option value="">All Option Types</option>
+            <option value="digivolve">Digivolve</option>
+            <option value="regular">Regular</option>
+          </select>
+        </div>
+
+        {/* Quantity Control */}
+        <div className="flex items-center gap-2 mb-6">
+          <label className="text-sm font-medium">Quantity:</label>
+          <input
+            type="number"
+            min="1"
+            max="99"
+            value={quantity}
+            onChange={(e) =>
+              setQuantity(
+                Math.max(1, Math.min(99, parseInt(e.target.value) || 1)),
+              )
+            }
+            className="input input-bordered input-sm w-20 text-center"
+          />
         </div>
 
         {/* Card Grid with Loading Overlay */}

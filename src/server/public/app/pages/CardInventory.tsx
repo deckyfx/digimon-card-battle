@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { CardImage } from "../components/CardImage";
@@ -10,6 +10,7 @@ import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
  * Display player's owned cards with filtering, sorting, and deck usage information
  */
 function CardInventory() {
+  const navigate = useNavigate();
   const player = usePlayer();
   const [cards, setCards] = useState<PlayerCardWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,10 +111,10 @@ function CardInventory() {
             <i className="fa-solid fa-circle-exclamation"></i>
             <span>{error}</span>
           </div>
-          <Link to="/" className="btn btn-ghost mt-4">
+          <button onClick={() => navigate(-1)} className="btn btn-ghost mt-4">
             <i className="fa-solid fa-arrow-left mr-2"></i>
             Back to Home
-          </Link>
+          </button>
         </div>
       </div>
     );

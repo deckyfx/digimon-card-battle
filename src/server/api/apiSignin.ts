@@ -53,6 +53,35 @@ export const apiSignin = async ({
       };
     }
 
+    // Check if user is banned
+    const userWithPlayer = await UserStore.getUserWithPlayer(user.id);
+    if (userWithPlayer?.player.isBanned) {
+      const bannedUntil = userWithPlayer.player.bannedUntil;
+      const reason = userWithPlayer.player.bannedReason || "No reason provided";
+
+      let banMessage = `Your account has been banned. Reason: ${reason}`;
+
+      if (bannedUntil) {
+        const untilDate = bannedUntil instanceof Date ? bannedUntil : new Date(bannedUntil);
+        const now = new Date();
+
+        if (untilDate > now) {
+          banMessage += ` (Until: ${untilDate.toLocaleDateString()})`;
+        } else {
+          // Ban has expired but not yet cleared
+          banMessage = "Your account ban has expired. Please contact an administrator.";
+        }
+      } else {
+        banMessage += " (Permanent)";
+      }
+
+      pino.warn({ userId: user.id, username }, "Banned user attempted to sign in");
+      return {
+        success: false,
+        message: banMessage,
+      };
+    }
+
     // Generate JWT token
     const token = await jwt.sign({
       id: user.id,

@@ -2,7 +2,7 @@ import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
-import { PlayerCardStore } from "@dbstore/PlayerCardStore";
+import { PlayerCardStore, type PaginatedPlayerCards } from "@dbstore/PlayerCardStore";
 import { dbModel } from "@db/model";
 
 /**
@@ -66,6 +66,108 @@ export const apiGetPlayerCards = async ({
       success: false,
       message: "Failed to retrieve player cards",
       data: [],
+    };
+  }
+};
+
+/**
+ * Schema for getting paginated player's card inventory
+ */
+export const apiGetPlayerCardsPaginatedSchema = {
+  params: t.Object({
+    playerId: t.String(),
+  }),
+  query: t.Object({
+    page: t.Optional(t.Number({ minimum: 1 })),
+    limit: t.Optional(t.Number({ minimum: 1, maximum: 100 })),
+    search: t.Optional(t.String()),
+    specialty: t.Optional(t.String()),
+    type: t.Optional(t.String()),
+    optionType: t.Optional(t.String()),
+    sortBy: t.Optional(t.Union([t.Literal("number"), t.Literal("name"), t.Literal("type"), t.Literal("specialty"), t.Literal("level")])),
+    sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
+  }),
+  response: {
+    200: t.Object({
+      success: t.Boolean(),
+      message: t.String(),
+      data: t.Array(
+        t.Object({
+          ...dbModel.select.playerCards,
+          card: t.Object({
+            ...dbModel.select.masterCards,
+          }),
+          inDeckCount: t.Number(),
+        }),
+      ),
+      pagination: t.Object({
+        page: t.Number(),
+        limit: t.Number(),
+        total: t.Number(),
+        totalPages: t.Number(),
+      }),
+    }),
+  },
+};
+
+type GetPlayerCardsPaginatedParams = Static<typeof apiGetPlayerCardsPaginatedSchema.params>;
+type GetPlayerCardsPaginatedQuery = Static<typeof apiGetPlayerCardsPaginatedSchema.query>;
+
+/**
+ * Get player's card inventory with pagination, search, filter, and ordering
+ * Supports searching by card name, filtering by specialty/type, and sorting
+ */
+export const apiGetPlayerCardsPaginated = async ({
+  jwt,
+  cookie,
+  params,
+  query,
+}: ElysiaAuthContext & {
+  params: GetPlayerCardsPaginatedParams;
+  query: GetPlayerCardsPaginatedQuery;
+}) => {
+  try {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    // Get paginated player cards
+    const result = await PlayerCardStore.getPlayerCardsPaginated(params.playerId, {
+      page: query.page,
+      limit: query.limit,
+      search: query.search,
+      specialty: query.specialty,
+      type: query.type,
+      optionType: query.optionType,
+      sortBy: query.sortBy,
+      sortOrder: query.sortOrder,
+    });
+
+    return {
+      success: true,
+      message: "Player cards retrieved successfully",
+      data: result.data,
+      pagination: result.pagination,
+    };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Get player cards paginated error:", error);
+    return {
+      success: false,
+      message: "Failed to retrieve player cards",
+      data: [],
+      pagination: {
+        page: 1,
+        limit: 12,
+        total: 0,
+        totalPages: 0,
+      },
     };
   }
 };

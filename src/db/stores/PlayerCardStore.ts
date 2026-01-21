@@ -1,6 +1,6 @@
 import { db } from "@db/index";
 import { playerCards, masterCards, playerDecks, deckCards } from "@db/schema";
-import { eq, and, count } from "drizzle-orm";
+import { eq, and, count, like, or, asc, desc, sql } from "drizzle-orm";
 import type { PlayerCard, MasterCard } from "@db/schema";
 
 /**
@@ -12,24 +12,37 @@ export interface PlayerCardWithDetails extends PlayerCard {
 }
 
 /**
+ * Paginated player cards response
+ */
+export interface PaginatedPlayerCards {
+  data: PlayerCardWithDetails[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+/**
  * PlayerCardStore
  * Handles all player card collection operations with business logic
  */
 export class PlayerCardStore {
   /**
-   * Maximum unique cards a player can own
+   * Maximum copies of the same card a player can own
    */
-  private static readonly MAX_UNIQUE_CARDS = 6;
+  private static readonly MAX_COPIES_PER_CARD = 6;
 
   /**
    * Add cards to player's collection
-   * Enforces max 6 unique cards rule
+   * Enforces max 6 copies per card rule
    *
    * @param playerId - Player ID
    * @param cardId - Card ID to add
    * @param quantity - Quantity to add (default: 1)
    * @returns Success status with message
-   * @throws Error if max unique cards exceeded
+   * @throws Error if max copies per card exceeded
    */
   static async addCard(
     playerId: string,
@@ -72,6 +85,14 @@ export class PlayerCardStore {
       const card = existingCard[0];
       const newQuantity = card.numOwned + quantity;
 
+      // Check if new quantity exceeds max copies per card
+      if (newQuantity > this.MAX_COPIES_PER_CARD) {
+        return {
+          success: false,
+          message: `Cannot add ${quantity}x. Player can only own maximum ${this.MAX_COPIES_PER_CARD} copies of this card (currently owns ${card.numOwned})`,
+        };
+      }
+
       await db
         .update(playerCards)
         .set({ numOwned: newQuantity })
@@ -82,18 +103,11 @@ export class PlayerCardStore {
         message: `Added ${quantity}x to existing card (total: ${newQuantity})`,
       };
     } else {
-      // Check unique card limit before inserting new card
-      const uniqueCardCount = await db
-        .select({ count: count() })
-        .from(playerCards)
-        .where(eq(playerCards.playerId, playerId));
-
-      const currentCount = uniqueCardCount[0]?.count || 0;
-
-      if (currentCount >= this.MAX_UNIQUE_CARDS) {
+      // Check if quantity exceeds max copies per card for new card
+      if (quantity > this.MAX_COPIES_PER_CARD) {
         return {
           success: false,
-          message: `Cannot add new card. Player already has maximum of ${this.MAX_UNIQUE_CARDS} unique cards.`,
+          message: `Cannot add ${quantity}x. Player can only own maximum ${this.MAX_COPIES_PER_CARD} copies of any card`,
         };
       }
 
@@ -211,6 +225,124 @@ export class PlayerCardStore {
   }
 
   /**
+   * Get player cards with pagination, search, filter, and ordering
+   *
+   * @param playerId - Player ID
+   * @param options - Query options
+   * @returns Paginated player cards
+   */
+  static async getPlayerCardsPaginated(
+    playerId: string,
+    options: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      specialty?: string;
+      type?: string;
+      optionType?: string;
+      sortBy?: "number" | "name" | "type" | "specialty" | "level";
+      sortOrder?: "asc" | "desc";
+    } = {},
+  ): Promise<PaginatedPlayerCards> {
+    const {
+      page = 1,
+      limit = 12,
+      search = "",
+      specialty = "",
+      type = "",
+      optionType = "",
+      sortBy = "number",
+      sortOrder = "asc",
+    } = options;
+
+    // Build all conditions first
+    const conditions = [eq(playerCards.playerId, playerId)];
+
+    if (search) {
+      conditions.push(like(masterCards.name, `%${search}%`));
+    }
+
+    if (specialty) {
+      conditions.push(eq(masterCards.specialty, specialty));
+    }
+
+    if (type) {
+      conditions.push(eq(masterCards.type, type));
+    }
+
+    // Option type filter
+    if (optionType && optionType !== "all") {
+      if (optionType === "digivolve") {
+        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(like(masterCards.name, "%digivolve%"));
+      } else if (optionType === "regular") {
+        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(sql`${masterCards.name} NOT LIKE '%digivolve%'`);
+      }
+    }
+
+    // Determine sort column with explicit mapping
+    let orderColumn;
+    switch (sortBy) {
+      case "number":
+        orderColumn = masterCards.number;
+        break;
+      case "type":
+        orderColumn = masterCards.type;
+        break;
+      case "specialty":
+        orderColumn = masterCards.specialty;
+        break;
+      case "level":
+        orderColumn = masterCards.level;
+        break;
+      case "name":
+      default:
+        orderColumn = masterCards.name;
+        break;
+    }
+
+    // Build query with all conditions and sorting
+    const allCards = await db
+      .select()
+      .from(playerCards)
+      .innerJoin(masterCards, eq(playerCards.cardId, masterCards.number))
+      .where(and(...conditions))
+      .orderBy(sortOrder === "asc" ? asc(orderColumn) : desc(orderColumn));
+    const total = allCards.length;
+
+    // Apply pagination
+    const offset = (page - 1) * limit;
+    const paginatedCards = allCards.slice(offset, offset + limit);
+
+    // Get deck counts for paginated cards
+    const cardsWithDeckCount = await Promise.all(
+      paginatedCards.map(async (row) => {
+        const inDeckCount = await this.getCardInDeckCount(
+          playerId,
+          row.player_cards.cardId,
+        );
+
+        return {
+          ...row.player_cards,
+          card: row.master_cards,
+          inDeckCount,
+        };
+      }),
+    );
+
+    return {
+      data: cardsWithDeckCount,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
    * Get quantity of specific card owned by player
    *
    * @param playerId - Player ID
@@ -245,17 +377,6 @@ export class PlayerCardStore {
       .where(eq(playerCards.playerId, playerId));
 
     return result[0]?.count || 0;
-  }
-
-  /**
-   * Check if player can add a new unique card
-   *
-   * @param playerId - Player ID
-   * @returns True if player can add more unique cards
-   */
-  static async canAddUniqueCard(playerId: string): Promise<boolean> {
-    const currentCount = await this.getUniqueCardCount(playerId);
-    return currentCount < this.MAX_UNIQUE_CARDS;
   }
 
   /**

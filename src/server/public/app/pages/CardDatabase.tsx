@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
@@ -9,6 +9,7 @@ import type { MasterCard } from "@db/schema";
  * Card Database page - Server-side pagination and filtering
  */
 function CardDatabase() {
+  const navigate = useNavigate();
   const [cards, setCards] = useState<MasterCard[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCard, setSelectedCard] = useState<MasterCard | null>(null);
@@ -132,10 +133,10 @@ function CardDatabase() {
             <i className="fa-solid fa-layer-group mr-2"></i>
             Card Database
           </h1>
-          <Link to="/admin" className="btn btn-ghost">
+          <button onClick={() => navigate(-1)} className="btn btn-ghost">
             <i className="fa-solid fa-arrow-left mr-2"></i>
             Back to Admin
-          </Link>
+          </button>
         </div>
 
         {/* Filters */}

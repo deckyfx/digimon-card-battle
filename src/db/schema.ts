@@ -73,6 +73,10 @@ export const players = sqliteTable("players", {
   winCount: integer("win_count").notNull().default(0),
   loseCount: integer("lose_count").notNull().default(0),
   activeDeckId: text("active_deck_id"), // null = no active deck
+  isBanned: integer("is_banned", { mode: "boolean" }).notNull().default(false),
+  bannedDate: integer("banned_date", { mode: "timestamp" }), // null = not banned
+  bannedReason: text("banned_reason"), // null = not banned
+  bannedUntil: integer("banned_until", { mode: "timestamp" }), // null = permanent ban or not banned
 });
 
 /**
@@ -143,6 +147,7 @@ export const playerDecks = sqliteTable("player_decks", {
   updatedAt: text("updated_at").notNull(),
   winCount: integer("win_count").notNull().default(0),
   loseCount: integer("lose_count").notNull().default(0),
+  sortMode: text("sort_mode").notNull().default("id"), // "id" | "rank" | "specialty" | "type"
 });
 
 /**

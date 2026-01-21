@@ -84,19 +84,98 @@ export class DeckStore {
   }
 
   /**
-   * Get deck cards (ordered by position)
+   * Get deck cards with sorting based on deck's sortMode
    *
    * @param deckId - Deck ID
-   * @returns Array of card IDs
+   * @param sortMode - Sort mode to apply (optional, will fetch from deck if not provided)
+   * @returns Array of card IDs sorted according to sortMode
    */
-  static async getDeckCards(deckId: string): Promise<string[]> {
-    const cards = await db
+  static async getDeckCards(deckId: string, sortMode?: string): Promise<string[]> {
+    // Get deck's sortMode if not provided
+    if (!sortMode) {
+      const deck = await db
+        .select()
+        .from(playerDecks)
+        .where(eq(playerDecks.id, deckId))
+        .limit(1);
+
+      sortMode = deck[0]?.sortMode || "id";
+    }
+
+    // Get card IDs from deck
+    const deckCardsList = await db
       .select()
       .from(deckCards)
       .where(eq(deckCards.deckId, deckId))
       .orderBy(deckCards.position);
 
-    return cards.map((c) => c.cardId);
+    const cardIds = deckCardsList.map((c) => c.cardId);
+
+    // If sorting by ID (position), return as is
+    if (sortMode === "id") {
+      return cardIds;
+    }
+
+    // Otherwise, fetch card details for sorting
+    if (cardIds.length === 0) {
+      return [];
+    }
+
+    const cards = await db
+      .select()
+      .from(masterCards)
+      .where(inArray(masterCards.number, cardIds));
+
+    // Create a map for quick lookup
+    const cardMap = new Map(cards.map((c) => [c.number, c]));
+
+    // Sort cardIds based on sortMode
+    const sortedCardIds = [...cardIds].sort((a, b) => {
+      const cardA = cardMap.get(a);
+      const cardB = cardMap.get(b);
+
+      if (!cardA || !cardB) return 0;
+
+      switch (sortMode) {
+        case "rank":
+          // Sort by level (rank): Partner < Rookie < Champion < Ultimate < Mega
+          const rankOrder: Record<string, number> = {
+            partner: 0,
+            rookie: 1,
+            champion: 2,
+            ultimate: 3,
+            mega: 4,
+          };
+          const rankA = rankOrder[cardA.level.toLowerCase()] ?? 999;
+          const rankB = rankOrder[cardB.level.toLowerCase()] ?? 999;
+          if (rankA !== rankB) return rankA - rankB;
+          // Secondary sort by name
+          return cardA.name.localeCompare(cardB.name);
+
+        case "specialty":
+          // Sort by specialty (type/color)
+          const specialtyA = cardA.specialty || "";
+          const specialtyB = cardB.specialty || "";
+          if (specialtyA !== specialtyB) {
+            return specialtyA.localeCompare(specialtyB);
+          }
+          // Secondary sort by name
+          return cardA.name.localeCompare(cardB.name);
+
+        case "type":
+          // Sort by type (Digimon first, then Option)
+          if (cardA.type !== cardB.type) {
+            return cardA.type === "digimon" ? -1 : 1;
+          }
+          // Secondary sort by name
+          return cardA.name.localeCompare(cardB.name);
+
+        default:
+          return 0;
+      }
+    });
+
+    return sortedCardIds;
   }
 
   /**
@@ -280,6 +359,55 @@ export class DeckStore {
     return {
       ...deck[0],
       cards: cardIds,
+      stats,
+    };
+  }
+
+  /**
+   * Update deck's sort mode
+   *
+   * @param deckId - Deck ID
+   * @param sortMode - Sort mode ("id" | "rank" | "specialty" | "type")
+   * @returns Updated deck with details
+   * @throws Error if deck not found
+   */
+  static async updateDeckSortMode(
+    deckId: string,
+    sortMode: string,
+  ): Promise<DeckWithDetails> {
+    // Validate sortMode
+    const validSortModes = ["id", "rank", "specialty", "type"];
+    if (!validSortModes.includes(sortMode)) {
+      throw new Error(`Invalid sort mode. Must be one of: ${validSortModes.join(", ")}`);
+    }
+
+    // Update deck sortMode
+    await db
+      .update(playerDecks)
+      .set({
+        sortMode,
+        updatedAt: new Date().toISOString(),
+      })
+      .where(eq(playerDecks.id, deckId));
+
+    // Get updated deck
+    const deck = await db
+      .select()
+      .from(playerDecks)
+      .where(eq(playerDecks.id, deckId))
+      .limit(1);
+
+    if (!deck[0]) {
+      throw new Error("Deck not found");
+    }
+
+    // Get cards with new sort mode
+    const cards = await this.getDeckCards(deckId, sortMode);
+    const stats = await this.calculateDeckStats(cards);
+
+    return {
+      ...deck[0],
+      cards,
       stats,
     };
   }

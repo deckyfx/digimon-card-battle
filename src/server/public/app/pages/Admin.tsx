@@ -1,6 +1,6 @@
 import { useUser } from "@react-app/store/authStore";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 /**
  * Admin page component
@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
  * TODO: Implement admin features
  */
 function Admin() {
+  const navigate = useNavigate();
   const user = useUser();
 
   if (!user) {
@@ -56,6 +57,22 @@ function Admin() {
                 Give Cards
               </h2>
               <p className="opacity-70">Give cards to players for testing</p>
+              <div className="card-actions justify-end">
+                <button className="btn btn-primary btn-sm">
+                  <i className="fa-solid fa-arrow-right"></i>
+                  Open
+                </button>
+              </div>
+            </div>
+          </Link>
+
+          <Link to="/admin/player-tools" className="card bg-base-200 shadow-xl hover:shadow-2xl transition-shadow">
+            <div className="card-body">
+              <h2 className="card-title">
+                <i className="fa-solid fa-tools"></i>
+                Player Tools
+              </h2>
+              <p className="opacity-70">Manage players: gift all cards, reset data, ban/unban</p>
               <div className="card-actions justify-end">
                 <button className="btn btn-primary btn-sm">
                   <i className="fa-solid fa-arrow-right"></i>
@@ -158,10 +175,10 @@ function Admin() {
 
         {/* Navigation */}
         <div className="flex justify-center">
-          <a href="/game" className="btn btn-ghost">
+          <button onClick={() => navigate(-1)} className="btn btn-ghost">
             <i className="fa-solid fa-arrow-left mr-2"></i>
             Back to Game
-          </a>
+          </button>
         </div>
       </div>
     </main>
