@@ -4,6 +4,7 @@ import { dbModel } from "@db/model";
 import type { JWT } from "@utils/isAuthenticated";
 import { castCookie } from "@utils/cookie-types";
 import { UserStore } from "@dbstore/UserStore";
+import { tryError } from "@utils/tryError";
 
 const { users: userSchema } = dbModel.insert;
 
@@ -28,7 +29,7 @@ export const apiSignin = async ({
   cookie: ElysiaDefaultCookie;
   store: ElysiaPinoStore;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const { username, password } = body;
 
     // Cast cookie to proper type for auth cookie
@@ -108,7 +109,9 @@ export const apiSignin = async ({
         username: user.username,
       },
     };
-  } catch (error) {
+  });
+
+  if (error) {
     pino.error(
       {
         error: error instanceof Error ? error.message : String(error),
@@ -121,4 +124,6 @@ export const apiSignin = async ({
       message: "An error occurred during signin",
     };
   }
+
+  return result;
 };

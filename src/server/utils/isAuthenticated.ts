@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia";
 import { jwt } from "@elysiajs/jwt";
 import Config from "@src/Config";
+import { tryError } from "@utils/tryError";
 
 /**
  * JWT payload schema using TypeBox
@@ -35,7 +36,7 @@ export const isAuthenticated = async (
   jwt: JWT,
   token?: string,
 ): Promise<JWTPayload | null> => {
-  try {
+  const [result, error] = await tryError(async () => {
     if (!token) {
       return null;
     }
@@ -49,8 +50,12 @@ export const isAuthenticated = async (
 
     // TypeBox schema validation ensures profile matches JWTPayload structure
     return profile;
-  } catch (error) {
+  });
+
+  if (error) {
     console.error("Auth verification error:", error);
     return null;
   }
+
+  return result;
 };

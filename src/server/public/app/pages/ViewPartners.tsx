@@ -4,6 +4,7 @@ import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * View Partners page - Player interface to view and manage their partners
@@ -28,52 +29,49 @@ function ViewPartners() {
   const loadPartners = async () => {
     if (!player) return;
 
-    try {
-      setLoading(true);
-      const res = await Eden.api.partners.player({ playerId: player.id }).get();
+    setLoading(true);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners.player({ playerId: player.id }).get(),
+    );
+    setLoading(false);
 
-      if (res.data?.success && res.data.data) {
-        setPartners(res.data.data);
-      }
-    } catch (err) {
+    if (err || res?.error || !res?.data?.success) {
       console.error("Failed to load partners:", err);
       setMessage({
         type: "error",
         text: "Failed to load partners",
       });
-    } finally {
-      setLoading(false);
+      return;
+    }
+
+    if (res?.data.data) {
+      setPartners(res?.data.data);
     }
   };
 
   const handleSetActiveArmor = async (partnerId: string, armorId: string | null) => {
-    try {
-      setUpdatingArmor(partnerId);
-      const res = await Eden.api.partners({ id: partnerId }).armor.patch({
+    setUpdatingArmor(partnerId);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId }).armor.patch({
         armorId,
-      });
+      }),
+    );
+    setUpdatingArmor(null);
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
-        });
-        loadPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to update armor",
-        });
-      }
-    } catch (err: any) {
+    if (err || res?.error || !res?.data?.success) {
       console.error("Failed to update armor:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to update armor",
+        text: res?.data?.message || "Failed to update armor",
       });
-    } finally {
-      setUpdatingArmor(null);
+      return;
     }
+
+    setMessage({
+      type: "success",
+      text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
+    });
+    loadPartners();
   };
 
   const getProgressPercentage = (exp: number, nextLevel: number) => {

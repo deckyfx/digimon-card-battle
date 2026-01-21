@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useBlocker, useLoaderData, redirect } from "react-router-dom";
 import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import { tryError } from "@utils/tryError";
 
 interface MatchData {
   player1Id: string;
@@ -22,21 +23,19 @@ export interface BattleData {
  * Fetches battle data from server before rendering the component
  */
 export async function battleLoader(): Promise<BattleData> {
-  try {
-    const { data, error } = await Eden.api.battle.current.get();
+  const [response, err] = await tryError(() => Eden.api.battle.current.get());
 
-    if (error || !data?.success || !data.data) {
-      // No active battle, redirect to lobby
+  if (err || response?.error || !response?.data?.success || !response?.data.data) {
+    // Network error, no active battle, or other issues - redirect to lobby
+    if (err) {
+      console.error("Failed to load battle data:", err);
+    } else {
       console.warn("No active battle found, redirecting to lobby");
-      throw redirect("/lobby");
     }
-
-    return data.data;
-  } catch (err) {
-    // Network error or other issues, redirect to lobby
-    console.error("Failed to load battle data:", err);
     throw redirect("/lobby");
   }
+
+  return response.data.data;
 }
 
 /**

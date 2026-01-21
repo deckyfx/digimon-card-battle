@@ -2,6 +2,7 @@ import type { JWT, JWTPayload } from "@utils/isAuthenticated";
 import { checkAuth } from "@utils/auth-guard";
 import type { ElysiaDefaultCookie } from "@serverTypes/index";
 import { UserStore } from "@dbstore/UserStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * Get current user info from JWT cookie
@@ -14,7 +15,7 @@ export const apiMe = async ({
   jwt: JWT;
   cookie: ElysiaDefaultCookie;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication - returns properly typed JWTPayload or null
     const authUser: JWTPayload | null = await checkAuth(jwt, cookie);
 
@@ -55,7 +56,9 @@ export const apiMe = async ({
         player: userWithPlayer.player,
       },
     };
-  } catch (error) {
+  });
+
+  if (error) {
     console.error("Get user error:", error);
     return {
       success: false,
@@ -63,4 +66,6 @@ export const apiMe = async ({
       data: null,
     };
   }
+
+  return result;
 };

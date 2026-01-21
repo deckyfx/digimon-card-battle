@@ -3,6 +3,7 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError } from "@utils/errors";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * All schemas for partner endpoints
@@ -111,7 +112,7 @@ export const apiGetPlayerPartners = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: GetPlayerPartnersParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -124,7 +125,9 @@ export const apiGetPlayerPartners = async ({
       message: "Partners retrieved successfully",
       data: partners,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -134,6 +137,8 @@ export const apiGetPlayerPartners = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -144,7 +149,7 @@ export const apiGetPartner = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: GetPartnerParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -165,7 +170,9 @@ export const apiGetPartner = async ({
       message: "Partner retrieved successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -175,6 +182,8 @@ export const apiGetPartner = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -185,7 +194,7 @@ export const apiRegisterPartner = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: RegisterPartnerBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -202,7 +211,9 @@ export const apiRegisterPartner = async ({
       message: "Partner registered successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -212,6 +223,8 @@ export const apiRegisterPartner = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -226,7 +239,7 @@ export const apiSetActiveArmor = async ({
   params: SetActiveArmorParams;
   body: SetActiveArmorBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -239,7 +252,9 @@ export const apiSetActiveArmor = async ({
       message: "Active armor updated successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -249,6 +264,8 @@ export const apiSetActiveArmor = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -263,22 +280,24 @@ export const apiAddPartnerExp = async ({
   params: AddPartnerExpParams;
   body: AddPartnerExpBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
     }
 
-    const result = await PlayerPartnerStore.addExperience(params.id, body.amount);
+    const expResult = await PlayerPartnerStore.addExperience(params.id, body.amount);
 
     return {
       success: true,
-      message: result.levelsGained > 0
-        ? `Partner gained ${result.levelsGained} level(s)!`
+      message: expResult.levelsGained > 0
+        ? `Partner gained ${expResult.levelsGained} level(s)!`
         : "Experience added",
-      data: result,
+      data: expResult,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -288,6 +307,8 @@ export const apiAddPartnerExp = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -298,7 +319,7 @@ export const apiDeletePartner = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: DeletePartnerParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -310,7 +331,9 @@ export const apiDeletePartner = async ({
       success: true,
       message: "Partner deleted successfully",
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -319,6 +342,8 @@ export const apiDeletePartner = async ({
       message: error instanceof Error ? error.message : "Failed to delete partner",
     };
   }
+
+  return result;
 };
 
 /**
@@ -333,7 +358,7 @@ export const apiRegisterArmor = async ({
   params: RegisterArmorParams;
   body: RegisterArmorBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -346,7 +371,9 @@ export const apiRegisterArmor = async ({
       message: "Armor registered successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -356,6 +383,8 @@ export const apiRegisterArmor = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -370,7 +399,7 @@ export const apiUpdateStatCorrections = async ({
   params: UpdateStatCorrectionsParams;
   body: UpdateStatCorrectionsBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -383,7 +412,9 @@ export const apiUpdateStatCorrections = async ({
       message: "Stat corrections updated successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -393,6 +424,8 @@ export const apiUpdateStatCorrections = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -407,7 +440,7 @@ export const apiUpdateEffectOverrides = async ({
   params: UpdateEffectOverridesParams;
   body: UpdateEffectOverridesBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -420,7 +453,9 @@ export const apiUpdateEffectOverrides = async ({
       message: "Effect overrides updated successfully",
       data: partner,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -430,6 +465,8 @@ export const apiUpdateEffectOverrides = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -440,7 +477,7 @@ export const apiGetAvailablePartners = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: GetAvailablePartnersParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const authUser = await checkAuth(jwt, cookie);
     if (!authUser) {
       throw new UnauthorizedError("Please sign in to continue");
@@ -453,7 +490,9 @@ export const apiGetAvailablePartners = async ({
       message: "Available partners retrieved successfully",
       data: partners,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -463,4 +502,6 @@ export const apiGetAvailablePartners = async ({
       data: null,
     };
   }
+
+  return result;
 };

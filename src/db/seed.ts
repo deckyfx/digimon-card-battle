@@ -1,5 +1,6 @@
 import { db, users, players, playerCards, masterCards } from "./index";
 import { nanoid } from "nanoid";
+import { tryError } from "@utils/tryError";
 
 /**
  * Seed database with test users and players
@@ -7,7 +8,7 @@ import { nanoid } from "nanoid";
 async function seed() {
   console.log("🌱 Seeding database...");
 
-  try {
+  const [, error] = await tryError(async () => {
     // Clear existing data (cascade will delete related players)
     console.log("🗑️  Clearing existing data...");
     await db.delete(users);
@@ -84,7 +85,9 @@ async function seed() {
     console.log("  Username: admin or testuser");
     console.log("  Password: password123");
     console.log("\n✨ Database seeded successfully!");
-  } catch (error) {
+  });
+
+  if (error) {
     console.error("❌ Error seeding database:", error);
     process.exit(1);
   }

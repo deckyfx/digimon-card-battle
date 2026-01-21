@@ -4,6 +4,7 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
 import { PlayerCardStore, type PaginatedPlayerCards } from "@dbstore/PlayerCardStore";
 import { dbModel } from "@db/model";
+import { tryError } from "@utils/tryError";
 
 /**
  * Schema for getting player's card inventory
@@ -40,7 +41,7 @@ export const apiGetPlayerCards = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: GetPlayerCardsParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -56,7 +57,9 @@ export const apiGetPlayerCards = async ({
       message: "Player cards retrieved successfully",
       data: cards,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -68,6 +71,8 @@ export const apiGetPlayerCards = async ({
       data: [],
     };
   }
+
+  return result;
 };
 
 /**
@@ -126,7 +131,7 @@ export const apiGetPlayerCardsPaginated = async ({
   params: GetPlayerCardsPaginatedParams;
   query: GetPlayerCardsPaginatedQuery;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -135,7 +140,7 @@ export const apiGetPlayerCardsPaginated = async ({
     }
 
     // Get paginated player cards
-    const result = await PlayerCardStore.getPlayerCardsPaginated(params.playerId, {
+    const paginatedResult = await PlayerCardStore.getPlayerCardsPaginated(params.playerId, {
       page: query.page,
       limit: query.limit,
       search: query.search,
@@ -149,10 +154,12 @@ export const apiGetPlayerCardsPaginated = async ({
     return {
       success: true,
       message: "Player cards retrieved successfully",
-      data: result.data,
-      pagination: result.pagination,
+      data: paginatedResult.data,
+      pagination: paginatedResult.pagination,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -170,6 +177,8 @@ export const apiGetPlayerCardsPaginated = async ({
       },
     };
   }
+
+  return result;
 };
 
 /**
@@ -207,7 +216,7 @@ export const apiRemovePlayerCard = async ({
   params: RemovePlayerCardParams;
   body: RemovePlayerCardBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -216,14 +225,16 @@ export const apiRemovePlayerCard = async ({
     }
 
     // Remove card using PlayerCardStore
-    const result = await PlayerCardStore.removeCard(
+    const removeResult = await PlayerCardStore.removeCard(
       params.playerId,
       params.cardId,
       body.quantity || 1,
     );
 
-    return result;
-  } catch (error) {
+    return removeResult;
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -234,4 +245,6 @@ export const apiRemovePlayerCard = async ({
       message: "Failed to remove card",
     };
   }
+
+  return result;
 };

@@ -8,6 +8,7 @@ import { useDraggable, useDroppable } from "@react-app/hooks/useDragAndDrop";
 import { MAX_COPIES_PER_CARD, DECK_SIZE } from "@constants/gameRules";
 import { CardView } from "@react-app/components/CardView";
 import { DeckColorBar } from "@react-app/components/DeckColorBar";
+import { tryError } from "@utils/tryError";
 
 /**
  * Manage Decks page
@@ -35,8 +36,8 @@ function ManageDecks() {
   const loadData = async () => {
     if (!player) return;
 
-    try {
-      setLoading(true);
+    setLoading(true);
+    const [result, err] = await tryError(async () => {
       const [decksRes, cardsRes] = await Promise.all([
         Eden.api.decks.player({ playerId: player.id }).get(),
         Eden.api["player-cards"]({ playerId: player.id }).get(),
@@ -52,58 +53,60 @@ function ManageDecks() {
       if (cardsRes.data?.success && cardsRes.data.data) {
         setCards(cardsRes.data.data);
       }
-    } catch (err) {
+    });
+    setLoading(false);
+
+    if (err) {
       setError(err instanceof Error ? err.message : "Failed to load data");
-    } finally {
-      setLoading(false);
     }
   };
 
   const createDeck = async () => {
     if (!player || !newDeckName.trim()) return;
 
-    try {
-      const { data, error: apiError } = await Eden.api.decks.player({ playerId: player.id }).post({
+    const [response, err] = await tryError(() =>
+      Eden.api.decks.player({ playerId: player.id }).post({
         name: newDeckName.trim(),
-      });
+      }),
+    );
 
-      if (apiError) throw new Error(String(apiError.value));
+    if (err || response?.error) {
+      alert(err instanceof Error ? err.message : String(response?.error?.value) || "Failed to create deck");
+      return;
+    }
 
-      if (data?.success && data.data) {
-        setDecks([...decks, data.data]);
-        setNewDeckName("");
-        setShowNewDeckForm(false);
-      } else {
-        alert(data?.message || "Failed to create deck");
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to create deck");
+    if (response.data?.success && response.data.data) {
+      setDecks([...decks, response.data.data]);
+      setNewDeckName("");
+      setShowNewDeckForm(false);
+    } else {
+      alert(response.data?.message || "Failed to create deck");
     }
   };
 
   const renameDeck = async (deckId: string, newName: string) => {
     if (!newName.trim()) return false;
 
-    try {
-      const { data, error: apiError } = await Eden.api.decks.update({ deckId }).rename.put({
+    const [response, err] = await tryError(() =>
+      Eden.api.decks.update({ deckId }).rename.put({
         name: newName.trim(),
-      });
+      }),
+    );
 
-      if (apiError) throw new Error(String(apiError.value));
+    if (err || response?.error) {
+      alert(err instanceof Error ? err.message : String(response?.error?.value) || "Failed to rename deck");
+      return false;
+    }
 
-      if (data?.success && data.data) {
-        setDecks(
-          decks.map((d) =>
-            d.id === deckId ? { ...d, ...data.data } : d,
-          ),
-        );
-        return true;
-      } else {
-        alert(data?.message || "Failed to rename deck");
-        return false;
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to rename deck");
+    if (response.data?.success && response.data.data) {
+      setDecks(
+        decks.map((d) =>
+          d.id === deckId ? { ...d, ...response.data.data } : d,
+        ),
+      );
+      return true;
+    } else {
+      alert(response.data?.message || "Failed to rename deck");
       return false;
     }
   };
@@ -112,43 +115,45 @@ function ManageDecks() {
     if (!player) return;
     if (!confirm(`Delete deck "${deck.name}"?`)) return;
 
-    try {
-      const { data, error: apiError } = await Eden.api.decks.delete({ deckId: deck.id }).delete({
+    const [response, err] = await tryError(() =>
+      Eden.api.decks.delete({ deckId: deck.id }).delete({
         playerId: player.id,
-      });
+      }),
+    );
 
-      if (apiError) throw new Error(String(apiError.value));
+    if (err || response?.error) {
+      alert(err instanceof Error ? err.message : String(response?.error?.value) || "Failed to delete deck");
+      return;
+    }
 
-      if (data?.success) {
-        setDecks(decks.filter((d) => d.id !== deck.id));
-      } else {
-        alert(data?.message || "Failed to delete deck");
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete deck");
+    if (response.data?.success) {
+      setDecks(decks.filter((d) => d.id !== deck.id));
+    } else {
+      alert(response.data?.message || "Failed to delete deck");
     }
   };
 
   const setActiveDeck = async (deckId: string) => {
     if (!player) return;
 
-    try {
-      const { data, error: apiError } = await Eden.api.decks
+    const [response, err] = await tryError(() =>
+      Eden.api.decks
         .player({ playerId: player.id })
         .active.post({
           deckId,
-        });
+        }),
+    );
 
-      if (apiError) throw new Error(String(apiError.value));
+    if (err || response?.error) {
+      alert(err instanceof Error ? err.message : String(response?.error?.value) || "Failed to set active deck");
+      return;
+    }
 
-      if (data?.success) {
-        // Refresh decks to get updated active status
-        loadData();
-      } else {
-        alert(data?.message || "Failed to set active deck");
-      }
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to set active deck");
+    if (response.data?.success) {
+      // Refresh decks to get updated active status
+      loadData();
+    } else {
+      alert(response.data?.message || "Failed to set active deck");
     }
   };
 
@@ -590,10 +595,10 @@ function DeckEditor({
   }, [currentPage, searchQuery, combinedFilter, sortBy, sortOrder]);
 
   const loadAvailableCards = async () => {
-    try {
-      setLoadingCards(true);
-      const { type, specialty, optionType } = parseFilter(combinedFilter);
-      const { data, error: apiError } = await Eden.api["player-cards"].paginated({ playerId }).get({
+    setLoadingCards(true);
+    const { type, specialty, optionType } = parseFilter(combinedFilter);
+    const [response, err] = await tryError(() =>
+      Eden.api["player-cards"].paginated({ playerId }).get({
         query: {
           page: currentPage,
           limit: cardsPerPage,
@@ -604,45 +609,42 @@ function DeckEditor({
           sortBy,
           sortOrder,
         },
-      });
+      }),
+    );
+    setLoadingCards(false);
 
-      if (apiError) throw new Error(String(apiError.value));
-
-      if (data?.success && data.data) {
-        setAvailableCards(data.data);
-        setTotalPages(data.pagination.totalPages);
-        setTotalCards(data.pagination.total);
-      }
-    } catch (err) {
-      console.error("Failed to load available cards:", err);
+    if (err || response?.error) {
+      console.error("Failed to load available cards:", err || response?.error);
       // Fall back to showing all cards
       setAvailableCards(playerCards);
-    } finally {
-      setLoadingCards(false);
+      return;
+    }
+
+    if (response.data?.success && response.data.data) {
+      setAvailableCards(response.data.data);
+      setTotalPages(response.data.pagination.totalPages);
+      setTotalCards(response.data.pagination.total);
     }
   };
 
   const handleSortModeChange = async (newSortMode: "id" | "rank" | "specialty" | "type") => {
-    try {
-      setUpdatingSortMode(true);
-
-      const { data, error } = await Eden.api.decks.update({ deckId: deck.id }).sortmode.put({
+    setUpdatingSortMode(true);
+    const [response, err] = await tryError(() =>
+      Eden.api.decks.update({ deckId: deck.id }).sortmode.put({
         sortMode: newSortMode,
-      });
+      }),
+    );
+    setUpdatingSortMode(false);
 
-      if (error || !data?.success) {
-        throw new Error(data?.message || "Failed to update sort mode");
-      }
+    if (err || response?.error || !response?.data?.success) {
+      console.error("Failed to update sort mode:", err || response?.error);
+      setSaveError(err instanceof Error ? err.message : response?.data?.message || "Failed to update sort mode");
+      return;
+    }
 
-      if (data.data) {
-        setDeckSortMode(newSortMode);
-        setDeckCards(data.data.cards);
-      }
-    } catch (err) {
-      console.error("Failed to update sort mode:", err);
-      setSaveError(err instanceof Error ? err.message : "Failed to update sort mode");
-    } finally {
-      setUpdatingSortMode(false);
+    if (response.data.data) {
+      setDeckSortMode(newSortMode);
+      setDeckCards(response.data.data.cards);
     }
   };
 
@@ -654,26 +656,25 @@ function DeckEditor({
       return;
     }
 
-    try {
-      setSaving(true);
-      setSaveError(null);
-
-      const { data, error: apiError } = await Eden.api.decks.update({ deckId: deck.id }).cards.put({
+    setSaving(true);
+    setSaveError(null);
+    const [response, err] = await tryError(() =>
+      Eden.api.decks.update({ deckId: deck.id }).cards.put({
         playerId,
         cards: deckCards,
-      });
+      }),
+    );
+    setSaving(false);
 
-      if (apiError) throw new Error(String(apiError.value));
+    if (err || response?.error) {
+      setSaveError(err instanceof Error ? err.message : String(response?.error?.value) || "Failed to save deck");
+      return;
+    }
 
-      if (data?.success && data.data) {
-        onSave(data.data);
-      } else {
-        setSaveError(data?.message || "Failed to save deck");
-      }
-    } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Failed to save deck");
-    } finally {
-      setSaving(false);
+    if (response.data?.success && response.data.data) {
+      onSave(response.data.data);
+    } else {
+      setSaveError(response.data?.message || "Failed to save deck");
     }
   };
 

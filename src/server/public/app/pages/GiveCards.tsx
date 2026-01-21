@@ -4,6 +4,7 @@ import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard, Player } from "@db/schema";
+import { tryError } from "@utils/tryError";
 
 /**
  * Give Cards page - Admin tool to give cards to players
@@ -40,29 +41,29 @@ function GiveCards() {
   }, [page, search, typeFilter, specialtyFilter, rankFilter, optionTypeFilter]);
 
   const loadPlayers = async () => {
-    try {
-      const playersRes = await Eden.api.players.get();
-      if (playersRes.data?.success) {
-        // Deduplicate players by ID (in case of duplicate data)
-        const uniquePlayers = Array.from(
-          new Map(playersRes.data.data.map((p) => [p.id, p])).values(),
-        );
-        setPlayers(uniquePlayers);
-      }
-    } catch (err) {
+    const [playersRes, err] = await tryError(() => Eden.api.players.get());
+
+    if (err || playersRes?.error || !playersRes?.data?.success) {
       console.error("Failed to load players:", err);
       setMessage({
         type: "error",
         text: "Failed to load players",
       });
+      return;
     }
+
+    // Deduplicate players by ID (in case of duplicate data)
+    const uniquePlayers = Array.from(
+      new Map(playersRes?.data.data.map((p) => [p.id, p])).values(),
+    );
+    setPlayers(uniquePlayers);
   };
 
   const loadCards = async () => {
-    try {
-      setLoading(true);
+    setLoading(true);
 
-      const cardsRes = await Eden.api["master-cards"].get({
+    const [cardsRes, err] = await tryError(() =>
+      Eden.api["master-cards"].get({
         query: {
           page,
           limit: 50,
@@ -71,29 +72,29 @@ function GiveCards() {
           rank: rankFilter || undefined,
           optionType: optionTypeFilter || undefined,
         },
-      });
+      }),
+    );
+    setLoading(false);
 
-      if (cardsRes.data?.success) {
-        let filteredCards = cardsRes.data.data;
-
-        // Apply type filter client-side if needed
-        if (typeFilter) {
-          filteredCards = filteredCards.filter((card) => card.type === typeFilter);
-        }
-
-        setCards(filteredCards);
-        setTotal(cardsRes.data.pagination.total);
-        setTotalPages(cardsRes.data.pagination.totalPages);
-      }
-    } catch (err) {
+    if (err || cardsRes?.error || !cardsRes?.data?.success) {
       console.error("Failed to load cards:", err);
       setMessage({
         type: "error",
         text: "Failed to load cards",
       });
-    } finally {
-      setLoading(false);
+      return;
     }
+
+    let filteredCards = cardsRes?.data.data;
+
+    // Apply type filter client-side if needed
+    if (typeFilter) {
+      filteredCards = filteredCards.filter((card) => card.type === typeFilter);
+    }
+
+    setCards(filteredCards);
+    setTotal(cardsRes?.data.pagination.total);
+    setTotalPages(cardsRes?.data.pagination.totalPages);
   };
 
   const giveCard = async (cardId: string) => {
@@ -105,33 +106,31 @@ function GiveCards() {
       return;
     }
 
-    try {
-      setGiving(cardId);
-      setMessage(null);
+    setGiving(cardId);
+    setMessage(null);
 
-      const { data, error } = await Eden.api.admin.giftcard.post({
+    const [response, err] = await tryError(() =>
+      Eden.api.admin.giftcard.post({
         playerId: selectedPlayer,
         cardId,
         quantity,
-      });
+      }),
+    );
+    setGiving(null);
 
-      if (error || !data?.success) {
-        throw new Error(data?.message || "Failed to give card");
-      }
-
-      const card = cards.find((c) => c.number === cardId);
-      setMessage({
-        type: "success",
-        text: `Successfully gave ${quantity}x ${card?.name || cardId}!`,
-      });
-    } catch (err) {
+    if (err || response?.error || !response?.data?.success) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : "Failed to give card",
+        text: err instanceof Error ? err.message : response?.data?.message || "Failed to give card",
       });
-    } finally {
-      setGiving(null);
+      return;
     }
+
+    const card = cards.find((c) => c.number === cardId);
+    setMessage({
+      type: "success",
+      text: `Successfully gave ${quantity}x ${card?.name || cardId}!`,
+    });
   };
 
   const handleSearchChange = (newSearch: string) => {

@@ -5,6 +5,7 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
 import { PlayerStore } from "@dbstore/PlayerStore";
 import { PlayerCardStore } from "@dbstore/PlayerCardStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * All schemas for player endpoints
@@ -63,7 +64,7 @@ export const apiUpdatePlayer = async ({
   params: UpdatePlayerParams;
   body: UpdatePlayerBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -91,7 +92,9 @@ export const apiUpdatePlayer = async ({
       message: "Display name updated successfully",
       data: updatedPlayer,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       throw error;
     }
@@ -111,6 +114,8 @@ export const apiUpdatePlayer = async ({
       data: null,
     };
   }
+
+  return result;
 };
 
 /**
@@ -118,7 +123,7 @@ export const apiUpdatePlayer = async ({
  * Returns all players from the database
  */
 export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -134,7 +139,9 @@ export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
       message: "Players retrieved successfully",
       data: allPlayers,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -146,6 +153,8 @@ export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
       data: [],
     };
   }
+
+  return result;
 };
 
 /**
@@ -157,7 +166,7 @@ export const apiGiveCardToPlayer = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: GiveCardToPlayerBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -168,15 +177,17 @@ export const apiGiveCardToPlayer = async ({
     const { playerId, cardId, quantity } = body;
 
     // Add card using PlayerCardStore (includes max 6 unique cards validation)
-    const result = await PlayerCardStore.addCard(playerId, cardId, quantity);
+    const addResult = await PlayerCardStore.addCard(playerId, cardId, quantity);
 
     return {
-      success: result.success,
-      message: result.success
+      success: addResult.success,
+      message: addResult.success
         ? `Successfully gave ${quantity}x card ${cardId} to player`
-        : result.message,
+        : addResult.message,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -187,4 +198,6 @@ export const apiGiveCardToPlayer = async ({
       message: "Failed to give card to player",
     };
   }
+
+  return result;
 };

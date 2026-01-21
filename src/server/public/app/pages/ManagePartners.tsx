@@ -5,6 +5,7 @@ import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import type { Player } from "@db/schema";
 import { getPartnerArmors } from "@constants/PartnerConfig";
+import { tryError } from "@utils/tryError";
 
 /**
  * Manage Partners page - Admin tool to register and manage player partners
@@ -99,73 +100,83 @@ function ManagePartners() {
   }, [partners]);
 
   const loadPlayers = async () => {
-    try {
-      const playersRes = await Eden.api.players.get();
-      if (playersRes.data?.success) {
-        const uniquePlayers = Array.from(
-          new Map(playersRes.data.data.map((p: Player) => [p.id, p])).values(),
-        ) as Player[];
-        setPlayers(uniquePlayers);
-      }
-    } catch (err) {
+    const [playersRes, err] = await tryError(() => Eden.api.players.get());
+
+    if (err) {
       console.error("Failed to load players:", err);
       setMessage({
         type: "error",
         text: "Failed to load players",
       });
+      return;
+    }
+
+    if (playersRes.data?.success) {
+      const uniquePlayers = Array.from(
+        new Map(playersRes.data.data.map((p: Player) => [p.id, p])).values(),
+      ) as Player[];
+      setPlayers(uniquePlayers);
     }
   };
 
   const loadPlayerPartners = async () => {
     if (!selectedPlayer) return;
 
-    try {
-      setLoading(true);
-      const res = await Eden.api.partners.player({ playerId: selectedPlayer }).get();
+    setLoading(true);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners.player({ playerId: selectedPlayer }).get(),
+    );
+    setLoading(false);
 
-      if (res.data?.success && res.data.data) {
-        setPartners(res.data.data);
-      }
-    } catch (err) {
+    if (err) {
       console.error("Failed to load partners:", err);
       setMessage({
         type: "error",
         text: "Failed to load partners",
       });
-    } finally {
-      setLoading(false);
+      return;
+    }
+
+    if (res.data?.success && res.data.data) {
+      setPartners(res.data.data);
     }
   };
 
   const loadAvailablePartners = async () => {
     if (!selectedPlayer) return;
 
-    try {
-      const res = await Eden.api.partners.available({ playerId: selectedPlayer }).get();
+    const [res, err] = await tryError(() =>
+      Eden.api.partners.available({ playerId: selectedPlayer }).get(),
+    );
 
-      if (res.data?.success && res.data.data) {
-        setAvailablePartners(res.data.data);
-      }
-    } catch (err) {
+    if (err) {
       console.error("Failed to load available partners:", err);
+      return;
+    }
+
+    if (res.data?.success && res.data.data) {
+      setAvailablePartners(res.data.data);
     }
   };
 
   const loadArmorCards = async () => {
-    try {
-      // Only fetch level "A" (Armor) digimon cards
-      const res = await Eden.api["master-cards"].get({
+    // Only fetch level "A" (Armor) digimon cards
+    const [res, err] = await tryError(() =>
+      Eden.api["master-cards"].get({
         query: {
           rank: "A",
           limit: 100,
         },
-      });
+      }),
+    );
 
-      if (res.data?.success && res.data.data) {
-        setArmorCards(res.data.data);
-      }
-    } catch (err) {
+    if (err) {
       console.error("Failed to load armor digimon cards:", err);
+      return;
+    }
+
+    if (res.data?.success && res.data.data) {
+      setArmorCards(res.data.data);
     }
   };
 
@@ -178,124 +189,131 @@ function ManagePartners() {
       return;
     }
 
-    try {
-      setRegistering(true);
-      const res = await Eden.api.partners.post({
+    setRegistering(true);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners.post({
         playerId: selectedPlayer,
         cardId: selectedCard,
         slotIndex: selectedSlot,
-      });
+      }),
+    );
+    setRegistering(false);
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: "Partner registered successfully!",
-        });
-        setSelectedCard("");
-        loadPlayerPartners();
-        loadAvailablePartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to register partner",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to register partner:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to register partner",
+        text: (err as any).response?.data?.message || "Failed to register partner",
       });
-    } finally {
-      setRegistering(false);
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: "Partner registered successfully!",
+      });
+      setSelectedCard("");
+      loadPlayerPartners();
+      loadAvailablePartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to register partner",
+      });
     }
   };
 
   const handleDeletePartner = async (partnerId: string) => {
     if (!confirm("Are you sure you want to delete this partner?")) return;
 
-    try {
-      const res = await Eden.api.partners({ id: partnerId }).delete();
+    const [res, err] = await tryError(() => Eden.api.partners({ id: partnerId }).delete());
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: "Partner deleted successfully!",
-        });
-        loadPlayerPartners();
-        loadAvailablePartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to delete partner",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to delete partner:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to delete partner",
+        text: (err as any).response?.data?.message || "Failed to delete partner",
+      });
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: "Partner deleted successfully!",
+      });
+      loadPlayerPartners();
+      loadAvailablePartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to delete partner",
       });
     }
   };
 
   const handleAddExp = async (partnerId: string) => {
-    try {
-      setAddingExp(partnerId);
-      const res = await Eden.api.partners({ id: partnerId }).exp.post({
+    setAddingExp(partnerId);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId }).exp.post({
         amount: expAmount,
-      });
+      }),
+    );
+    setAddingExp(null);
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: res.data.message || "Experience added!",
-        });
-        loadPlayerPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to add experience",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to add experience:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to add experience",
+        text: (err as any).response?.data?.message || "Failed to add experience",
       });
-    } finally {
-      setAddingExp(null);
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: res.data.message || "Experience added!",
+      });
+      loadPlayerPartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to add experience",
+      });
     }
   };
 
   const handleSetActiveArmor = async (partnerId: string, armorId: string | null) => {
-    try {
-      setUpdatingArmor(partnerId);
-      const res = await Eden.api.partners({ id: partnerId }).armor.patch({
+    setUpdatingArmor(partnerId);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId }).armor.patch({
         armorId,
-      });
+      }),
+    );
+    setUpdatingArmor(null);
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
-        });
-        loadPlayerPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to update armor",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to update armor:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to update armor",
+        text: (err as any).response?.data?.message || "Failed to update armor",
       });
-    } finally {
-      setUpdatingArmor(null);
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
+      });
+      loadPlayerPartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to update armor",
+      });
     }
   };
 
@@ -309,100 +327,106 @@ function ManagePartners() {
       return;
     }
 
-    try {
-      setRegisteringArmor(partnerId);
-      const res = await Eden.api.partners({ id: partnerId })["register-armor"].post({
+    setRegisteringArmor(partnerId);
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId })["register-armor"].post({
         armorId,
-      });
+      }),
+    );
+    setRegisteringArmor(null);
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: "Armor registered successfully!",
-        });
-        setSelectedArmorToRegister((prev) => ({ ...prev, [partnerId]: "" }));
-        loadPlayerPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to register armor",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to register armor:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to register armor",
+        text: (err as any).response?.data?.message || "Failed to register armor",
       });
-    } finally {
-      setRegisteringArmor(null);
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: "Armor registered successfully!",
+      });
+      setSelectedArmorToRegister((prev) => ({ ...prev, [partnerId]: "" }));
+      loadPlayerPartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to register armor",
+      });
     }
   };
 
   const handleUpdateCorrections = async (partnerId: string) => {
-    try {
-      const res = await Eden.api.partners({ id: partnerId }).corrections.patch(
-        corrections[partnerId] || {},
-      );
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId }).corrections.patch(corrections[partnerId] || {}),
+    );
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: "Stat corrections updated successfully!",
-        });
-        setEditingCorrections(null);
-        loadPlayerPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to update corrections",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to update corrections:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to update corrections",
+        text: (err as any).response?.data?.message || "Failed to update corrections",
+      });
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: "Stat corrections updated successfully!",
+      });
+      setEditingCorrections(null);
+      loadPlayerPartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to update corrections",
       });
     }
   };
 
   const handleUpdateOverrides = async (partnerId: string) => {
-    try {
-      const data = overrides[partnerId];
-      if (!data) {
-        setMessage({
-          type: "error",
-          text: "No override data available",
-        });
-        return;
-      }
+    const data = overrides[partnerId];
+    if (!data) {
+      setMessage({
+        type: "error",
+        text: "No override data available",
+      });
+      return;
+    }
 
-      const res = await Eden.api.partners({ id: partnerId }).overrides.patch({
+    const [res, err] = await tryError(() =>
+      Eden.api.partners({ id: partnerId }).overrides.patch({
         crossEffectOverride: data.crossEffectOverride ?? null,
         crossEffectSpeedOverride: data.crossEffectSpeedOverride ?? null,
         supportEffectOverride: data.supportEffectOverride ?? null,
         supportEffectSpeedOverride: data.supportEffectSpeedOverride ?? null,
-      });
+      }),
+    );
 
-      if (res.data?.success) {
-        setMessage({
-          type: "success",
-          text: "Effect overrides updated successfully!",
-        });
-        setEditingOverrides(null);
-        loadPlayerPartners();
-      } else {
-        setMessage({
-          type: "error",
-          text: res.data?.message || "Failed to update overrides",
-        });
-      }
-    } catch (err: any) {
+    if (err) {
       console.error("Failed to update overrides:", err);
       setMessage({
         type: "error",
-        text: err.response?.data?.message || "Failed to update overrides",
+        text: (err as any).response?.data?.message || "Failed to update overrides",
+      });
+      return;
+    }
+
+    if (res.data?.success) {
+      setMessage({
+        type: "success",
+        text: "Effect overrides updated successfully!",
+      });
+      setEditingOverrides(null);
+      loadPlayerPartners();
+    } else {
+      setMessage({
+        type: "error",
+        text: res.data?.message || "Failed to update overrides",
       });
     }
   };

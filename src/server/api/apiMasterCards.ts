@@ -4,6 +4,7 @@ import { UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * Schema for getting all master cards
@@ -49,7 +50,7 @@ export const apiGetAllMasterCards = async ({
   cookie,
   query,
 }: ElysiaAuthContext & { query: GetMasterCardsQuery }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -58,15 +59,17 @@ export const apiGetAllMasterCards = async ({
     }
 
     // Search cards using MasterCardStore
-    const result = await MasterCardStore.search(query);
+    const searchResult = await MasterCardStore.search(query);
 
     return {
       success: true,
       message: "Master cards retrieved successfully",
-      data: result.data,
-      pagination: result.pagination,
+      data: searchResult.data,
+      pagination: searchResult.pagination,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -84,4 +87,6 @@ export const apiGetAllMasterCards = async ({
       },
     };
   }
+
+  return result;
 };

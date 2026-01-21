@@ -4,6 +4,7 @@ import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { CardImage } from "../components/CardImage";
 import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
+import { tryError } from "@utils/tryError";
 
 /**
  * Card Inventory page
@@ -30,23 +31,27 @@ function CardInventory() {
   const loadCards = async () => {
     if (!player) return;
 
-    try {
-      setLoading(true);
-      const { data, error: apiError } = await Eden.api["player-cards"]({ playerId: player.id }).get();
+    setLoading(true);
+    const [response, err] = await tryError(() =>
+      Eden.api["player-cards"]({ playerId: player.id }).get(),
+    );
+    setLoading(false);
 
-      if (apiError) {
-        throw new Error(String(apiError.value));
-      }
+    if (err || response?.error) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : response?.error
+            ? String(response.error.value)
+            : "Failed to load cards",
+      );
+      return;
+    }
 
-      if (data?.success && data.data) {
-        setCards(data.data);
-      } else {
-        throw new Error(data?.message || "Failed to load cards");
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load cards");
-    } finally {
-      setLoading(false);
+    if (response?.data?.success && response?.data.data) {
+      setCards(response.data.data);
+    } else {
+      setError(response?.data?.message || "Failed to load cards");
     }
   };
 

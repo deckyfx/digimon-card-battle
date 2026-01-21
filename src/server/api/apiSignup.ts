@@ -1,6 +1,7 @@
 import { t } from "elysia";
 import { dbModel } from "@db/model";
 import { UserStore } from "@dbstore/UserStore";
+import { tryError } from "@utils/tryError";
 
 const { users: userSchema } = dbModel.insert;
 
@@ -18,7 +19,7 @@ type PostBodyData = typeof apiSignupSchema.body.static;
  * Signup handler - Creates new user account with hashed password
  */
 export const apiSignup = async ({ body }: { body: PostBodyData }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     const { username, password } = body;
 
     // Validate input
@@ -63,7 +64,9 @@ export const apiSignup = async ({ body }: { body: PostBodyData }) => {
         playerId: player.id,
       },
     };
-  } catch (error) {
+  });
+
+  if (error) {
     console.error("Signup error:", error);
 
     // Handle specific errors from UserStore
@@ -79,4 +82,6 @@ export const apiSignup = async ({ body }: { body: PostBodyData }) => {
       message: "An error occurred during signup",
     };
   }
+
+  return result;
 };

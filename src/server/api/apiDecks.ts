@@ -4,6 +4,7 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
 import { DeckStore } from "@dbstore/DeckStore";
 import { dbModel } from "@db/model";
+import { tryError } from "@utils/tryError";
 
 /**
  * All schemas for deck endpoints
@@ -218,7 +219,7 @@ export const apiGetPlayerDecks = async ({
   cookie,
   params,
 }: ElysiaAuthContext & { params: GetPlayerDecksParams }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -234,7 +235,9 @@ export const apiGetPlayerDecks = async ({
       message: "Player decks retrieved successfully",
       data: decks,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -246,6 +249,8 @@ export const apiGetPlayerDecks = async ({
       data: [],
     };
   }
+
+  return result;
 };
 
 /**
@@ -265,7 +270,7 @@ export const apiCreateDeck = async ({
   params: CreateDeckParams;
   body: CreateDeckBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -281,7 +286,9 @@ export const apiCreateDeck = async ({
       message: "Deck created successfully",
       data: deck,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -294,6 +301,8 @@ export const apiCreateDeck = async ({
       data: undefined,
     };
   }
+
+  return result;
 };
 
 /**
@@ -313,7 +322,7 @@ export const apiUpdateDeckCards = async ({
   params: UpdateDeckCardsParams;
   body: UpdateDeckCardsBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -333,7 +342,9 @@ export const apiUpdateDeckCards = async ({
       message: "Deck updated successfully",
       data: deck,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -346,6 +357,8 @@ export const apiUpdateDeckCards = async ({
       data: undefined,
     };
   }
+
+  return result;
 };
 
 /**
@@ -365,7 +378,7 @@ export const apiRenameDeck = async ({
   params: RenameDeckParams;
   body: RenameDeckBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -389,7 +402,9 @@ export const apiRenameDeck = async ({
       message: "Deck renamed successfully",
       data: deck,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -401,6 +416,8 @@ export const apiRenameDeck = async ({
       data: undefined,
     };
   }
+
+  return result;
 };
 
 /**
@@ -420,7 +437,7 @@ export const apiDeleteDeck = async ({
   params: DeleteDeckParams;
   body: DeleteDeckBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -442,7 +459,9 @@ export const apiDeleteDeck = async ({
       success: true,
       message: "Deck deleted successfully",
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -454,6 +473,8 @@ export const apiDeleteDeck = async ({
         error instanceof Error ? error.message : "Failed to delete deck",
     };
   }
+
+  return result;
 };
 
 /**
@@ -473,7 +494,7 @@ export const apiSetActiveDeck = async ({
   params: SetActiveDeckParams;
   body: SetActiveDeckBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -497,7 +518,9 @@ export const apiSetActiveDeck = async ({
         ? "Active deck set successfully"
         : "Active deck cleared",
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -509,6 +532,8 @@ export const apiSetActiveDeck = async ({
         error instanceof Error ? error.message : "Failed to set active deck",
     };
   }
+
+  return result;
 };
 
 /**
@@ -523,7 +548,7 @@ export const apiUpdateDeckSortMode = async ({
   params: UpdateDeckSortModeParams;
   body: UpdateDeckSortModeBody;
 }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -539,7 +564,9 @@ export const apiUpdateDeckSortMode = async ({
       message: "Deck sort mode updated successfully",
       data: updatedDeck,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -552,4 +579,6 @@ export const apiUpdateDeckSortMode = async ({
       data: undefined,
     };
   }
+
+  return result;
 };

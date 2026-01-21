@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { DragEvent } from "react";
+import { tryErrorSync } from "@utils/tryError";
 
 /**
  * Draggable item configuration
@@ -123,7 +124,7 @@ export function useDroppable<T = any>({
     e.preventDefault();
     setIsOver(false);
 
-    try {
+    const [, error] = tryErrorSync(() => {
       const jsonData = e.dataTransfer.getData("application/json");
       if (!jsonData) return;
 
@@ -139,8 +140,10 @@ export function useDroppable<T = any>({
       if (canDrop && !canDrop(data)) return;
 
       onDrop(data, e);
-    } catch (err) {
-      console.error("Failed to parse drag data:", err);
+    });
+
+    if (error) {
+      console.error("Failed to parse drag data:", error);
     }
   };
 

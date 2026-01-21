@@ -3,6 +3,7 @@ import type {
   OutgoingMessagePayload,
 } from "@plugins/websocketLobby";
 import type { ElysiaWS } from "elysia/ws";
+import { tryErrorSync } from "@utils/tryError";
 
 /**
  * Player presence in lobby
@@ -283,7 +284,7 @@ export const lobbyPresence = new LobbyPresenceManager();
  * Handle incoming lobby WebSocket messages
  */
 export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
-  try {
+  const [, error] = tryErrorSync(() => {
     switch (message.type) {
       case "join":
         lobbyPresence.join(message.playerId, message.displayName, ws);
@@ -315,7 +316,9 @@ export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
         );
         break;
     }
-  } catch (error) {
+  });
+
+  if (error) {
     console.error("Failed to handle lobby message:", error);
   }
 }

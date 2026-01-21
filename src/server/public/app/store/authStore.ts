@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { User, Player } from "@db/schema";
 import { Eden } from "@react-app/lib/api";
+import { tryError } from "@utils/tryError";
 
 /**
  * Client-safe user type (excludes sensitive fields like password)
@@ -67,10 +68,12 @@ export const useAuthStore = create<AuthStore>((set) => ({
   // Actions
   fetchAuthData: async () => {
     set({ isLoading: true, error: null });
-    try {
+    const [result, error] = await tryError(async () => {
       const { user, player } = await fetchUserData();
       set({ user, player, isLoading: false });
-    } catch (error) {
+    });
+
+    if (error) {
       set({
         error: error instanceof Error ? error.message : "Authentication failed",
         isLoading: false,

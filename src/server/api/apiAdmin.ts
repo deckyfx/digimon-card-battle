@@ -7,6 +7,7 @@ import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { db } from "@db/index";
 import { playerCards, playerDecks, deckCards, players } from "@db/schema";
 import { eq } from "drizzle-orm";
+import { tryError } from "@utils/tryError";
 
 /**
  * Schema for admin gift card endpoint
@@ -36,7 +37,7 @@ export const apiAdminGiftCard = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: AdminGiftCardBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -47,13 +48,15 @@ export const apiAdminGiftCard = async ({
     const { playerId, cardId, quantity } = body;
 
     // Add card using PlayerCardStore (includes max 6 unique cards validation)
-    const result = await PlayerCardStore.addCard(playerId, cardId, quantity);
+    const addResult = await PlayerCardStore.addCard(playerId, cardId, quantity);
 
     return {
-      success: result.success,
-      message: result.message,
+      success: addResult.success,
+      message: addResult.message,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -64,6 +67,8 @@ export const apiAdminGiftCard = async ({
       message: error instanceof Error ? error.message : "Failed to give card to player",
     };
   }
+
+  return result;
 };
 
 /**
@@ -100,7 +105,7 @@ export const apiAdminGiftAllCards = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: AdminGiftAllCardsBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -118,15 +123,16 @@ export const apiAdminGiftAllCards = async ({
 
     // Add each card to player's collection
     for (const card of allCards.data) {
-      try {
-        const result = await PlayerCardStore.addCard(playerId, card.number, quantity);
-        if (result.success) {
-          successCount++;
-        } else {
-          failureCount++;
-        }
-      } catch (err) {
-        console.error(`Failed to add card ${card.number}:`, err);
+      const [addResult, addErr] = await tryError(() =>
+        PlayerCardStore.addCard(playerId, card.number, quantity),
+      );
+
+      if (addErr) {
+        console.error(`Failed to add card ${card.number}:`, addErr);
+        failureCount++;
+      } else if (addResult.success) {
+        successCount++;
+      } else {
         failureCount++;
       }
     }
@@ -140,7 +146,9 @@ export const apiAdminGiftAllCards = async ({
         failureCount,
       },
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -152,6 +160,8 @@ export const apiAdminGiftAllCards = async ({
       data: undefined,
     };
   }
+
+  return result;
 };
 
 /**
@@ -180,7 +190,7 @@ export const apiAdminResetPlayer = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: AdminResetPlayerBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -222,7 +232,9 @@ export const apiAdminResetPlayer = async ({
       success: true,
       message: "Player data has been reset successfully",
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -233,6 +245,8 @@ export const apiAdminResetPlayer = async ({
       message: error instanceof Error ? error.message : "Failed to reset player data",
     };
   }
+
+  return result;
 };
 
 /**
@@ -263,7 +277,7 @@ export const apiAdminBanPlayer = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: AdminBanPlayerBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -290,7 +304,9 @@ export const apiAdminBanPlayer = async ({
       success: true,
       message: `Player has been ${banType} successfully`,
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -301,6 +317,8 @@ export const apiAdminBanPlayer = async ({
       message: error instanceof Error ? error.message : "Failed to ban player",
     };
   }
+
+  return result;
 };
 
 /**
@@ -329,7 +347,7 @@ export const apiAdminUnbanPlayer = async ({
   cookie,
   body,
 }: ElysiaAuthContext & { body: AdminUnbanPlayerBody }) => {
-  try {
+  const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
 
@@ -355,7 +373,9 @@ export const apiAdminUnbanPlayer = async ({
       success: true,
       message: "Player has been unbanned successfully",
     };
-  } catch (error) {
+  });
+
+  if (error) {
     if (error instanceof UnauthorizedError) {
       throw error;
     }
@@ -366,4 +386,6 @@ export const apiAdminUnbanPlayer = async ({
       message: error instanceof Error ? error.message : "Failed to unban player",
     };
   }
+
+  return result;
 };
