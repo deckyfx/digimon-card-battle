@@ -11,6 +11,7 @@ For more information, read the Bun API docs in `node_modules/bun-types/docs/**.m
 - **ALWAYS use EdenTreaty for all API access** - Use the `Eden` client from `@react-app/lib/api` for type-safe API calls, never use `fetch` directly
 - **ALWAYS use `dbModel` for API schemas** - Import `dbModel` from `@src/db/model` and use `dbModel.select.tableName` or `dbModel.insert.tableName` to spread database schema types into TypeBox schemas. NEVER use `t.Any()` for database types.
 - **ALWAYS infer query types from schema** - Use `Static<typeof schemaName.query>` from Elysia to infer TypeScript types from TypeBox schemas instead of manually defining interfaces.
+- **ALWAYS use Store classes for database operations** - Use Store classes from `@dbstore/` for all database operations instead of direct SQL queries. Stores provide business logic, validation, and single source of truth.
 
 ## Card Display Logic
 
@@ -92,4 +93,187 @@ Returns paginated data with metadata:
   - `searchInput`: Immediate state for input field
   - `search`: Debounced state used in API query
   - Automatic page reset to 1 when search changes
+
+## Admin Features
+
+### Give Cards to Players
+
+Admin tool to give cards to players for testing purposes (`/admin/give-cards`).
+
+**API Endpoints**:
+- `GET /api/players` - Get all players
+- `POST /api/players/give-card` - Give cards to a player
+  - Body: `{ playerId: string, cardId: string, quantity: number }`
+  - Updates `player_cards` table (adds or increments `numOwned`)
+
+**Features**:
+- Player selection dropdown (deduplicated by ID)
+- Card search and type filtering (Digimon/Option)
+- Quantity input (1-99)
+- Individual card giving with "+Give Nx" buttons
+- Success/error messages
+- Based on legacy `ObtainCard.tsx` component
+- **Server-side pagination**: 50 cards per page with pagination controls
+- **Loading overlay**: Shows spinner only on card grid, keeps controls visible
+- **Filter reset**: Automatically resets to page 1 when search/filter changes
+
+**Database Logic**:
+- If player already owns the card → increment `numOwned`
+- If player doesn't own the card → insert new record with `numOwned = quantity`
+- All operations in `player_cards` table with player/card references
+
+## Store Pattern (Repository/Data Access Layer)
+
+All database operations MUST use Store classes located in `src/db/stores/` (import via `@dbstore/`). This provides:
+- **Single Source of Truth**: Centralized database operations and business logic
+- **DRY Principle**: Avoid duplicating SQL queries and validation logic across codebase
+- **Business Logic Enforcement**: Rules like "max 6 unique cards per player" enforced in one place
+- **Type Safety**: Full TypeScript support with proper return types
+- **Maintainability**: Changes to database operations only need to be made in one location
+
+### Architecture Guidelines
+
+**Store Class Structure**:
+```typescript
+// src/db/stores/ModelStore.ts
+import { db } from "@src/db";
+import { tableName } from "@src/db/schema";
+import { eq, and } from "drizzle-orm";
+
+export class ModelStore {
+  // Business logic constants
+  private static readonly MAX_ITEMS = 6;
+
+  // Static methods for all database operations
+  static async methodName(...): Promise<ReturnType> {
+    // Implementation with business logic
+  }
+}
+```
+
+**Usage in API Handlers**:
+```typescript
+// ❌ BAD - Direct SQL queries
+const user = await db.select().from(users).where(eq(users.username, username));
+
+// ✅ GOOD - Use Store class
+import { UserStore } from "@dbstore/UserStore";
+const user = await UserStore.findByUsername(username);
+```
+
+### Available Stores
+
+#### UserStore (`src/db/stores/UserStore.ts`)
+Handles user authentication and management.
+
+**Methods**:
+- `findByUsername(username: string): Promise<User | null>` - Find user by username
+- `findById(id: number): Promise<User | null>` - Find user by ID
+- `createUser(username, hashedPassword, isAdmin): Promise<{ user: User; player: Player }>` - Create user with corresponding player (enforces 1:1 relationship)
+- `verifyCredentials(username, password): Promise<User | null>` - Main authentication method
+- `hashPassword(password: string): Promise<string>` - Hash password using Bun's bcrypt
+- `getUserWithPlayer(userId: number): Promise<(User & { player: Player }) | null>` - Get user with joined player data
+- `updatePassword(userId, newPassword): Promise<boolean>` - Update user password
+- `deleteUser(userId: number): Promise<boolean>` - Delete user (cascade deletes player)
+- `getAllUsers(): Promise<User[]>` - Get all users (admin function)
+
+**Example Usage**:
+```typescript
+// In apiSignin.ts
+import { UserStore } from "@dbstore/UserStore";
+
+const user = await UserStore.verifyCredentials(username, password);
+if (!user) {
+  return { success: false, message: "Invalid credentials" };
+}
+
+// In apiSignup.ts
+const hashedPassword = await UserStore.hashPassword(password);
+const { user, player } = await UserStore.createUser(username, hashedPassword, false);
+```
+
+#### PlayerCardStore (`src/db/stores/PlayerCardStore.ts`)
+Handles player card collection operations with business logic.
+
+**Business Rules**:
+- Maximum 6 unique cards per player
+- Automatic quantity increment for existing cards
+- Statistics tracking (wins, losses, highest stats)
+
+**Methods**:
+- `addCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Add cards with max 6 unique validation
+- `removeCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Remove cards from collection
+- `getPlayerCards(playerId): Promise<Array<PlayerCard & { card: MasterCard }>>` - Get all cards with full details
+- `getCardQuantity(playerId, cardId): Promise<number>` - Get quantity of specific card
+- `getUniqueCardCount(playerId): Promise<number>` - Count unique cards owned
+- `canAddUniqueCard(playerId): Promise<boolean>` - Check if player can add more unique cards
+- `updateCardStats(playerId, cardId, stats): Promise<{ success: boolean; message: string }>` - Update card statistics
+
+**Example Usage**:
+```typescript
+import { PlayerCardStore } from "@dbstore/PlayerCardStore";
+
+// Add card with validation
+const result = await PlayerCardStore.addCard(playerId, cardId, quantity);
+if (!result.success) {
+  return { success: false, message: result.message }; // "Cannot add new card. Player already has maximum of 6 unique cards."
+}
+
+// Check if player can add unique card before showing UI
+const canAdd = await PlayerCardStore.canAddUniqueCard(playerId);
+```
+
+### Creating New Stores
+
+When creating a new Store class, follow these guidelines:
+
+1. **File Location**: `src/db/stores/ModelStore.ts` (e.g., `PlayerStore.ts`, `DeckStore.ts`)
+2. **Class Structure**: Static class with static methods (no instantiation needed)
+3. **Business Logic**: Define constants for rules (e.g., `MAX_UNIQUE_CARDS = 6`)
+4. **Return Types**: Always use proper TypeScript types, prefer `Promise<Type | null>` over throwing errors for not found
+5. **Error Handling**: Throw errors for business rule violations, return null for not found
+6. **Documentation**: TSDoc comments for all public methods with `@param` and `@returns`
+7. **Validation**: Validate input parameters before database operations
+8. **Transactions**: Use database transactions for multi-table operations (e.g., creating user + player)
+
+**Example Store Template**:
+```typescript
+import { db } from "@src/db";
+import { tableName } from "@src/db/schema";
+import { eq } from "drizzle-orm";
+import type { Model } from "@src/db/schema";
+
+/**
+ * ModelStore
+ * Handles all model-related database operations with business logic
+ */
+export class ModelStore {
+  /**
+   * Business rule constant
+   */
+  private static readonly MAX_ITEMS = 10;
+
+  /**
+   * Method description
+   *
+   * @param param - Parameter description
+   * @returns Return type description
+   */
+  static async methodName(param: string): Promise<Model | null> {
+    // Business logic validation
+    if (!param) {
+      throw new Error("Parameter required");
+    }
+
+    // Database operation
+    const result = await db
+      .select()
+      .from(tableName)
+      .where(eq(tableName.field, param))
+      .limit(1);
+
+    return result[0] || null;
+  }
+}
+```
 

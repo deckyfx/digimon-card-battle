@@ -35,7 +35,8 @@
       "@utils/*": ["src/server/utils/*"],
       "@plugins/*": ["src/server/plugins/*"],
       "@api/*": ["src/server/api/*"],
-      "@serverTypes/*": ["src/server/types/*"]
+      "@serverTypes/*": ["src/server/types/*"],
+      "@dbstore/*": ["src/db/stores/*"]
     }
   },
   "exclude": ["legacy"]

@@ -1,7 +1,6 @@
 import { t } from "elysia";
-import { db, users } from "@src/db";
 import { dbModel } from "@src/db/model";
-import { eq } from "drizzle-orm";
+import { UserStore } from "@dbstore/UserStore";
 
 const { users: userSchema } = dbModel.insert;
 
@@ -44,46 +43,37 @@ export const apiSignup = async ({ body }: { body: PostBodyData }) => {
       };
     }
 
-    // Check if username already exists
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, username))
-      .limit(1);
-
-    if (existingUser.length > 0) {
-      return {
-        success: false,
-        message: "Username already exists",
-      };
-    }
-
     // Hash password
-    const hashedPassword = await Bun.password.hash(password, {
-      algorithm: "bcrypt",
-      cost: 10,
-    });
+    const hashedPassword = await UserStore.hashPassword(password);
 
-    // Insert new user
-    const newUser = await db
-      .insert(users)
-      .values({
-        username,
-        password: hashedPassword,
-      })
-      .returning({
-        id: users.id,
-        username: users.username,
-        createdAt: users.createdAt,
-      });
+    // Create user and player using UserStore
+    const { user, player } = await UserStore.createUser(
+      username,
+      hashedPassword,
+      false, // isAdmin
+    );
 
     return {
       success: true,
       message: "Account created successfully",
-      data: newUser[0],
+      data: {
+        id: user.id,
+        username: user.username,
+        createdAt: user.createdAt,
+        playerId: player.id,
+      },
     };
   } catch (error) {
     console.error("Signup error:", error);
+
+    // Handle specific errors from UserStore
+    if (error instanceof Error && error.message === "Username already exists") {
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+
     return {
       success: false,
       message: "An error occurred during signup",

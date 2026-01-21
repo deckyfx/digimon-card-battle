@@ -1,9 +1,10 @@
-import { db, players } from "@src/db";
-import { eq } from "drizzle-orm";
+import { dbModel } from "@src/db/model";
 import { checkAuth } from "@utils/auth-guard";
 import { ForbiddenError, UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
-import { t } from "elysia";
+import { t, type Static } from "elysia";
+import { PlayerStore } from "@dbstore/PlayerStore";
+import { PlayerCardStore } from "@dbstore/PlayerCardStore";
 
 /**
  * Update player display name
@@ -23,14 +24,14 @@ export const apiUpdatePlayer = async (
       throw new UnauthorizedError("Please sign in to continue");
     }
 
-    // Get the player to verify ownership
-    const player = await db
-      .select()
-      .from(players)
-      .where(eq(players.id, params.id))
-      .limit(1);
+    // Update display name using PlayerStore (includes ownership verification)
+    const updatedPlayer = await PlayerStore.updateDisplayName(
+      params.id,
+      body.displayName,
+      authUser.id,
+    );
 
-    if (!player[0]) {
+    if (!updatedPlayer) {
       return {
         success: false,
         message: "Player not found",
@@ -38,32 +39,19 @@ export const apiUpdatePlayer = async (
       };
     }
 
-    // Verify the player belongs to the authenticated user
-    if (player[0].userId !== authUser.id) {
-      throw new ForbiddenError("You can only update your own profile");
-    }
-
-    // Update the display name
-    await db
-      .update(players)
-      .set({ displayName: body.displayName })
-      .where(eq(players.id, params.id));
-
-    // Fetch updated player data
-    const updatedPlayer = await db
-      .select()
-      .from(players)
-      .where(eq(players.id, params.id))
-      .limit(1);
-
     return {
       success: true,
       message: "Display name updated successfully",
-      data: updatedPlayer[0],
+      data: updatedPlayer,
     };
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
       throw error;
+    }
+
+    // Handle ownership error from PlayerStore
+    if (error instanceof Error && error.message === "You can only update your own profile") {
+      throw new ForbiddenError(error.message);
     }
 
     console.error("Update player error:", error);
@@ -85,4 +73,116 @@ export const apiUpdatePlayerSchema = {
   body: t.Object({
     displayName: t.String({ minLength: 1, maxLength: 50 }),
   }),
+};
+
+/**
+ * Schema for getting all players
+ */
+export const apiGetAllPlayersSchema = {
+  response: {
+    200: t.Object({
+      success: t.Boolean(),
+      message: t.String(),
+      data: t.Array(
+        t.Object({
+          ...dbModel.select.players,
+        }),
+      ),
+    }),
+  },
+};
+
+/**
+ * Get all players
+ * Returns all players from the database
+ */
+export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
+  try {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    // Get all players using PlayerStore
+    const allPlayers = await PlayerStore.getAllPlayers();
+
+    return {
+      success: true,
+      message: "Players retrieved successfully",
+      data: allPlayers,
+    };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Get players error:", error);
+    return {
+      success: false,
+      message: "Failed to retrieve players",
+      data: [],
+    };
+  }
+};
+
+/**
+ * Schema for giving cards to player
+ */
+export const apiGiveCardToPlayerSchema = {
+  body: t.Object({
+    playerId: t.String(),
+    cardId: t.String(),
+    quantity: t.Number({ minimum: 1, maximum: 99 }),
+  }),
+  response: {
+    200: t.Object({
+      success: t.Boolean(),
+      message: t.String(),
+    }),
+  },
+};
+
+type GiveCardToPlayerBody = Static<typeof apiGiveCardToPlayerSchema.body>;
+
+/**
+ * Give cards to a player
+ * Adds or increments card quantity in player's collection
+ */
+export const apiGiveCardToPlayer = async ({
+  jwt,
+  cookie,
+  body,
+}: ElysiaAuthContext & { body: GiveCardToPlayerBody }) => {
+  try {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    const { playerId, cardId, quantity } = body;
+
+    // Add card using PlayerCardStore (includes max 6 unique cards validation)
+    const result = await PlayerCardStore.addCard(playerId, cardId, quantity);
+
+    return {
+      success: result.success,
+      message: result.success
+        ? `Successfully gave ${quantity}x card ${cardId} to player`
+        : result.message,
+    };
+  } catch (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Give card to player error:", error);
+    return {
+      success: false,
+      message: "Failed to give card to player",
+    };
+  }
 };

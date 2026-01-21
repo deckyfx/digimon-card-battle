@@ -1,10 +1,9 @@
 import type { ElysiaDefaultCookie, ElysiaPinoStore } from "@serverTypes/index";
 import { t } from "elysia";
-import { db, users } from "@src/db";
 import { dbModel } from "@src/db/model";
-import { eq } from "drizzle-orm";
 import type { JWT } from "@utils/isAuthenticated";
 import { castCookie } from "@utils/cookie-types";
+import { UserStore } from "@dbstore/UserStore";
 
 const { users: userSchema } = dbModel.insert;
 
@@ -43,37 +42,11 @@ export const apiSignin = async ({
       };
     }
 
-    // Look up user in database
-    const userResult = await db
-      .select()
-      .from(users)
-      .where(eq(users.username, username))
-      .limit(1);
+    // Verify credentials using UserStore
+    const user = await UserStore.verifyCredentials(username, password);
 
-    if (userResult.length === 0) {
-      pino.warn(
-        { username },
-        "Pino Says: Signin attempt with non-existent username",
-      );
-      return {
-        success: false,
-        message: "Invalid username or password",
-      };
-    }
-
-    const user = userResult[0];
     if (!user) {
-      return {
-        success: false,
-        message: "Invalid username or password",
-      };
-    }
-
-    // Verify password
-    const isPasswordValid = await Bun.password.verify(password, user.password);
-
-    if (!isPasswordValid) {
-      pino.warn({ username }, "Failed signin attempt - invalid password");
+      pino.warn({ username }, "Failed signin attempt - invalid credentials");
       return {
         success: false,
         message: "Invalid username or password",

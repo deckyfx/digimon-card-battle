@@ -6,6 +6,10 @@ import { apiMe } from "@api/apiMe";
 import {
   apiUpdatePlayer,
   apiUpdatePlayerSchema,
+  apiGetAllPlayers,
+  apiGetAllPlayersSchema,
+  apiGiveCardToPlayer,
+  apiGiveCardToPlayerSchema,
 } from "@api/apiPlayers";
 import {
   apiGetAllMasterCards,
@@ -77,7 +81,10 @@ export const apiRoutePlugin = new Elysia({
 
       // Player management
       .group("/players", (app) =>
-        app.put("/:id", apiUpdatePlayer, apiUpdatePlayerSchema),
+        app
+          .get("/", apiGetAllPlayers, apiGetAllPlayersSchema)
+          .put("/:id", apiUpdatePlayer, apiUpdatePlayerSchema)
+          .post("/give-card", apiGiveCardToPlayer, apiGiveCardToPlayerSchema),
       )
 
       // Master cards

@@ -1,8 +1,7 @@
-import { db, users, players } from "@src/db";
-import { eq } from "drizzle-orm";
 import type { JWT, JWTPayload } from "@utils/isAuthenticated";
 import { checkAuth } from "@utils/auth-guard";
 import type { ElysiaDefaultCookie } from "@serverTypes/index";
+import { UserStore } from "@dbstore/UserStore";
 
 /**
  * Get current user info from JWT cookie
@@ -27,19 +26,10 @@ export const apiMe = async ({
       };
     }
 
-    // Get full user data from database
-    const user = await db
-      .select({
-        id: users.id,
-        username: users.username,
-        isAdmin: users.isAdmin,
-        createdAt: users.createdAt,
-      })
-      .from(users)
-      .where(eq(users.id, authUser.id))
-      .limit(1);
+    // Get user with player data using UserStore
+    const userWithPlayer = await UserStore.getUserWithPlayer(authUser.id);
 
-    if (!user[0]) {
+    if (!userWithPlayer) {
       // Clear the stale auth cookie since the user no longer exists
       if (cookie.auth) {
         cookie.auth.remove();
@@ -52,19 +42,17 @@ export const apiMe = async ({
       };
     }
 
-    // Get player data
-    const player = await db
-      .select()
-      .from(players)
-      .where(eq(players.userId, user[0].id))
-      .limit(1);
-
     return {
       success: true,
       message: "User retrieved successfully",
       data: {
-        user: user[0],
-        player: player[0] || null,
+        user: {
+          id: userWithPlayer.id,
+          username: userWithPlayer.username,
+          isAdmin: userWithPlayer.isAdmin,
+          createdAt: userWithPlayer.createdAt,
+        },
+        player: userWithPlayer.player,
       },
     };
   } catch (error) {
