@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 
 function SignUp() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -22,8 +23,8 @@ function SignUp() {
     console.log("Signup response:", data);
 
     if (data?.success) {
-      // Redirect to signin after successful signup
-      window.location.href = "/u/signin";
+      // Redirect to signin after successful signup using React Router
+      navigate("/signin", { replace: true });
     } else {
       alert(data?.message || "Signup failed");
     }

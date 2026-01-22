@@ -3,6 +3,7 @@ import { useNavigate, useBlocker, useLoaderData, redirect } from "react-router-d
 import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { tryError } from "@utils/tryError";
+import Avatar from "@react-app/components/Avatar";
 
 interface MatchData {
   player1Id: string;
@@ -159,13 +160,11 @@ function Battle() {
           <div className="flex items-center justify-center gap-8 mb-8">
             {/* Player 1 (You) */}
             <div className="card bg-primary text-primary-content shadow-2xl p-8 flex-1 max-w-xs">
-              <div className="avatar placeholder mb-4 mx-auto">
-                <div className="bg-primary-content text-primary rounded-full w-24">
-                  <span className="text-4xl font-bold">
-                    {player?.displayName.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              </div>
+              <Avatar
+                name={player?.displayName || ""}
+                size="xl"
+                className="mb-4 mx-auto"
+              />
               <h2 className="text-3xl font-bold mb-2">{player?.displayName}</h2>
               <p className="text-lg opacity-80">You</p>
             </div>
@@ -182,13 +181,11 @@ function Battle() {
 
             {/* Player 2 (Opponent) */}
             <div className="card bg-error text-error-content shadow-2xl p-8 flex-1 max-w-xs">
-              <div className="avatar placeholder mb-4 mx-auto">
-                <div className="bg-error-content text-error rounded-full w-24">
-                  <span className="text-4xl font-bold">
-                    {opponentName.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              </div>
+              <Avatar
+                name={opponentName}
+                size="xl"
+                className="mb-4 mx-auto"
+              />
               <h2 className="text-3xl font-bold mb-2">{opponentName}</h2>
               <p className="text-lg opacity-80">Opponent</p>
             </div>

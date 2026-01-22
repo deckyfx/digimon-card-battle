@@ -1,8 +1,9 @@
-import { Suspense, Component, type ReactNode } from "react";
-import { createBrowserRouter, RouterProvider, Outlet } from "react-router-dom";
+import { Suspense } from "react";
+import { createBrowserRouter, RouterProvider, Outlet, Navigate } from "react-router-dom";
 
 import { useAuthData } from "@react-app/hooks/useAuthData";
 import { useIsAdmin } from "@react-app/store/authStore";
+import ErrorPage from "@react-app/components/ErrorPage";
 import Home from "@react-app/pages/Home";
 import Admin from "@react-app/pages/Admin";
 import CardDatabase from "@react-app/pages/CardDatabase";
@@ -20,79 +21,6 @@ import BattleLobby from "@react-app/pages/BattleLobby";
  */
 export interface AppError extends Error {
   authError?: boolean;
-}
-
-/**
- * Error boundary for authentication errors
- */
-class AuthErrorBoundary extends Component<
-  { children: ReactNode },
-  { hasError: boolean; error: AppError | null }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { hasError: false, error: null };
-  }
-
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error: error as AppError };
-  }
-
-  handleReload = () => {
-    // Clear all auth state and reload the page
-    window.location.href = "/";
-  };
-
-  override render() {
-    if (this.state.hasError) {
-      const isAuthError = this.state.error?.authError;
-
-      return (
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            alignItems: "center",
-            height: "100vh",
-            gap: "1rem",
-            padding: "2rem",
-            textAlign: "center",
-          }}
-        >
-          <h1 style={{ color: "#dc3545" }}>
-            {isAuthError ? "Authentication Error" : "Something went wrong"}
-          </h1>
-          <p style={{ maxWidth: "500px" }}>
-            {this.state.error?.message ||
-              "An unexpected error occurred. Please try again."}
-          </p>
-          {isAuthError && (
-            <p style={{ color: "#6c757d", fontSize: "0.875rem" }}>
-              Your session may have expired or the database was reset. Please
-              log in again.
-            </p>
-          )}
-          <button
-            onClick={this.handleReload}
-            style={{
-              padding: "0.75rem 1.5rem",
-              backgroundColor: "#007bff",
-              color: "white",
-              border: "none",
-              borderRadius: "4px",
-              cursor: "pointer",
-              fontSize: "1rem",
-            }}
-          >
-            Go to Login
-          </button>
-        </div>
-      );
-    }
-
-    return this.props.children;
-  }
 }
 
 /**
@@ -115,9 +43,8 @@ function AdminGuard() {
   const isAdmin = useIsAdmin();
 
   if (!isAdmin) {
-    // Redirect non-admin users to home
-    window.location.href = "/game";
-    return null;
+    // Redirect non-admin users to home using React Router
+    return <Navigate to="/" replace />;
   }
 
   return <Outlet />;
@@ -143,7 +70,7 @@ function LoadingFallback() {
 
 /**
  * Data router configuration
- * Using React Router v6.4+ data APIs
+ * Using React Router v6.4+ data APIs with errorElement
  */
 const router = createBrowserRouter([
   {
@@ -153,6 +80,7 @@ const router = createBrowserRouter([
         <RootLayout />
       </Suspense>
     ),
+    errorElement: <ErrorPage />,
     children: [
       {
         index: true,
@@ -213,11 +141,7 @@ const router = createBrowserRouter([
 });
 
 function App() {
-  return (
-    <AuthErrorBoundary>
-      <RouterProvider router={router} />
-    </AuthErrorBoundary>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser, usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import Avatar from "@react-app/components/Avatar";
+import Timer from "@react-app/components/Timer";
 import type { LobbyMessage } from "@src/server/websocket/lobbyPresence";
 import type { WSSubscribePayload } from "@plugins/websocketLobby";
 
@@ -371,19 +373,7 @@ function BattleLobby() {
                   Waiting for {outgoingChallenge.targetName} to respond...
                 </span>
               </div>
-              <div className="flex items-center gap-3">
-                <div
-                  className="radial-progress text-warning"
-                  style={
-                    {
-                      "--value":
-                        (outgoingTimeLeft / CHALLENGER_TIMEOUT_SECONDS) * 100,
-                    } as React.CSSProperties
-                  }
-                >
-                  {outgoingTimeLeft}s
-                </div>
-              </div>
+              <Timer seconds={outgoingTimeLeft} variant="warning" size="lg" />
             </div>
           </div>
         )}
@@ -417,13 +407,7 @@ function BattleLobby() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className="avatar placeholder">
-                        <div className="bg-neutral text-neutral-content rounded-full w-12">
-                          <span className="text-xl">
-                            {lobbyPlayer.displayName.charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      </div>
+                      <Avatar name={lobbyPlayer.displayName} size="md" />
                       <div>
                         <p className="font-bold text-lg">
                           {lobbyPlayer.displayName}
@@ -483,22 +467,13 @@ function BattleLobby() {
       {incomingChallenge && (
         <div className="modal modal-open">
           <div className="modal-box relative">
-            {/* Countdown Badge */}
+            {/* Countdown Timer */}
             <div className="absolute top-4 right-4">
-              <div
-                className={`radial-progress ${
-                  incomingTimeLeft <= 3 ? "text-error" : "text-warning"
-                }`}
-                style={
-                  {
-                    "--value":
-                      (incomingTimeLeft / CHALLENGED_TIMEOUT_SECONDS) * 100,
-                    "--size": "4rem",
-                  } as React.CSSProperties
-                }
-              >
-                <span className="font-bold text-lg">{incomingTimeLeft}s</span>
-              </div>
+              <Timer
+                seconds={incomingTimeLeft}
+                variant={incomingTimeLeft <= 3 ? "error" : "warning"}
+                size="lg"
+              />
             </div>
 
             <h3 className="font-bold text-2xl mb-4 text-warning">
@@ -506,13 +481,11 @@ function BattleLobby() {
               Battle Challenge!
             </h3>
             <div className="py-6 text-center">
-              <div className="avatar placeholder mb-4">
-                <div className="bg-primary text-primary-content rounded-full w-20">
-                  <span className="text-3xl">
-                    {incomingChallenge.challengerName.charAt(0).toUpperCase()}
-                  </span>
-                </div>
-              </div>
+              <Avatar
+                name={incomingChallenge.challengerName}
+                size="xl"
+                className="mb-4 mx-auto"
+              />
               <p className="text-xl font-bold mb-2">
                 {incomingChallenge.challengerName}
               </p>

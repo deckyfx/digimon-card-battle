@@ -25,11 +25,17 @@ async function fetchUserData(): Promise<MeResponse> {
   const { data, error } = await Eden.api.me.get();
 
   if (error) {
-    throw new Error("Failed to fetch user data");
+    // Network or request error - likely authentication issue
+    throw createAuthError("Failed to fetch user data");
   }
 
   if (!data) {
-    throw new Error("No response data");
+    throw createAuthError("No response data");
+  }
+
+  // Check if API returned success: false (authentication failed)
+  if (!data.success) {
+    throw createAuthError(data.message || "Not authenticated");
   }
 
   return data;
@@ -57,20 +63,13 @@ export function useAuthData() {
   // use() hook suspends the component until promise resolves
   const response = use(userDataPromise);
 
-  // Type guard: response should never be null here since fetchUserData throws on null
-  if (!response) {
+  // Response should always be valid here since fetchUserData validates it
+  // TypeScript doesn't know this, so we need to check for type safety
+  if (!response || !response.success || !response.data) {
+    // This should never happen since fetchUserData throws, but handle it for type safety
     clearAuth();
     userDataPromise = null;
-    throw createAuthError("No response data");
-  }
-
-  if (!response.success || !response.data) {
-    // Clear auth state and cache on authentication failure
-    clearAuth();
-    userDataPromise = null;
-
-    // Create a more user-friendly error with redirect information
-    throw createAuthError(response.message || "Not authenticated");
+    throw createAuthError("Invalid response data");
   }
 
   // Extract data to satisfy TypeScript null checks
