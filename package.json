@@ -10,7 +10,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio --port 10021 --host 192.168.0.102",
     "db:migrate-master-cards": "bun run src/db/migrate-master-cards.ts",
-    "db:seed": "bun run src/db/seed.ts"
+    "db:seed": "bun run src/db/seed.ts",
+    "mock:player": "bun run src/mock/player/index.ts"
   },
   "dependencies": {
     "@elysiajs/eden": "^1.4.6",

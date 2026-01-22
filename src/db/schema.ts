@@ -178,6 +178,31 @@ export const deckCards = sqliteTable("deck_cards", {
   position: integer("position").notNull(),
 });
 
+/**
+ * Battle rooms table
+ * Tracks battle room creation, participants, and state
+ * Allows admin to create mock battles and players to join via room ID
+ *
+ * Convention: player1 = challenger (initiator), player2 = challenged (acceptor)
+ * Ready state is NOT persisted - tracked in memory via WebSocket/BattleManager
+ */
+export const battleRooms = sqliteTable("battle_rooms", {
+  id: text("id").primaryKey(), // nanoid
+  player1Id: text("player1_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  player2Id: text("player2_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("waiting"), // "waiting" | "in_progress" | "completed" | "cancelled"
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  startedAt: integer("started_at", { mode: "timestamp" }), // When both players connected
+  endedAt: integer("ended_at", { mode: "timestamp" }), // When battle finished
+  winnerId: text("winner_id").references(() => players.id), // null = no winner yet or draw
+});
+
 // Relations
 export const usersRelations = relations(users, ({ one }) => ({
   player: one(players, {
@@ -229,6 +254,21 @@ export const deckCardsRelations = relations(deckCards, ({ one }) => ({
   }),
 }));
 
+export const battleRoomsRelations = relations(battleRooms, ({ one }) => ({
+  player1: one(players, {
+    fields: [battleRooms.player1Id],
+    references: [players.id],
+  }),
+  player2: one(players, {
+    fields: [battleRooms.player2Id],
+    references: [players.id],
+  }),
+  winner: one(players, {
+    fields: [battleRooms.winnerId],
+    references: [players.id],
+  }),
+}));
+
 // Type exports
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
@@ -244,3 +284,5 @@ export type PlayerDeck = typeof playerDecks.$inferSelect;
 export type NewPlayerDeck = typeof playerDecks.$inferInsert;
 export type DeckCard = typeof deckCards.$inferSelect;
 export type NewDeckCard = typeof deckCards.$inferInsert;
+export type BattleRoom = typeof battleRooms.$inferSelect;
+export type NewBattleRoom = typeof battleRooms.$inferInsert;

@@ -39,6 +39,12 @@ const incomingSchemas = {
     targetName: t.String(),
     accepted: t.Boolean(),
   }),
+  notifyRoomReady: t.Object({
+    type: t.Literal("notify_room_ready"),
+    roomId: t.String(),
+    challengerId: t.String(),
+    challengedId: t.String(),
+  }),
 } as const;
 
 // Union of all incoming messages
@@ -48,6 +54,7 @@ const lobbyMessageSchema = t.Union([
   incomingSchemas.ping,
   incomingSchemas.challenge,
   incomingSchemas.challengeResponse,
+  incomingSchemas.notifyRoomReady,
 ]);
 
 // ============================================
@@ -80,8 +87,16 @@ const outgoingSchemas = {
     challengerName: t.String(),
     targetId: t.String(),
   }),
-  startBattle: t.Object({
-    type: t.Literal("start_battle"),
+  challengeAccepted: t.Object({
+    type: t.Literal("challenge_accepted"),
+    challengerId: t.String(),
+    challengedId: t.String(),
+  }),
+  roomReady: t.Object({
+    type: t.Literal("room_ready"),
+    roomId: t.String(),
+    challengerId: t.String(),
+    challengedId: t.String(),
   }),
   challengeDeclined: t.Object({
     type: t.Literal("challenge_declined"),
@@ -99,7 +114,8 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.playerJoined,
   outgoingSchemas.playerLeft,
   outgoingSchemas.challengeReceived,
-  outgoingSchemas.startBattle,
+  outgoingSchemas.challengeAccepted,
+  outgoingSchemas.roomReady,
   outgoingSchemas.challengeDeclined,
   outgoingSchemas.pong,
 ]);
@@ -154,9 +170,13 @@ export type ChallengeReceivedMessage = Extract<
   OutgoingMessagePayload,
   { type: "challenge_received" }
 >;
-export type StartBattleMessage = Extract<
+export type ChallengeAcceptedMessage = Extract<
   OutgoingMessagePayload,
-  { type: "start_battle" }
+  { type: "challenge_accepted" }
+>;
+export type RoomReadyMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "room_ready" }
 >;
 export type ChallengeDeclinedMessage = Extract<
   OutgoingMessagePayload,

@@ -17,11 +17,10 @@ interface MatchData {
 }
 
 export interface BattleArenaData {
+  roomId: string; // Battle room ID from database
   matchData: MatchData;
   opponentId: string;
   opponentName: string;
-  isDevMode?: boolean; // Flag for admin dev bypass
-  playAs?: "player1" | "player2"; // Which player to control in dev mode
 }
 
 /**
@@ -31,62 +30,80 @@ export interface BattleArenaData {
 export async function battleArenaLoader({
   request,
 }: LoaderFunctionArgs): Promise<BattleArenaData> {
-  // Check if admin dev mode bypass
   const url = new URL(request.url);
-  const devParam = url.searchParams.get("dev");
-  const devMode = devParam === "true";
+  const roomId = url.searchParams.get("roomId");
 
-  console.log("🔍 BattleArena loader - URL:", request.url);
-  console.log("🔍 Dev mode param:", devParam, "| Dev mode:", devMode);
-
-  if (devMode) {
-    // Get 'as' parameter for player selection
-    const playAsParam = url.searchParams.get("as");
-    const playAs = playAsParam === "player2" ? ("player2" as const) : ("player1" as const);
-
-    console.log("🔍 Dev mode requested, calling API to create battle...");
-
-    // Call server API to create dev battle (admin check happens on server)
-    const [devBattleResponse, devBattleErr] = await tryError(() =>
-      Eden.api.battle.dev.post({ query: { playAs } })
-    );
-
-    if (devBattleErr || !devBattleResponse?.data?.success || !devBattleResponse?.data.data) {
-      console.error("Failed to create dev battle:", devBattleErr);
-      throw redirect("/lobby");
-    }
-
-    const { matchData, opponentId, opponentName, playAs: confirmedPlayAs } = devBattleResponse.data.data;
-
-    console.log("✅ Dev battle created via API:", {
-      player1Id: matchData.player1Id,
-      player2Id: matchData.player2Id,
-      playAs: confirmedPlayAs,
-    });
-
-    return {
-      matchData,
-      opponentId,
-      opponentName,
-      isDevMode: true,
-      playAs: confirmedPlayAs,
-    };
+  if (!roomId) {
+    console.warn("No room ID provided, redirecting to lobby");
+    throw redirect("/lobby");
   }
 
-  // Normal flow - fetch actual battle data
-  const [response, err] = await tryError(() => Eden.api.battle.current.get());
+  console.log(`🔍 Fetching battle room data: ${roomId}`);
+
+  // Fetch room data from /api/battle/rooms/:roomId
+  const [response, err] = await tryError(() =>
+    Eden.api.battle.rooms({ roomId }).get()
+  );
 
   if (err || response?.error || !response?.data?.success || !response?.data.data) {
-    // Network error, no active battle, or other issues - redirect to lobby
+    // Network error, room not found, or other issues - redirect to lobby
     if (err) {
-      console.error("Failed to load battle data:", err);
+      console.error("Failed to load battle room:", err);
     } else {
-      console.warn("No active battle found, redirecting to lobby");
+      console.warn("Battle room not found, redirecting to lobby");
     }
     throw redirect("/lobby");
   }
 
-  return response.data.data;
+  const roomData = response.data.data;
+
+  console.log("✅ Battle room loaded:", {
+    roomId: roomData.roomId,
+    status: roomData.status,
+    player1Id: roomData.player1Id,
+    player2Id: roomData.player2Id,
+  });
+
+  // Fetch player data for both players
+  const [player1Response, player1Err] = await tryError(() =>
+    Eden.api.players({ id: roomData.player1Id }).get()
+  );
+  const [player2Response, player2Err] = await tryError(() =>
+    Eden.api.players({ id: roomData.player2Id }).get()
+  );
+
+  if (player1Err || !player1Response?.data?.success || !player1Response?.data.data) {
+    console.error("Failed to fetch player 1 data:", player1Err);
+    throw redirect("/lobby");
+  }
+  if (player2Err || !player2Response?.data?.success || !player2Response?.data.data) {
+    console.error("Failed to fetch player 2 data:", player2Err);
+    throw redirect("/lobby");
+  }
+
+  const player1Name = player1Response.data.data.displayName;
+  const player2Name = player2Response.data.data.displayName;
+
+  // Construct matchData from room response
+  const matchData: MatchData = {
+    player1Id: roomData.player1Id,
+    player1Name,
+    player2Id: roomData.player2Id,
+    player2Name,
+    startedAt: roomData.startedAt || roomData.createdAt,
+  };
+
+  // Determine opponent - for now, assume we're player 1
+  // TODO: Get actual player ID from auth store and determine which player we are
+  const opponentId = roomData.player2Id;
+  const opponentName = player2Name;
+
+  return {
+    roomId,
+    matchData,
+    opponentId,
+    opponentName,
+  };
 }
 
 /**
@@ -109,8 +126,7 @@ function BattleArena() {
 
     console.log("🎮 Initializing Phaser game...");
     console.log("🎮 BattleData received:", {
-      isDevMode: battleData.isDevMode,
-      playAs: battleData.playAs,
+      roomId: battleData.roomId,
       player1Id: battleData.matchData.player1Id,
       player2Id: battleData.matchData.player2Id,
     });
@@ -123,28 +139,13 @@ function BattleArena() {
     // Pass battle data to Phaser via registry
     game.registry.set("battleData", battleData);
 
-    // Determine which player we are
-    const currentPlayerId = battleData.isDevMode
-      ? // In dev mode, play as specified player (default player1)
-        battleData.playAs === "player2"
-        ? battleData.matchData.player2Id
-        : battleData.matchData.player1Id
-      : // In normal mode, use actual player ID
-        String(player?.id);
+    // Determine which player we are using actual player ID from store
+    const currentPlayerId = String(player?.id);
 
-    console.log("🎮 Computed player ID:", currentPlayerId);
-    console.log("🎮 Is dev mode?", battleData.isDevMode);
-    console.log("🎮 Play as:", battleData.playAs);
+    console.log("🎮 Current player ID:", currentPlayerId);
 
     game.registry.set("playerId", currentPlayerId);
     console.log("🎮 Player ID passed to Phaser:", currentPlayerId);
-    if (battleData.isDevMode) {
-      const playerName =
-        battleData.playAs === "player2"
-          ? battleData.matchData.player2Name
-          : battleData.matchData.player1Name;
-      console.log(`🔧 Dev mode: Playing as ${playerName} (${battleData.playAs})`);
-    }
 
     setIsGameReady(true);
 
@@ -163,11 +164,9 @@ function BattleArena() {
   // Block browser close/refresh during battle
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (!battleData.isDevMode) {
-        e.preventDefault();
-        e.returnValue = "You are in a battle! Are you sure you want to leave?";
-        return e.returnValue;
-      }
+      e.preventDefault();
+      e.returnValue = "You are in a battle! Are you sure you want to leave?";
+      return e.returnValue;
     };
 
     window.addEventListener("beforeunload", handleBeforeUnload);
@@ -175,39 +174,20 @@ function BattleArena() {
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
-  }, [battleData.isDevMode]);
+  }, []);
 
   const handleExitBattle = () => {
-    if (battleData.isDevMode) {
-      // Dev mode - just go back
+    // Confirm before leaving battle
+    const confirmed = confirm(
+      "Leaving now will count as a forfeit. Are you sure?"
+    );
+    if (confirmed) {
       navigate("/");
-    } else {
-      // Real battle - confirm before leaving
-      const confirmed = confirm(
-        "Leaving now will count as a forfeit. Are you sure?",
-      );
-      if (confirmed) {
-        navigate("/");
-      }
     }
   };
 
   return (
     <main className="min-h-screen bg-base-300 flex flex-col relative">
-      {/* Dev Mode Badge - Floating over header */}
-      {battleData.isDevMode && (
-        <div className="absolute top-2 left-1/2 transform -translate-x-1/2 z-30">
-          <div className="alert alert-warning shadow-lg bg-opacity-95 backdrop-blur-sm">
-            <div>
-              <i className="fa-solid fa-screwdriver-wrench mr-2"></i>
-              <span className="font-semibold">
-                DEV MODE: Admin testing with fake battle data
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Battle Info Header Bar */}
       <div className="bg-base-100 shadow-lg px-6 py-3">
         <div className="max-w-7xl mx-auto flex items-center justify-between">
@@ -252,7 +232,7 @@ function BattleArena() {
               className="btn btn-sm btn-ghost"
             >
               <i className="fa-solid fa-right-from-bracket mr-2"></i>
-              {battleData.isDevMode ? "Exit" : "Forfeit"}
+              Forfeit
             </button>
           </div>
         </div>

@@ -4,7 +4,6 @@ import type {
 } from "@plugins/websocketLobby";
 import type { ElysiaWS } from "elysia/ws";
 import { tryErrorSync } from "@utils/tryError";
-import { battleManager } from "@src/server/game/BattleManager";
 
 /**
  * Player presence in lobby
@@ -232,6 +231,8 @@ class LobbyPresenceManager {
 
   /**
    * Handle challenge response (accept/decline)
+   * In new flow: acceptance doesn't create battle, just confirms acceptance
+   * Challenger (Player 1) will create room via HTTP and notify via WebSocket
    */
   handleChallengeResponse(
     challengerId: string,
@@ -251,8 +252,9 @@ class LobbyPresenceManager {
 
     if (accepted) {
       console.log(`✅ ${targetName} accepted challenge from ${challengerId}`);
+      console.log(`   Waiting for challenger to create battle room...`);
 
-      // Create and store match data server-side
+      // Store match data for reference
       const matchData: ActiveMatch = {
         player1Id: challengerId,
         player1Name: challenger.displayName,
@@ -263,23 +265,16 @@ class LobbyPresenceManager {
 
       this.createMatch(matchData);
 
-      // Create BattleGame instance for managing the battle
-      try {
-        battleManager.createBattle(
-          challengerId,
-          challenger.displayName,
-          targetId,
-          targetName,
-        );
-        console.log(`🎮 BattleGame created for ${challenger.displayName} vs ${targetName}`);
-      } catch (error) {
-        console.error("Failed to create BattleGame:", error);
-        // Continue anyway - old system will still work
-      }
+      // Notify challenger that challenge was accepted
+      // Challenger should now call POST /api/battle/rooms
+      this.sendToPlayer(challengerId, {
+        type: "challenge_accepted",
+        challengerId,
+        challengedId: targetId,
+      });
 
-      // Tell both players to navigate to battle
-      this.sendToPlayer(challengerId, { type: "start_battle" });
-      this.sendToPlayer(targetId, { type: "start_battle" });
+      // Target (P2) will receive room_ready after challenger creates room
+      console.log(`   P2 (${targetName}) waiting for room creation...`);
     } else {
       console.log(`❌ ${targetName} declined challenge from ${challengerId}`);
 
@@ -289,6 +284,32 @@ class LobbyPresenceManager {
         targetName,
       });
     }
+  }
+
+  /**
+   * Notify both players that battle room is ready
+   * Called from HTTP handler after room creation (Step 6)
+   */
+  notifyRoomReady(
+    roomId: string,
+    challengerId: string,
+    challengedId: string,
+  ): void {
+    console.log(`📢 Notifying players that room ${roomId} is ready`);
+
+    this.sendToPlayer(challengerId, {
+      type: "room_ready",
+      roomId,
+      challengerId,
+      challengedId,
+    });
+
+    this.sendToPlayer(challengedId, {
+      type: "room_ready",
+      roomId,
+      challengerId,
+      challengedId,
+    });
   }
 }
 
@@ -328,6 +349,14 @@ export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
           message.targetId,
           message.targetName,
           message.accepted,
+        );
+        break;
+
+      case "notify_room_ready":
+        lobbyPresence.notifyRoomReady(
+          message.roomId,
+          message.challengerId,
+          message.challengedId,
         );
         break;
     }

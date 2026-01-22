@@ -60,6 +60,15 @@ export class PreBattleScene extends Phaser.Scene {
       return;
     }
 
+    if (!this.battleData?.roomId) {
+      console.error("❌ No room ID available!");
+      if (this.statusText) {
+        this.statusText.setText("Error: No room ID");
+        this.statusText.setColor("#ff0000");
+      }
+      return;
+    }
+
     console.log("PreBattleScene: Connecting to WebSocket with EdenTreaty...");
 
     // Create BattleWebSocket instance with handlers
@@ -142,10 +151,28 @@ export class PreBattleScene extends Phaser.Scene {
       onPong: () => {
         console.log("🏓 Pong received");
       },
+
+      onWaitingForOpponent: (message: string) => {
+        console.log("⏳ Waiting for opponent:", message);
+        if (this.statusText) {
+          this.statusText.setText(message);
+          this.statusText.setColor("#ffaa00");
+        }
+      },
+
+      onBothReady: (roomId: string, message: string) => {
+        console.log("🎮 Both players ready!", message);
+        if (this.statusText) {
+          this.statusText.setText(message);
+          this.statusText.setColor("#00ff00");
+        }
+        // TODO: Transition to actual battle scene
+        this.transitionToInBattle();
+      },
     });
 
-    // Connect with player ID
-    this.battleWS.connect(this.playerId);
+    // Connect with player ID and room ID
+    this.battleWS.connect(this.playerId, this.battleData.roomId);
   }
 
   transitionToInBattle() {

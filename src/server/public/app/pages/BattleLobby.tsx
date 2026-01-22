@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser, usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import { tryError } from "@utils/tryError";
 import Avatar from "@react-app/components/Avatar";
 import Timer from "@react-app/components/Timer";
 import type {
   PlayerInfo,
   ChallengeReceivedMessage,
+  RoomReadyMessage,
   WSSubscribePayload,
 } from "@plugins/websocketLobby";
 
@@ -105,16 +107,57 @@ function BattleLobby() {
           setIncomingTimeLeft(CHALLENGED_TIMEOUT_SECONDS); // 8 seconds to respond
           break;
 
-        case "start_battle":
-          // Server tells us to navigate to battle (data will be fetched from server)
-          console.log("🎮 Starting battle!");
+        case "challenge_accepted":
+          // Challenge was accepted - challenger should create room
+          console.log("✅ Challenge accepted!");
+
+          if (message.challengerId === player.id) {
+            // We're the challenger (P1) - create room via HTTP
+            console.log("📝 Creating battle room...");
+            showToast("Challenge accepted! Creating room...", "success");
+
+            // Use go-style error handling
+            (async () => {
+              const [response, error] = await tryError(() =>
+                Eden.api.battle.rooms.post({
+                  opponentId: message.challengedId,
+                })
+              );
+
+              if (error) {
+                console.error("Failed to create battle room:", error);
+                showToast("Failed to create battle room", "error");
+                setOutgoingChallenge(null);
+                return;
+              }
+
+              if (response?.data?.success && response.data.data) {
+                const roomId = response.data.data.roomId;
+                console.log(`✅ Battle room created: ${roomId}`);
+
+                // Notify P2 via WebSocket that room is ready
+                lobby.send({
+                  type: "notify_room_ready",
+                  roomId,
+                  challengerId: message.challengerId,
+                  challengedId: message.challengedId,
+                });
+
+                // Navigate to battle
+                navigate(`/battle?roomId=${roomId}`);
+              }
+            })();
+          }
+          break;
+
+        case "room_ready":
+          // Room is ready - navigate to battle
+          console.log("🎮 Room ready:", message.roomId);
           setOutgoingChallenge(null);
           setIncomingChallenge(null);
           setOutgoingTimeLeft(0);
           setIncomingTimeLeft(0);
-
-          // Navigate to battle page (battle page will fetch match data from API)
-          navigate("/battle");
+          navigate(`/battle?roomId=${message.roomId}`);
           break;
 
         case "challenge_declined":

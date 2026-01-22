@@ -1,6 +1,9 @@
 import { useUser } from "@react-app/store/authStore";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Link, useNavigate } from "react-router-dom";
+import { Eden } from "@react-app/lib/api";
+import { useState } from "react";
+import { tryError } from "@utils/tryError";
 
 /**
  * Admin page component
@@ -10,10 +13,38 @@ import { Link, useNavigate } from "react-router-dom";
 function Admin() {
   const navigate = useNavigate();
   const user = useUser();
+  const [isPurging, setIsPurging] = useState(false);
 
   if (!user) {
     return null;
   }
+
+  const handlePurgeRooms = async () => {
+    if (!confirm("Are you sure you want to purge ALL battle rooms? This will clear both database and in-memory state.")) {
+      return;
+    }
+
+    setIsPurging(true);
+
+    const [response, error] = await tryError(() =>
+      Eden.api.battle["purge-rooms"].post()
+    );
+
+    if (error) {
+      console.error("Failed to purge battle rooms:", error);
+      alert("Failed to purge battle rooms");
+      setIsPurging(false);
+      return;
+    }
+
+    if (response?.data?.success) {
+      alert(response.data.message);
+    } else {
+      alert("Failed to purge battle rooms");
+    }
+
+    setIsPurging(false);
+  };
 
   return (
     <main className="min-h-screen bg-base-100 p-8">
@@ -98,22 +129,22 @@ function Admin() {
             </div>
           </Link>
 
-          <div className="card bg-warning text-warning-content shadow-xl">
+          <div className="card bg-error text-error-content shadow-xl">
             <div className="card-body">
               <h2 className="card-title">
-                <i className="fa-solid fa-vial"></i>
-                Test Battle Arena
+                <i className="fa-solid fa-trash-can"></i>
+                Purge Battle Rooms
               </h2>
-              <p className="opacity-70">Dev mode: Battle using first 2 players from database (bypasses matchmaking)</p>
-              <div className="card-actions justify-end gap-2">
-                <Link to="/battle?dev=true&as=player1" className="btn btn-warning btn-sm">
-                  <i className="fa-solid fa-user"></i>
-                  Play as Player 1
-                </Link>
-                <Link to="/battle?dev=true&as=player2" className="btn btn-warning btn-sm">
-                  <i className="fa-solid fa-user"></i>
-                  Play as Player 2
-                </Link>
+              <p className="opacity-70">Clear all battle rooms (database + in-memory state). Use when stale rooms block testing.</p>
+              <div className="card-actions justify-end">
+                <button
+                  onClick={handlePurgeRooms}
+                  className="btn btn-error btn-sm"
+                  disabled={isPurging}
+                >
+                  <i className="fa-solid fa-trash"></i>
+                  {isPurging ? "Purging..." : "Purge All Rooms"}
+                </button>
               </div>
             </div>
           </div>

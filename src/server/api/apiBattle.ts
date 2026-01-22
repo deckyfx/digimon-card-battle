@@ -1,16 +1,54 @@
 import { t, type Static } from "elysia";
 import { lobbyPresence } from "../websocket/lobbyPresence";
-import { battleManager } from "@src/server/game/BattleManager";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
 import { UserStore } from "@dbstore/UserStore";
 import { PlayerStore } from "@dbstore/PlayerStore";
+import { BattleRoomStore } from "@dbstore/BattleRoomStore";
+import { battleManager } from "@src/server/game/BattleManager";
+import { db } from "@src/db";
+import { battleRooms } from "@src/db/schema";
 
 /**
  * Battle API schemas
  */
 export const apiBattleSchemas = {
+  createRoom: {
+    body: t.Object({
+      opponentId: t.String(),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Object({
+          roomId: t.String(),
+          player1Id: t.String(),
+          player2Id: t.String(),
+        }),
+      }),
+    },
+  },
+  getRoom: {
+    params: t.Object({
+      roomId: t.String(),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Object({
+          roomId: t.String(),
+          player1Id: t.String(),
+          player2Id: t.String(),
+          status: t.String(),
+          createdAt: t.Number(),
+          startedAt: t.Optional(t.Number()),
+        }),
+      }),
+    },
+  },
   getCurrentBattle: {
     response: {
       200: t.Object({
@@ -20,42 +58,120 @@ export const apiBattleSchemas = {
           t.Object({
             matchData: t.Object({
               player1Id: t.String(),
-              player1Name: t.String(),
               player2Id: t.String(),
-              player2Name: t.String(),
               startedAt: t.Number(),
             }),
             opponentId: t.String(),
-            opponentName: t.String(),
-          })
+          }),
         ),
       }),
     },
   },
-  createDevBattle: {
-    query: t.Object({
-      playAs: t.Optional(t.Union([t.Literal("player1"), t.Literal("player2")])),
-    }),
+  purgeRooms: {
     response: {
       200: t.Object({
         success: t.Boolean(),
         message: t.String(),
-        data: t.Object({
-          matchData: t.Object({
-            player1Id: t.String(),
-            player1Name: t.String(),
-            player2Id: t.String(),
-            player2Name: t.String(),
-            startedAt: t.Number(),
-          }),
-          opponentId: t.String(),
-          opponentName: t.String(),
-          playAs: t.Union([t.Literal("player1"), t.Literal("player2")]),
-        }),
       }),
     },
   },
 };
+
+type CreateRoomBody = Static<typeof apiBattleSchemas.createRoom.body>;
+type GetRoomParams = Static<typeof apiBattleSchemas.getRoom.params>;
+
+/**
+ * GET /api/battle/rooms/:roomId
+ * Get battle room data by room ID
+ */
+export async function apiGetRoom({
+  jwt,
+  cookie,
+  params,
+}: ElysiaAuthContext & { params: GetRoomParams }) {
+  const user = await checkAuth(jwt, cookie);
+
+  if (!user) {
+    throw new UnauthorizedError("Please sign in to continue");
+  }
+
+  const { roomId } = params;
+
+  // Get room from database
+  const room = await BattleRoomStore.getRoomById(roomId);
+
+  if (!room) {
+    throw new Error(`Battle room not found: ${roomId}`);
+  }
+
+  return {
+    success: true,
+    message: "Battle room retrieved",
+    data: {
+      roomId: room.id,
+      player1Id: room.player1Id,
+      player2Id: room.player2Id,
+      status: room.status,
+      createdAt: room.createdAt.getTime(),
+      startedAt: room.startedAt?.getTime(),
+    },
+  };
+}
+
+/**
+ * POST /api/battle/rooms
+ * Create a new battle room between two players
+ * This is step 5 in the new flow: Player 1 creates the room via HTTP
+ */
+export async function apiCreateRoom({
+  jwt,
+  cookie,
+  body,
+}: ElysiaAuthContext & { body: CreateRoomBody }) {
+  const user = await checkAuth(jwt, cookie);
+
+  if (!user) {
+    throw new UnauthorizedError("Please sign in to continue");
+  }
+
+  // Get player ID from user ID
+  const userWithPlayer = await UserStore.getUserWithPlayer(user.id);
+
+  if (!userWithPlayer?.player) {
+    throw new UnauthorizedError("Player data not found");
+  }
+
+  const player1Id = userWithPlayer.player.id;
+  const player2Id = body.opponentId;
+
+  console.log(`🎮 Creating battle room: ${player1Id} vs ${player2Id}`);
+
+  // Get player 2 details (BattleRoomStore will validate both players exist)
+  const player2 = await PlayerStore.findById(player2Id);
+  if (!player2) {
+    throw new Error(`Opponent player not found: ${player2Id}`);
+  }
+
+  // Create battle room in database
+  const room = await BattleRoomStore.createRoom(player1Id, player2Id);
+
+  console.log(`✅ Battle room created: ${room.id}`);
+  console.log(`   Player 1: ${room.player1.displayName} (${room.player1Id})`);
+  console.log(`   Player 2: ${room.player2.displayName} (${room.player2Id})`);
+
+  // Challenger will notify via WebSocket after receiving roomId
+  console.log(`   Waiting for P1 to notify P2 via WebSocket...`);
+
+  return {
+    success: true,
+    message: "Battle room created",
+    data: {
+      roomId: room.id,
+      player1Id: room.player1Id,
+      player2Id: room.player2Id,
+    },
+  };
+}
 
 /**
  * GET /api/battle/current
@@ -88,104 +204,52 @@ export async function apiGetCurrentBattle({ jwt, cookie }: ElysiaAuthContext) {
   // Determine opponent based on which player is requesting
   const isPlayer1 = match.player1Id === playerId;
   const opponentId = isPlayer1 ? match.player2Id : match.player1Id;
-  const opponentName = isPlayer1 ? match.player2Name : match.player1Name;
 
   return {
     success: true,
     message: "Battle data retrieved",
     data: {
-      matchData: match,
+      matchData: {
+        player1Id: match.player1Id,
+        player2Id: match.player2Id,
+        startedAt: match.startedAt,
+      },
       opponentId,
-      opponentName,
     },
   };
 }
 
-type CreateDevBattleQuery = Static<typeof apiBattleSchemas.createDevBattle.query>;
-
 /**
- * POST /api/battle/dev
- * Create a dev battle for testing (admin only)
- * Uses first 2 players from database
+ * POST /api/battle/purge-rooms
+ * Purge all battle rooms (admin only)
+ * Clears both database and in-memory state
  */
-export async function apiCreateDevBattle({
-  jwt,
-  cookie,
-  query,
-}: ElysiaAuthContext & { query: CreateDevBattleQuery }) {
+export async function apiPurgeRooms({ jwt, cookie }: ElysiaAuthContext) {
   const user = await checkAuth(jwt, cookie);
 
   if (!user) {
     throw new UnauthorizedError("Please sign in to continue");
   }
 
-  // Get user with admin status
+  // Check admin privileges
   const fullUser = await UserStore.findById(user.id);
 
   if (!fullUser || !fullUser.isAdmin) {
     throw new UnauthorizedError("Admin privileges required");
   }
 
-  const playAs = query.playAs === "player2" ? ("player2" as const) : ("player1" as const);
+  console.log(`🗑️  Admin ${user.username} purging all battle rooms...`);
 
-  console.log("🔍 Creating dev battle for admin:", {
-    admin: user.username,
-    playAs,
-  });
+  // Clear database
+  await db.delete(battleRooms);
+  console.log("   ✅ Database: battle_rooms table purged");
 
-  // Fetch first 2 players from database
-  const players = await PlayerStore.getAllPlayers(2);
-
-  if (players.length < 2) {
-    throw new Error("Need at least 2 players in database for dev battle");
-  }
-
-  const player1 = players[0]!;
-  const player2 = players[1]!;
-
-  console.log("🔧 Dev battle players:");
-  console.log(`  Player 1: ${player1.displayName} (ID: ${player1.id})`);
-  console.log(`  Player 2: ${player2.displayName} (ID: ${player2.id})`);
-  console.log(`  Admin will play as: ${playAs}`);
-
-  const matchData = {
-    player1Id: player1.id,
-    player1Name: player1.displayName,
-    player2Id: player2.id,
-    player2Name: player2.displayName,
-    startedAt: Date.now(),
-  };
-
-  // Create match in lobby presence (stores match data)
-  lobbyPresence.createMatch(matchData);
-  console.log("✅ Dev battle match created in lobby presence");
-
-  // Create BattleGame instance (required for WebSocket connection)
-  try {
-    battleManager.createBattle(
-      player1.id,
-      player1.displayName,
-      player2.id,
-      player2.displayName
-    );
-    console.log(`🎮 Dev BattleGame created: ${player1.displayName} vs ${player2.displayName}`);
-  } catch (error) {
-    console.error("Failed to create dev BattleGame:", error);
-    // If battle already exists, continue anyway
-  }
-
-  // Determine opponent based on which player we're controlling
-  const opponentId = playAs === "player1" ? player2.id : player1.id;
-  const opponentName = playAs === "player1" ? player2.displayName : player1.displayName;
+  // Clear in-memory state
+  battleManager.clearAllState();
+  console.log("   ✅ In-memory: BattleManager state cleared");
 
   return {
     success: true,
-    message: "Dev battle created",
-    data: {
-      matchData,
-      opponentId,
-      opponentName,
-      playAs: playAs as "player1" | "player2",
-    },
+    message: "All battle rooms purged successfully",
   };
 }

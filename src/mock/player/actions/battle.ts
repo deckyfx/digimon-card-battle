@@ -1,0 +1,160 @@
+/**
+ * Battle action
+ * Handles battle WebSocket connection and gameplay using EdenTreaty
+ */
+
+import { flow, type ActionFlow } from "../ActionFlow";
+import type { MockPlayerContext } from "./types";
+import type { treaty } from "@elysiajs/eden";
+import type { App } from "@src/server/index";
+
+/**
+ * Create battle connection workflow
+ * Called when "room_ready" event is received
+ * Connects to battle WebSocket using EdenTreaty
+ *
+ * @param eden - EdenTreaty client instance
+ */
+export function createBattleConnectWorkflow(
+  eden: ReturnType<typeof treaty<App>>,
+): ActionFlow<MockPlayerContext> {
+  return flow<MockPlayerContext>()
+    .log((ctx) => `🎮 Connecting to battle: ${ctx.roomId}`)
+    .step(async (ctx) => {
+      console.log("   Connecting to battle WebSocket...");
+
+      return new Promise<MockPlayerContext>((resolve, reject) => {
+        // Connect using Eden Treaty WebSocket (fully typed!)
+        const battle = eden.ws.battle.subscribe({});
+
+        // Setup message handlers (event-driven!)
+        battle.subscribe((msg) => {
+          // Extract data from MessageEvent wrapper
+          const { data: message } = msg;
+
+          console.log(`📥 Battle message: ${message.type}`);
+
+          switch (message.type) {
+            case "connected":
+              console.log(`   ✅ Battle connected: ${message.battleId}`);
+              console.log(`   ${message.message}`);
+              break;
+
+            case "waiting_for_opponent":
+              console.log(`   ⏳ ${message.message}`);
+              break;
+
+            case "both_ready":
+              console.log(`   ✅ Both players ready! ${message.message}`);
+              break;
+
+            case "pre_battle_data":
+              console.log(`   🎮 Pre-battle data received`);
+              console.log(`   Stage: ${message.stage}`);
+              console.log(
+                `   P1: ${message.opponent.player1.displayName} (${message.opponent.player1.role})`,
+              );
+              console.log(
+                `   P2: ${message.opponent.player2.displayName} (${message.opponent.player2.role})`,
+              );
+              break;
+
+            case "turn_selection_prompt":
+              console.log(`   🎲 Turn selection prompt received`);
+              console.log(
+                `   Options: ${message.options.map((o) => o.label).join(", ")}`,
+              );
+              console.log(`   Timeout: ${message.timeoutSeconds}s`);
+
+              // TODO: Auto-select turn order (for now just pick Option A)
+              setTimeout(() => {
+                battle.send({
+                  type: "turn_selection",
+                  selectedOption: "Option A",
+                });
+                console.log(`   📤 Sent turn_selection: Option A`);
+              }, 1000);
+              break;
+
+            case "turn_selection_waiting":
+              console.log(`   ⏳ ${message.message}`);
+              break;
+
+            case "turn_order_result":
+              console.log(`   🎲 Turn order result:`);
+              console.log(
+                `   P1: ${message.player1TurnOrder || "not selected"}`,
+              );
+              console.log(
+                `   P2: ${message.player2TurnOrder || "not selected"}`,
+              );
+              console.log(`   First player: ${message.firstPlayer}`);
+              break;
+
+            case "error":
+              console.error(`   ❌ Battle error: ${message.message}`);
+              break;
+
+            case "pong":
+              // Heartbeat response
+              break;
+
+            default:
+              // TypeScript exhaustiveness check - should never reach here
+              console.log(`   📦 Unknown message:`, message);
+          }
+        });
+
+        // Handle connection open
+        battle.on("open", () => {
+          console.log("   ✅ Battle WebSocket connected");
+
+          // Send connect message
+          battle.send({
+            type: "connect",
+            playerId: ctx.playerId!,
+            roomId: ctx.roomId!,
+          });
+
+          // Wait a bit, then send player_ready
+          setTimeout(() => {
+            battle.send({
+              type: "player_ready",
+              playerId: ctx.playerId!,
+              roomId: ctx.roomId!,
+            });
+            console.log("   📤 Sent player_ready");
+          }, 500);
+
+          // Mutate context in place (class instance)
+          ctx.battleWs = battle;
+
+          resolve(ctx);
+        });
+
+        // Handle connection errors
+        battle.on("error", (error) => {
+          console.error("   ❌ Battle WebSocket error:", error);
+          reject(new Error("Failed to connect to battle"));
+        });
+
+        // Handle connection close
+        battle.on("close", () => {
+          console.log("   🔌 Battle WebSocket disconnected");
+        });
+      });
+    })
+    .log("✅ Connected to battle - ready to play!")
+    .delay(60000) // Stay connected for 1 minute
+    .log("🏁 Battle simulation complete");
+}
+
+/**
+ * Battle flow placeholder (no longer used - replaced by event-driven workflow)
+ * Kept for backward compatibility with main flow structure
+ */
+export function createBattleFlow(): ActionFlow<MockPlayerContext> {
+  return flow<MockPlayerContext>()
+    .log("   (Battle connection handled by event-driven workflow)")
+    .delay(1000);
+}

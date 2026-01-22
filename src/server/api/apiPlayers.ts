@@ -11,6 +11,22 @@ import { tryError } from "@utils/tryError";
  * All schemas for player endpoints
  */
 export const apiPlayersSchemas = {
+  getPlayerById: {
+    params: t.Object({
+      id: t.String(),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Nullable(
+          t.Object({
+            ...dbModel.select.players,
+          })
+        ),
+      }),
+    },
+  },
   updatePlayer: {
     params: t.Object({
       id: t.String(),
@@ -50,9 +66,61 @@ export const apiPlayersSchemas = {
   },
 };
 
+type GetPlayerByIdParams = Static<typeof apiPlayersSchemas.getPlayerById.params>;
 type UpdatePlayerParams = Static<typeof apiPlayersSchemas.updatePlayer.params>;
 type UpdatePlayerBody = Static<typeof apiPlayersSchemas.updatePlayer.body>;
 type GiveCardToPlayerBody = Static<typeof apiPlayersSchemas.giveCardToPlayer.body>;
+
+/**
+ * Get player by ID
+ * Returns player data for a specific player ID
+ */
+export const apiGetPlayerById = async ({
+  jwt,
+  cookie,
+  params,
+}: ElysiaAuthContext & { params: GetPlayerByIdParams }) => {
+  const [result, error] = await tryError(async () => {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    // Get player using PlayerStore
+    const player = await PlayerStore.findById(params.id);
+
+    if (!player) {
+      return {
+        success: false,
+        message: "Player not found",
+        data: null,
+      };
+    }
+
+    return {
+      success: true,
+      message: "Player retrieved successfully",
+      data: player,
+    };
+  });
+
+  if (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Get player by ID error:", error);
+    return {
+      success: false,
+      message: "Failed to retrieve player",
+      data: null,
+    };
+  }
+
+  return result;
+};
 
 /**
  * Update player display name

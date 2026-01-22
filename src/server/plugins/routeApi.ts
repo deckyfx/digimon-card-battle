@@ -4,6 +4,7 @@ import { apiSignup, apiSignupSchema } from "@api/apiSignup";
 import { apiSignin, apiSigninSchema } from "@api/apiSignin";
 import { apiMe } from "@api/apiMe";
 import {
+  apiGetPlayerById,
   apiUpdatePlayer,
   apiGetAllPlayers,
   apiGiveCardToPlayer,
@@ -57,8 +58,10 @@ import {
   apiAdminUnbanPlayerSchema,
 } from "@api/apiAdmin";
 import {
+  apiCreateRoom,
+  apiGetRoom,
   apiGetCurrentBattle,
-  apiCreateDevBattle,
+  apiPurgeRooms,
   apiBattleSchemas,
 } from "@api/apiBattle";
 import { checkAuth } from "@utils/auth-guard";
@@ -107,6 +110,7 @@ export const apiRoutePlugin = new Elysia({
       .group("/players", (app) =>
         app
           .get("/", apiGetAllPlayers, apiPlayersSchemas.getAllPlayers)
+          .get("/:id", apiGetPlayerById, apiPlayersSchemas.getPlayerById)
           .put("/:id", apiUpdatePlayer, apiPlayersSchemas.updatePlayer)
           .post("/give-card", apiGiveCardToPlayer, apiPlayersSchemas.giveCardToPlayer),
       )
@@ -174,8 +178,10 @@ export const apiRoutePlugin = new Elysia({
       // Battle operations
       .group("/battle", (app) =>
         app
+          .post("/rooms", apiCreateRoom, apiBattleSchemas.createRoom)
+          .get("/rooms/:roomId", apiGetRoom, apiBattleSchemas.getRoom)
           .get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle)
-          .post("/dev", apiCreateDevBattle, apiBattleSchemas.createDevBattle),
+          .post("/purge-rooms", apiPurgeRooms, apiBattleSchemas.purgeRooms),
       )
 
       // Admin operations

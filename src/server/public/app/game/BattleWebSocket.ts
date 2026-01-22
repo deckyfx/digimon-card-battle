@@ -13,6 +13,8 @@ import type {
  */
 export interface BattleWebSocketHandlers {
   onConnected?: (battleId: string, message: string) => void;
+  onWaitingForOpponent?: (message: string) => void;
+  onBothReady?: (roomId: string, message: string) => void;
   onPreBattleData?: (data: PreBattleDataMessage) => void;
   onTurnSelectionPrompt?: (data: TurnSelectionPromptMessage) => void;
   onTurnSelectionWaiting?: (message: string) => void;
@@ -32,6 +34,7 @@ export class BattleWebSocket {
   private ws: WSSubscribePayload | null = null;
   private handlers: BattleWebSocketHandlers;
   private playerId: string | null = null;
+  private roomId: string | null = null;
   private isConnected = false;
 
   constructor(handlers: BattleWebSocketHandlers) {
@@ -41,15 +44,16 @@ export class BattleWebSocket {
   /**
    * Connect to battle WebSocket
    */
-  connect(playerId: string): void {
+  connect(playerId: string, roomId: string): void {
     if (this.ws) {
       console.warn("BattleWebSocket: Already connected");
       return;
     }
 
     this.playerId = playerId;
+    this.roomId = roomId;
 
-    console.log("🔌 BattleWebSocket: Connecting...");
+    console.log("🔌 BattleWebSocket: Connecting...", { playerId, roomId });
 
     // Connect using Eden Treaty WebSocket (fully typed!)
     const battle = Eden.ws.battle.subscribe({});
@@ -66,6 +70,14 @@ export class BattleWebSocket {
         case "connected":
           this.isConnected = true;
           this.handlers.onConnected?.(message.battleId, message.message);
+          break;
+
+        case "waiting_for_opponent":
+          this.handlers.onWaitingForOpponent?.(message.message);
+          break;
+
+        case "both_ready":
+          this.handlers.onBothReady?.(message.roomId, message.message);
           break;
 
         case "pre_battle_data":
@@ -102,12 +114,22 @@ export class BattleWebSocket {
       console.log("✅ BattleWebSocket: Connected");
       this.handlers.onOpen?.();
 
-      // Send connect message with player ID (Eden infers types!)
-      if (this.playerId) {
+      // Send connect message with player ID and room ID
+      if (this.playerId && this.roomId) {
         this.send({
           type: "connect",
           playerId: this.playerId,
+          roomId: this.roomId,
         });
+
+        // Send player_ready immediately after connecting
+        this.send({
+          type: "player_ready",
+          playerId: this.playerId,
+          roomId: this.roomId,
+        });
+
+        console.log("📤 Sent connect and player_ready messages");
       }
     });
 

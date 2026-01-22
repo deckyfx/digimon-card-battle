@@ -19,6 +19,12 @@ const incomingSchemas = {
   connect: t.Object({
     type: t.Literal("connect"),
     playerId: t.String(),
+    roomId: t.String(),
+  }),
+  playerReady: t.Object({
+    type: t.Literal("player_ready"),
+    playerId: t.String(),
+    roomId: t.String(),
   }),
   turnSelection: t.Object({
     type: t.Literal("turn_selection"),
@@ -32,6 +38,7 @@ const incomingSchemas = {
 // Union of all incoming messages
 const battleMessageSchema = t.Union([
   incomingSchemas.connect,
+  incomingSchemas.playerReady,
   incomingSchemas.turnSelection,
   incomingSchemas.ping,
 ]);
@@ -52,6 +59,15 @@ const outgoingSchemas = {
     type: t.Literal("connected"),
     message: t.String(),
     battleId: t.String(),
+  }),
+  waitingForOpponent: t.Object({
+    type: t.Literal("waiting_for_opponent"),
+    message: t.String(),
+  }),
+  bothReady: t.Object({
+    type: t.Literal("both_ready"),
+    message: t.String(),
+    roomId: t.String(),
   }),
   preBattleData: t.Object({
     type: t.Literal("pre_battle_data"),
@@ -98,6 +114,8 @@ const outgoingSchemas = {
 // Union of all outgoing messages
 const outgoingMessageSchema = t.Union([
   outgoingSchemas.connected,
+  outgoingSchemas.waitingForOpponent,
+  outgoingSchemas.bothReady,
   outgoingSchemas.preBattleData,
   outgoingSchemas.turnSelectionPrompt,
   outgoingSchemas.turnSelectionWaiting,
@@ -142,9 +160,22 @@ export type OutgoingMessagePayload = Static<typeof outgoingMessageSchema>;
 export type BattlePlayerInfo = Static<typeof battlePlayerInfoSchema>;
 
 // Specific message types extracted from unions using TypeScript Extract
+export type ConnectMessage = Extract<BattleMessagePayload, { type: "connect" }>;
+export type PlayerReadyMessage = Extract<
+  BattleMessagePayload,
+  { type: "player_ready" }
+>;
 export type ConnectedMessage = Extract<
   OutgoingMessagePayload,
   { type: "connected" }
+>;
+export type WaitingForOpponentMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "waiting_for_opponent" }
+>;
+export type BothReadyMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "both_ready" }
 >;
 export type PreBattleDataMessage = Extract<
   OutgoingMessagePayload,
