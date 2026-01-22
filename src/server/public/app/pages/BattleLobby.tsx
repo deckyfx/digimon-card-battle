@@ -143,8 +143,19 @@ function BattleLobby() {
                   challengedId: message.challengedId,
                 });
 
-                // Navigate to battle
-                navigate(`/battle?roomId=${roomId}`);
+                // Disconnect from lobby WebSocket before entering battle
+                console.log("🔌 Disconnecting from lobby WebSocket...");
+                lobby.send({
+                  type: "leave",
+                  playerId: player.id,
+                });
+
+                // Give time for message to be sent before closing
+                setTimeout(() => {
+                  lobby.close();
+                  // Navigate to battle
+                  navigate(`/battle?roomId=${roomId}`);
+                }, 100);
               }
             })();
           }
@@ -157,7 +168,19 @@ function BattleLobby() {
           setIncomingChallenge(null);
           setOutgoingTimeLeft(0);
           setIncomingTimeLeft(0);
-          navigate(`/battle?roomId=${message.roomId}`);
+
+          // Disconnect from lobby WebSocket before entering battle
+          console.log("🔌 Disconnecting from lobby WebSocket...");
+          lobby.send({
+            type: "leave",
+            playerId: player.id,
+          });
+
+          // Give time for message to be sent before closing
+          setTimeout(() => {
+            lobby.close();
+            navigate(`/battle?roomId=${message.roomId}`);
+          }, 100);
           break;
 
         case "challenge_declined":

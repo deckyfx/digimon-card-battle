@@ -21,6 +21,9 @@ export class InBattleScene extends Phaser.Scene {
   create() {
     console.log("InBattleScene: Starting main battle...");
 
+    // Fade in from black
+    this.cameras.main.fadeIn(500, 0, 0, 0);
+
     // Background
     const bg = this.add.rectangle(640, 360, 1280, 720, 0x0f0f1e);
     bg.setOrigin(0.5, 0.5);

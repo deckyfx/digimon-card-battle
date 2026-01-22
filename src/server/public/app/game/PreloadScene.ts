@@ -36,13 +36,32 @@ export class PreloadScene extends Phaser.Scene {
       progressBar.fillRect(width / 2 - 150, height / 2 + 10, 300 * value, 30);
     });
 
-    // TODO: Load assets
-    // this.load.image('card-back', '/assets/images/cards/card-back.png');
-    // this.load.image('background', '/assets/images/backgrounds/battle-bg.png');
-    // this.load.spritesheet('cards', '/assets/images/cards/spritesheet.png', { frameWidth: 100, frameHeight: 140 });
+    // Load fonts
+    this.load.bitmapFont("audiowide", "/assets/fonts/Audiowide-Regular.ttf");
+    this.load.bitmapFont("exo2", "/assets/fonts/Exo2-Light.ttf");
+    this.load.bitmapFont("rajdhani", "/assets/fonts/Rajdhani-Medium.ttf");
 
-    // Simulate loading time for now
-    this.load.image("placeholder", "/assets/images/placeholder.png");
+    // Load card images (000-300 + back + placeholder)
+    this.load.image("card-back", "/assets/images/cards/back.png");
+    this.load.image("placeholder", "/assets/images/cards/placeholder.png");
+
+    // Load all numbered card images
+    for (let i = 0; i <= 300; i++) {
+      const cardNum = String(i).padStart(3, "0");
+      this.load.image(`card-${cardNum}`, `/assets/images/cards/${cardNum}.png`);
+    }
+
+    // Load icon images
+    const icons = [
+      "badge-a", "badge-c", "badge-r", "badge-u", "badge-rp",
+      "badge-select-half", "badge-select-ok", "badge-select-quarter",
+      "icon-darkness", "icon-digivolve", "icon-fire",
+      "icon-ice", "icon-nature", "icon-option", "icon-rare"
+    ];
+
+    icons.forEach(icon => {
+      this.load.svg(icon, `/assets/images/icons/${icon}.svg`);
+    });
   }
 
   create() {
