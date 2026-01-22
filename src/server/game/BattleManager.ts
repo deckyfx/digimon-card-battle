@@ -46,8 +46,8 @@ class BattleManager {
       throw new Error(`Player 2 ${player2Id} is already in battle room ${existingRoomId}`);
     }
 
-    // Create new battle instance with room ID as battle ID
-    const battle = new BattleGame(player1Id, player1Name, player2Id, player2Name);
+    // Create new battle instance with room ID
+    const battle = new BattleGame(roomId, player1Id, player1Name, player2Id, player2Name);
 
     // Store battle using room ID
     this.battles.set(roomId, battle);
@@ -101,8 +101,21 @@ class BattleManager {
    * Get battle by WebSocket
    */
   getBattleByWs(ws: ElysiaWS): BattleGame | undefined {
+    console.log(`🔍 Looking up battle for WS, map has ${this.wsToBattle.size} entries`);
+    console.log(`🔍 WS has entry in map: ${this.wsToBattle.has(ws)}`);
+    console.log(`🔍 WS readyState: ${ws.readyState}`);
+
     const roomId = this.wsToBattle.get(ws);
-    return roomId ? this.battles.get(roomId) : undefined;
+    console.log(`🔍 Retrieved roomId from map: ${roomId}`);
+
+    if (roomId) {
+      const battle = this.battles.get(roomId);
+      console.log(`🔍 Battle found for room ${roomId}: ${!!battle}`);
+      return battle;
+    }
+
+    console.warn(`⚠️ No roomId found for WebSocket`);
+    return undefined;
   }
 
   /**
@@ -128,7 +141,10 @@ class BattleManager {
     if (connected) {
       const roomId = this.playerToBattle.get(playerId);
       if (roomId) {
+        console.log(`🔗 Registering WS for player ${playerId} in room ${roomId}`);
         this.wsToBattle.set(ws, roomId);
+        console.log(`📊 wsToBattle now has ${this.wsToBattle.size} entries`);
+        console.log(`📊 WS readyState: ${ws.readyState}`);
         console.log(`✅ Player ${playerId} connected to battle room ${roomId}`);
       }
       return battle;

@@ -52,6 +52,7 @@ export interface BattlePlayerData {
  */
 export interface BattleGameState {
   battleId: string;
+  roomId: string; // Database room ID
   stage: BattleStage;
   player1: BattlePlayerData; // Challenger
   player2: BattlePlayerData; // Challenged
@@ -64,8 +65,9 @@ export interface BattleGameState {
 
 /**
  * Turn selection timeout in seconds
+ * Client-side timer is 1000 seconds (debugging), server gives 2 extra seconds
  */
-const TURN_SELECTION_TIMEOUT = 15;
+const TURN_SELECTION_TIMEOUT = 1002;
 
 /**
  * BattleGame class
@@ -74,8 +76,11 @@ const TURN_SELECTION_TIMEOUT = 15;
 export class BattleGame {
   private state: BattleGameState;
   private turnSelectionTimer: NodeJS.Timeout | null = null;
+  private pingInterval: NodeJS.Timeout | null = null;
+  private preBattleStarted: boolean = false; // Guard to prevent starting pre-battle twice
 
   constructor(
+    roomId: string,
     challengerId: string,
     challengerName: string,
     challengedId: string,
@@ -93,6 +98,7 @@ export class BattleGame {
 
     this.state = {
       battleId,
+      roomId,
       stage: BattleStage.PRE_BATTLE,
       player1: {
         playerId: challengerId,
@@ -188,15 +194,36 @@ export class BattleGame {
   }
 
   /**
-   * Check if both players are connected and start pre-battle sequence
+   * Check if both players are connected and send ready notification
    */
   private async checkBothPlayersConnected(): Promise<void> {
     if (!this.state.player1.connected || !this.state.player2.connected) {
       return;
     }
 
+    // Guard: Only notify once
+    if (this.preBattleStarted) {
+      console.log(`⏭️ Both players connected, but already notified - skipping`);
+      return;
+    }
+
+    this.preBattleStarted = true;
     console.log(`✅ Both players connected to battle ${this.state.battleId}`);
-    console.log(`🔄 Starting pre-battle sequence...`);
+
+    // Start periodic ping to keep connection alive
+    this.startPingInterval();
+
+    // Notify both players they're connected and ready
+    this.sendToPlayer(this.state.player1.playerId, {
+      type: "both_ready",
+      message: "Both players connected! Preparing battle...",
+      roomId: this.state.roomId,
+    });
+    this.sendToPlayer(this.state.player2.playerId, {
+      type: "both_ready",
+      message: "Both players connected! Preparing battle...",
+      roomId: this.state.roomId,
+    });
 
     // Load player data (decks and partners)
     await this.loadPlayerData();
@@ -206,6 +233,57 @@ export class BattleGame {
 
     // Start turn selection process
     this.startTurnSelection();
+  }
+
+  /**
+   * Manually start the pre-battle sequence
+   * Called when both players are ready (not just connected)
+   */
+  async startPreBattle(): Promise<void> {
+    // Guard: Only start pre-battle once
+    if (this.preBattleStarted) {
+      console.log(`⏭️ Pre-battle already started for ${this.state.battleId} - skipping duplicate call`);
+      return;
+    }
+
+    this.preBattleStarted = true;
+    console.log(`🔄 Starting pre-battle sequence for ${this.state.battleId}...`);
+
+    // Start periodic ping to keep connection alive
+    this.startPingInterval();
+
+    // Load player data (decks and partners)
+    await this.loadPlayerData();
+
+    // Send pre-battle data to both players
+    this.broadcastPreBattleData();
+
+    // Start turn selection process
+    this.startTurnSelection();
+  }
+
+  /**
+   * Start periodic ping to keep WebSocket connection alive
+   */
+  private startPingInterval(): void {
+    // Ping every 30 seconds
+    this.pingInterval = setInterval(() => {
+      this.sendPingToPlayers();
+    }, 30000);
+
+    console.log(`🏓 Started ping interval for battle ${this.state.battleId}`);
+  }
+
+  /**
+   * Send ping to both players
+   */
+  private sendPingToPlayers(): void {
+    if (this.state.player1.ws) {
+      this.state.player1.ws.send({ type: "ping" });
+    }
+    if (this.state.player2.ws) {
+      this.state.player2.ws.send({ type: "ping" });
+    }
   }
 
   /**
@@ -320,11 +398,11 @@ export class BattleGame {
   }
 
   /**
-   * Broadcast turn order result to both players
+   * Broadcast battle start to both players with turn order
    */
   private broadcastTurnOrderResult(): void {
     const message = {
-      type: "turn_order_result",
+      type: "battle_start",
       player1TurnOrder: this.state.player1.turnOrder,
       player2TurnOrder: this.state.player2.turnOrder,
       firstPlayer:
@@ -333,6 +411,7 @@ export class BattleGame {
           : this.state.player2.displayName,
     };
 
+    console.log(`🎮 Broadcasting battle_start to both players`);
     this.sendToPlayer(this.state.player1.playerId, message);
     this.sendToPlayer(this.state.player2.playerId, message);
   }
@@ -360,6 +439,12 @@ export class BattleGame {
     if (this.turnSelectionTimer) {
       clearTimeout(this.turnSelectionTimer);
       this.turnSelectionTimer = null;
+    }
+
+    if (this.pingInterval) {
+      clearInterval(this.pingInterval);
+      this.pingInterval = null;
+      console.log(`🏓 Stopped ping interval for battle ${this.state.battleId}`);
     }
 
     console.log(`🧹 Battle ${this.state.battleId} cleaned up`);

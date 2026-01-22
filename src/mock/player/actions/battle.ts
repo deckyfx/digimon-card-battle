@@ -70,6 +70,8 @@ export function createBattleConnectWorkflow(
               setTimeout(() => {
                 battle.send({
                   type: "turn_selection",
+                  playerId: ctx.playerId!,
+                  roomId: ctx.roomId!,
                   selectedOption: "Option A",
                 });
                 console.log(`   📤 Sent turn_selection: Option A`);

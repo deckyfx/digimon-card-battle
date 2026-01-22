@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { BattleWebSocket } from "./BattleWebSocket";
+import { TurnCard } from "./objects/TurnCard";
 
 /**
  * PreBattleScene
@@ -10,12 +11,39 @@ export class PreBattleScene extends Phaser.Scene {
   private statusText: Phaser.GameObjects.Text | null = null;
   private playerId: string | null = null;
   private battleData: any = null;
+  private isInitialized: boolean = false; // Guard against duplicate initialization
+
+  // Turn selection UI
+  private turnCard1: TurnCard | null = null;
+  private turnCard2: TurnCard | null = null;
+  private timerText: Phaser.GameObjects.Text | null = null;
+  private timerEvent: Phaser.Time.TimerEvent | null = null;
+  private turnSelectionContainer: Phaser.GameObjects.Container | null = null;
+
+  // Player labels for updating turn order
+  private player1Label: Phaser.GameObjects.Text | null = null;
+  private player2Label: Phaser.GameObjects.Text | null = null;
+
+  // Turn order data for VS animation
+  private player1Turn: "1st" | "2nd" | null = null;
+  private player2Turn: "1st" | "2nd" | null = null;
 
   constructor() {
     super({ key: "PreBattleScene" });
   }
 
   create() {
+    console.log("🎬 PreBattleScene.create() called");
+    console.log("🎬 Scene is active:", this.scene.isActive("PreBattleScene"));
+    console.log("🎬 Scene is visible:", this.scene.isVisible("PreBattleScene"));
+
+    // Guard against duplicate initialization
+    if (this.isInitialized) {
+      console.warn("⚠️ PreBattleScene.create() called again! Skipping duplicate initialization.");
+      return;
+    }
+    this.isInitialized = true;
+
     console.log("PreBattleScene: Starting pre-battle phase...");
 
     // Get battle data and player ID from registry
@@ -29,25 +57,121 @@ export class PreBattleScene extends Phaser.Scene {
     const bg = this.add.rectangle(640, 360, 1280, 720, 0x1a1a2e);
     bg.setOrigin(0.5, 0.5);
 
-    // Title
-    const title = this.add.text(640, 100, "Pre-Battle Phase", {
-      fontSize: "48px",
-      color: "#ffffff",
-      fontStyle: "bold",
-    });
-    title.setOrigin(0.5, 0.5);
-
     // Status message
-    this.statusText = this.add.text(640, 200, "Connecting to battle server...", {
+    this.statusText = this.add.text(640, 100, "Connecting to battle server...", {
       fontSize: "24px",
       color: "#ffaa00",
     });
     this.statusText.setOrigin(0.5, 0.5);
 
+    // Render player avatars
+    this.renderPlayerAvatars();
+
     // Connect to WebSocket (works for both normal and dev mode)
     this.connectWebSocket();
+  }
 
-    // TODO: Show player info, turn order selection UI
+  /**
+   * Render player avatars
+   */
+  renderPlayerAvatars() {
+    if (!this.battleData?.matchData) {
+      console.warn("No battle data available for avatars");
+      return;
+    }
+
+    const player1Name = this.battleData.matchData.player1Name;
+    const player2Name = this.battleData.matchData.player2Name;
+
+    // Avatar size (doubled to 300x300)
+    const avatarSize = 300;
+
+    // Helper function to get initials
+    const getInitials = (name: string): string => {
+      return name
+        .split(" ")
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+    };
+
+    // Helper function to generate color from name
+    const getColorFromName = (name: string): number => {
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) {
+        hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return Math.abs(hash) % 0xffffff;
+    };
+
+    // Player 1 Avatar (Bottom Right)
+    const player1X = 1280 - avatarSize / 2 - 40;
+    const player1Y = 720 - avatarSize / 2 - 40;
+    const player1Color = getColorFromName(player1Name);
+
+    const player1Avatar = this.add.rectangle(
+      player1X,
+      player1Y,
+      avatarSize,
+      avatarSize,
+      player1Color
+    );
+    player1Avatar.setStrokeStyle(6, 0x4444ff);
+
+    const player1Initials = this.add.text(
+      player1X,
+      player1Y,
+      getInitials(player1Name),
+      {
+        fontSize: "128px",
+        color: "#ffffff",
+        fontStyle: "bold",
+      }
+    );
+    player1Initials.setOrigin(0.5, 0.5);
+
+    // Player 1 name (left side, at bottom edge of avatar)
+    this.player1Label = this.add.text(player1X - avatarSize / 2 - 20, player1Y + avatarSize / 2, player1Name, {
+      fontSize: "32px",
+      color: "#4444ff",
+      fontStyle: "bold",
+    });
+    this.player1Label.setOrigin(1, 1);
+
+    // Player 2 Avatar (Top Left)
+    const player2X = avatarSize / 2 + 40;
+    const player2Y = avatarSize / 2 + 40;
+    const player2Color = getColorFromName(player2Name);
+
+    const player2Avatar = this.add.rectangle(
+      player2X,
+      player2Y,
+      avatarSize,
+      avatarSize,
+      player2Color
+    );
+    player2Avatar.setStrokeStyle(6, 0xff4444);
+
+    const player2Initials = this.add.text(
+      player2X,
+      player2Y,
+      getInitials(player2Name),
+      {
+        fontSize: "128px",
+        color: "#ffffff",
+        fontStyle: "bold",
+      }
+    );
+    player2Initials.setOrigin(0.5, 0.5);
+
+    // Player 2 name (right side, at top edge of avatar)
+    this.player2Label = this.add.text(player2X + avatarSize / 2 + 20, player2Y - avatarSize / 2, player2Name, {
+      fontSize: "32px",
+      color: "#ff4444",
+      fontStyle: "bold",
+    });
+    this.player2Label.setOrigin(0, 0);
   }
 
   connectWebSocket() {
@@ -65,6 +189,19 @@ export class PreBattleScene extends Phaser.Scene {
       if (this.statusText) {
         this.statusText.setText("Error: No room ID");
         this.statusText.setColor("#ff0000");
+      }
+      return;
+    }
+
+    // Check if WebSocket already exists in registry (prevents duplicate connections)
+    const existingWS = this.registry.get("battleWS") as BattleWebSocket | null;
+    if (existingWS && existingWS.isConnectionActive()) {
+      console.log("♻️ Reusing existing WebSocket connection from registry");
+      this.battleWS = existingWS;
+
+      if (this.statusText) {
+        this.statusText.setText("Connected! Waiting for battle to start...");
+        this.statusText.setColor("#00ff00");
       }
       return;
     }
@@ -99,9 +236,11 @@ export class PreBattleScene extends Phaser.Scene {
       onTurnSelectionPrompt: (data) => {
         console.log("🎲 Turn selection prompt:", data);
         if (this.statusText) {
-          this.statusText.setText("Waiting for turn selection...");
+          this.statusText.setText("Select your turn order!");
+          this.statusText.setColor("#ffaa00");
         }
-        // TODO: Show turn order selection UI
+        // Show turn order selection UI with 8 second timer
+        this.showTurnSelection();
       },
 
       onTurnSelectionWaiting: (message) => {
@@ -112,14 +251,37 @@ export class PreBattleScene extends Phaser.Scene {
       },
 
       onTurnOrderResult: (data) => {
-        console.log("✅ Turn order determined:", data);
+        // Deprecated - keeping for backwards compatibility
+        console.log("⚠️ Received deprecated turn_order_result:", data);
+      },
+
+      onBattleStart: (data) => {
+        console.log("🎮 Battle starting:", data);
+
+        // Disable card interactions (but keep them visible)
+        this.turnCard1?.disableInteraction();
+        this.turnCard2?.disableInteraction();
+
+        // Stop timer
+        if (this.timerEvent) {
+          this.timerEvent.remove();
+          this.timerEvent = null;
+        }
+
         if (this.statusText) {
           this.statusText.setText(`Starting battle... ${data.firstPlayer} goes first!`);
+          this.statusText.setColor("#00ff00");
         }
-        // Transition to InBattleScene after showing result
-        this.time.delayedCall(2000, () => {
-          this.transitionToInBattle();
+
+        // Update player labels with turn order
+        this.updatePlayerTurnLabels(data.firstPlayer);
+
+        // Show VS animation and then transition (cards stay visible)
+        this.time.delayedCall(1000, () => {
+          this.showVSAnimation();
         });
+
+        // Cards will be cleaned up in shutdown() when scene transitions
       },
 
       onError: (message) => {
@@ -162,21 +324,293 @@ export class PreBattleScene extends Phaser.Scene {
 
       onBothReady: (roomId: string, message: string) => {
         console.log("🎮 Both players ready!", message);
+        // Hide/update status text when both players ready
         if (this.statusText) {
-          this.statusText.setText(message);
+          this.statusText.setText("Both players connected!");
           this.statusText.setColor("#00ff00");
+          // Hide it after 1 second
+          this.time.delayedCall(1000, () => {
+            if (this.statusText) {
+              this.statusText.setVisible(false);
+            }
+          });
         }
-        // TODO: Transition to actual battle scene
-        this.transitionToInBattle();
+        // Wait for turn selection prompt or battle start from server
       },
     });
 
     // Connect with player ID and room ID
     this.battleWS.connect(this.playerId, this.battleData.roomId);
+
+    // Store WebSocket in registry to prevent duplicate connections
+    this.registry.set("battleWS", this.battleWS);
+    console.log("📝 Stored WebSocket in registry");
+  }
+
+  /**
+   * Show turn selection UI with cards and timer
+   */
+  showTurnSelection() {
+    const centerX = 640;
+    const centerY = 360;
+
+    // Create container for turn selection UI
+    this.turnSelectionContainer = this.add.container(centerX, centerY);
+
+    // Create title
+    const title = this.add.text(0, -150, "Pick a Card", {
+      fontSize: "42px",
+      color: "#ffffff",
+      fontStyle: "bold",
+    });
+    title.setOrigin(0.5, 0.5);
+    this.turnSelectionContainer.add(title);
+
+    // Randomize card positions (50% chance to swap)
+    const randomSwap = Math.random() > 0.5;
+    const leftPosition = -120;
+    const rightPosition = 120;
+
+    // Create turn cards with randomized positions
+    if (randomSwap) {
+      // 2nd turn on left, 1st turn on right
+      this.turnCard1 = new TurnCard(this, rightPosition, 0, "1st");
+      this.turnCard2 = new TurnCard(this, leftPosition, 0, "2nd");
+      console.log("🔀 Turn cards randomized: 2nd turn (left), 1st turn (right)");
+    } else {
+      // 1st turn on left, 2nd turn on right (default)
+      this.turnCard1 = new TurnCard(this, leftPosition, 0, "1st");
+      this.turnCard2 = new TurnCard(this, rightPosition, 0, "2nd");
+      console.log("🔀 Turn cards randomized: 1st turn (left), 2nd turn (right)");
+    }
+
+    this.turnSelectionContainer.add(this.turnCard1);
+    this.turnSelectionContainer.add(this.turnCard2);
+
+    // Handle card flip
+    const handleCardFlip = (turnOrder: "1st" | "2nd") => {
+      console.log(`Player selected: ${turnOrder} turn`);
+
+      // Disable both cards
+      this.turnCard1?.disableInteraction();
+      this.turnCard2?.disableInteraction();
+
+      // Stop timer
+      if (this.timerEvent) {
+        this.timerEvent.remove();
+        this.timerEvent = null;
+      }
+
+      // Send selection to server
+      if (this.battleWS) {
+        this.battleWS.selectTurnOrder(turnOrder === "1st" ? "Option A" : "Option B");
+      }
+
+      // Update status
+      if (this.statusText) {
+        this.statusText.setText(`You selected ${turnOrder} turn. Waiting for opponent...`);
+        this.statusText.setColor("#00ffff");
+      }
+    };
+
+    this.turnCard1.on("flipped", () => handleCardFlip("1st"));
+    this.turnCard2.on("flipped", () => handleCardFlip("2nd"));
+
+    // Create timer text
+    this.timerText = this.add.text(0, 120, "1000", {
+      fontSize: "48px",
+      color: "#ffaa00",
+      fontStyle: "bold",
+    });
+    this.timerText.setOrigin(0.5, 0.5);
+    this.turnSelectionContainer.add(this.timerText);
+
+    // Create timer event (1000 seconds client-side for debugging, server has 1002 seconds)
+    let timeLeft = 1000;
+    this.timerEvent = this.time.addEvent({
+      delay: 1000,
+      repeat: 999,
+      callback: () => {
+        timeLeft--;
+        if (this.timerText) {
+          this.timerText.setText(String(timeLeft));
+
+          // Change color when time is running out
+          if (timeLeft <= 10) {
+            this.timerText.setColor("#ff0000");
+            // Pulse effect
+            this.tweens.add({
+              targets: this.timerText,
+              scale: 1.3,
+              duration: 200,
+              yoyo: true,
+              ease: "Power2",
+            });
+          }
+        }
+
+        // Auto-select random option if timer runs out
+        if (timeLeft === 0) {
+          console.log("⏱️ Timer expired! Auto-selecting random option...");
+          const randomChoice = Math.random() > 0.5 ? "1st" : "2nd";
+          if (randomChoice === "1st") {
+            this.turnCard1?.flip();
+          } else {
+            this.turnCard2?.flip();
+          }
+        }
+      },
+    });
+  }
+
+  /**
+   * Hide turn selection UI
+   */
+  hideTurnSelection() {
+    // Clean up timer
+    if (this.timerEvent) {
+      this.timerEvent.remove();
+      this.timerEvent = null;
+    }
+
+    // Destroy container (destroys all children)
+    if (this.turnSelectionContainer) {
+      this.turnSelectionContainer.destroy();
+      this.turnSelectionContainer = null;
+    }
+
+    this.turnCard1 = null;
+    this.turnCard2 = null;
+    this.timerText = null;
+  }
+
+  /**
+   * Update player name labels with turn order
+   */
+  updatePlayerTurnLabels(firstPlayerName: string) {
+    if (!this.battleData?.matchData) return;
+
+    const player1Name = this.battleData.matchData.player1Name;
+    const player2Name = this.battleData.matchData.player2Name;
+
+    // Determine which player got which turn and store in class properties
+    this.player1Turn = firstPlayerName === player1Name ? "1st" : "2nd";
+    this.player2Turn = firstPlayerName === player2Name ? "1st" : "2nd";
+
+    // Update labels
+    if (this.player1Label) {
+      this.player1Label.setText(`${player1Name} (${this.player1Turn} Turn)`);
+    }
+
+    if (this.player2Label) {
+      this.player2Label.setText(`${player2Name} (${this.player2Turn} Turn)`);
+    }
+
+    console.log(`🎯 Turn order: ${player1Name} = ${this.player1Turn}, ${player2Name} = ${this.player2Turn}`);
+  }
+
+  /**
+   * Show VS animation before transitioning to battle
+   */
+  showVSAnimation() {
+    console.log("⚔️ Showing VS animation...");
+
+    // Avatar positions (from renderPlayerAvatars)
+    const avatarSize = 300;
+    const player1X = 1280 - avatarSize / 2 - 40; // 1090
+    const player1Y = 720 - avatarSize / 2 - 40;  // 530
+    const player2X = avatarSize / 2 + 40;         // 190
+    const player2Y = avatarSize / 2 + 40;         // 190
+
+    // Create large VS text in center
+    const vsText = this.add.text(640, 360, "VS", {
+      fontSize: "256px",
+      color: "#ffffff",
+      fontStyle: "bold",
+      stroke: "#000000",
+      strokeThickness: 12,
+    });
+    vsText.setOrigin(0.5, 0.5);
+    vsText.setAlpha(0);
+
+    // Create turn order text for Player 2 (upper part - below name)
+    const player2TurnText = this.add.text(
+      player2X + avatarSize / 2 + 20,  // Right side of avatar, aligned with name
+      player2Y - avatarSize / 2 + 60,  // Below the name (name is at top edge, +60 to go below it)
+      `${this.player2Turn} Turn`,
+      {
+        fontSize: "36px",
+        color: "#ff4444",
+        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 4,
+      }
+    );
+    player2TurnText.setOrigin(0, 0); // Same origin as player2Label
+    player2TurnText.setAlpha(0);
+
+    // Create turn order text for Player 1 (lower part - above name)
+    const player1TurnText = this.add.text(
+      player1X - avatarSize / 2 - 20,  // Left side of avatar, aligned with name
+      player1Y + avatarSize / 2 - 60,  // Above the name (name is at bottom edge, -60 to go above it)
+      `${this.player1Turn} Turn`,
+      {
+        fontSize: "36px",
+        color: "#4444ff",
+        fontStyle: "bold",
+        stroke: "#000000",
+        strokeThickness: 4,
+      }
+    );
+    player1TurnText.setOrigin(1, 1); // Same origin as player1Label
+    player1TurnText.setAlpha(0);
+
+    // Animate all elements: VS text scales, turn texts fade in
+    this.tweens.add({
+      targets: vsText,
+      alpha: 1,
+      scale: { from: 3, to: 1 },
+      duration: 500,
+      ease: "Back.easeOut",
+    });
+
+    this.tweens.add({
+      targets: [player1TurnText, player2TurnText],
+      alpha: 1,
+      duration: 500,
+      ease: "Power2",
+      onComplete: () => {
+        // Wait 2 seconds, then fade out and transition
+        this.time.delayedCall(2000, () => {
+          // Fade out all elements
+          this.tweens.add({
+            targets: [vsText, player1TurnText, player2TurnText],
+            alpha: 0,
+            duration: 300,
+            onComplete: () => {
+              vsText.destroy();
+              player1TurnText.destroy();
+              player2TurnText.destroy();
+            },
+          });
+
+          // Fade out entire scene
+          this.cameras.main.fadeOut(500, 0, 0, 0);
+
+          // Transition to InBattleScene
+          this.cameras.main.once("camerafadeoutcomplete", () => {
+            this.transitionToInBattle();
+          });
+        });
+      },
+    });
   }
 
   transitionToInBattle() {
     console.log("PreBattleScene: Transitioning to InBattleScene...");
+
+    // Clean up turn selection if still visible
+    this.hideTurnSelection();
 
     // Transfer WebSocket to next scene
     this.scene.start("InBattleScene", { battleWS: this.battleWS });
@@ -185,5 +619,11 @@ export class PreBattleScene extends Phaser.Scene {
   shutdown() {
     // Don't close WebSocket - pass it to next scene
     console.log("PreBattleScene: Shutting down...");
+
+    // Clean up turn selection
+    this.hideTurnSelection();
+
+    // Reset initialization flag to allow scene restart
+    this.isInitialized = false;
   }
 }

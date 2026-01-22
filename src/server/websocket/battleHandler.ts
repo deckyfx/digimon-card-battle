@@ -87,28 +87,10 @@ export async function handleBattleMessage(
         const bothReady = battleManager.setPlayerReady(roomId, playerId);
 
         if (bothReady) {
-          // Both players ready - notify both and start game
-          // Re-fetch state in case it changed
-          const updatedState = battle.getState();
-
-          // Send both_ready to both players
-          if (updatedState.player1.ws) {
-            updatedState.player1.ws.send({
-              type: "both_ready",
-              message: "Both players ready - starting game!",
-              roomId,
-            });
-          }
-          if (updatedState.player2.ws) {
-            updatedState.player2.ws.send({
-              type: "both_ready",
-              message: "Both players ready - starting game!",
-              roomId,
-            });
-          }
+          console.log(`🎮 Both players ready in room ${roomId}`);
+          // both_ready notification is sent from checkBothPlayersConnected() in BattleGame
 
           // TODO: Update room status to "in_progress" in database
-          console.log(`🎮 Starting game for room ${roomId}`);
         } else {
           // Only one player ready - send waiting message
           ws.send({
@@ -121,9 +103,14 @@ export async function handleBattleMessage(
 
       case "turn_selection": {
         // Handle turn selection from challenged player
-        const battle = battleManager.getBattleByWs(ws);
+        const { roomId, playerId, selectedOption } = message;
+        console.log(`📥 Received turn_selection from player ${playerId} in room ${roomId}: ${selectedOption}`);
+
+        // Look up battle by roomId (more reliable than WebSocket reference)
+        const battle = battleManager.getBattle(roomId);
 
         if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
           ws.send({
             type: "error",
             message: "Battle not found",
@@ -131,12 +118,19 @@ export async function handleBattleMessage(
           return;
         }
 
-        battle.handleTurnSelection(message.selectedOption);
+        console.log("✅ Battle found, handling turn selection");
+        battle.handleTurnSelection(selectedOption);
         break;
       }
 
       case "ping": {
         ws.send({ type: "pong" });
+        break;
+      }
+
+      case "pong": {
+        // Client responded to our ping - connection is alive
+        // No action needed, just acknowledge
         break;
       }
 

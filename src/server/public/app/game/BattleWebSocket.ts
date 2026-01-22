@@ -5,6 +5,7 @@ import type {
   PreBattleDataMessage,
   TurnSelectionPromptMessage,
   TurnOrderResultMessage,
+  BattleStartMessage,
 } from "@plugins/websocketBattle";
 
 /**
@@ -19,6 +20,7 @@ export interface BattleWebSocketHandlers {
   onTurnSelectionPrompt?: (data: TurnSelectionPromptMessage) => void;
   onTurnSelectionWaiting?: (message: string) => void;
   onTurnOrderResult?: (data: TurnOrderResultMessage) => void;
+  onBattleStart?: (data: BattleStartMessage) => void;
   onError?: (message: string) => void;
   onPong?: () => void;
   onOpen?: () => void;
@@ -96,8 +98,17 @@ export class BattleWebSocket {
           this.handlers.onTurnOrderResult?.(message);
           break;
 
+        case "battle_start":
+          this.handlers.onBattleStart?.(message);
+          break;
+
         case "error":
           this.handlers.onError?.(message.message);
+          break;
+
+        case "ping":
+          // Server sent ping, respond with pong
+          this.send({ type: "pong" });
           break;
 
         case "pong":
@@ -165,8 +176,15 @@ export class BattleWebSocket {
    * Send turn selection
    */
   selectTurnOrder(option: "Option A" | "Option B"): void {
+    if (!this.playerId || !this.roomId) {
+      console.error("Cannot send turn selection: missing playerId or roomId");
+      return;
+    }
+
     this.send({
       type: "turn_selection",
+      playerId: this.playerId,
+      roomId: this.roomId,
       selectedOption: option,
     });
   }

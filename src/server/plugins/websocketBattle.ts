@@ -28,10 +28,15 @@ const incomingSchemas = {
   }),
   turnSelection: t.Object({
     type: t.Literal("turn_selection"),
+    playerId: t.String(),
+    roomId: t.String(),
     selectedOption: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
   }),
   ping: t.Object({
     type: t.Literal("ping"),
+  }),
+  pong: t.Object({
+    type: t.Literal("pong"),
   }),
 } as const;
 
@@ -41,6 +46,7 @@ const battleMessageSchema = t.Union([
   incomingSchemas.playerReady,
   incomingSchemas.turnSelection,
   incomingSchemas.ping,
+  incomingSchemas.pong,
 ]);
 
 // ============================================
@@ -102,9 +108,22 @@ const outgoingSchemas = {
     ),
     firstPlayer: t.String(),
   }),
+  battleStart: t.Object({
+    type: t.Literal("battle_start"),
+    player1TurnOrder: t.Optional(
+      t.Union([t.Literal("first"), t.Literal("second")])
+    ),
+    player2TurnOrder: t.Optional(
+      t.Union([t.Literal("first"), t.Literal("second")])
+    ),
+    firstPlayer: t.String(),
+  }),
   error: t.Object({
     type: t.Literal("error"),
     message: t.String(),
+  }),
+  ping: t.Object({
+    type: t.Literal("ping"),
   }),
   pong: t.Object({
     type: t.Literal("pong"),
@@ -120,7 +139,9 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.turnSelectionPrompt,
   outgoingSchemas.turnSelectionWaiting,
   outgoingSchemas.turnOrderResult,
+  outgoingSchemas.battleStart,
   outgoingSchemas.error,
+  outgoingSchemas.ping,
   outgoingSchemas.pong,
 ]);
 
@@ -192,6 +213,10 @@ export type TurnSelectionWaitingMessage = Extract<
 export type TurnOrderResultMessage = Extract<
   OutgoingMessagePayload,
   { type: "turn_order_result" }
+>;
+export type BattleStartMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "battle_start" }
 >;
 export type ErrorMessage = Extract<OutgoingMessagePayload, { type: "error" }>;
 export type PongMessage = Extract<OutgoingMessagePayload, { type: "pong" }>;
