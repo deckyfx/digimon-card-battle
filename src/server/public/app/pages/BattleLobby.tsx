@@ -4,23 +4,19 @@ import { useUser, usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import Avatar from "@react-app/components/Avatar";
 import Timer from "@react-app/components/Timer";
-import type { LobbyMessage } from "@src/server/websocket/lobbyPresence";
-import type { WSSubscribePayload } from "@plugins/websocketLobby";
+import type {
+  PlayerInfo,
+  ChallengeReceivedMessage,
+  WSSubscribePayload,
+} from "@plugins/websocketLobby";
 
-interface LobbyPlayer {
-  playerId: string;
-  displayName: string;
-  joinedAt: number;
+// Client-side extended challenge type (adds timestamp for UI)
+interface ChallengeRequest extends ChallengeReceivedMessage {
+  targetName: string; // Added client-side
+  timestamp: number; // Added client-side for countdown
 }
 
-interface ChallengeRequest {
-  challengerId: string;
-  challengerName: string;
-  targetId: string;
-  targetName: string;
-  timestamp: number;
-}
-
+// Client-side outgoing challenge state
 interface PendingChallenge {
   targetId: string;
   targetName: string;
@@ -40,7 +36,7 @@ function BattleLobby() {
   const navigate = useNavigate();
   const user = useUser();
   const player = usePlayer();
-  const [players, setPlayers] = useState<LobbyPlayer[]>([]);
+  const [players, setPlayers] = useState<PlayerInfo[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<
     "connecting" | "connected" | "disconnected"
   >("connecting");
@@ -67,6 +63,7 @@ function BattleLobby() {
     wsRef.current = lobby;
 
     // Handle incoming messages (fully typed with autocomplete!)
+
     lobby.subscribe((msg) => {
       // Extract data from MessageEvent wrapper
       const { data: message } = msg;
@@ -98,6 +95,7 @@ function BattleLobby() {
         case "challenge_received":
           // Received a challenge from another player
           setIncomingChallenge({
+            type: "challenge_received",
             challengerId: message.challengerId,
             challengerName: message.challengerName,
             targetId: message.targetId,
@@ -139,12 +137,12 @@ function BattleLobby() {
       console.log("✅ Connected to lobby WebSocket");
       setConnectionStatus("connected");
 
-      // Send join message (type-safe with satisfies)
+      // Send join message (type-safe - Eden infers types!)
       lobby.send({
         type: "join",
         playerId: player.id,
         displayName: player.displayName,
-      } satisfies LobbyMessage);
+      });
     });
 
     // Handle connection errors
@@ -164,7 +162,7 @@ function BattleLobby() {
       lobby.send({
         type: "leave",
         playerId: player.id,
-      } satisfies LobbyMessage);
+      });
       lobby.close();
     };
   }, [player]);
@@ -249,7 +247,7 @@ function BattleLobby() {
   };
 
   // Send challenge to another player
-  const handleChallenge = (targetPlayer: LobbyPlayer) => {
+  const handleChallenge = (targetPlayer: PlayerInfo) => {
     if (!player || !wsRef.current) {
       return;
     }
@@ -265,7 +263,7 @@ function BattleLobby() {
       challengerName: player.displayName,
       targetId: targetPlayer.playerId,
       targetName: targetPlayer.displayName,
-    } satisfies LobbyMessage);
+    });
 
     // Set outgoing challenge state
     setOutgoingChallenge({
@@ -290,7 +288,7 @@ function BattleLobby() {
       targetId: player.id,
       targetName: player.displayName,
       accepted: true,
-    } satisfies LobbyMessage);
+    });
 
     setIncomingChallenge(null);
     console.log("✅ Challenge accepted");
@@ -308,7 +306,7 @@ function BattleLobby() {
       targetId: player.id,
       targetName: player.displayName,
       accepted: false,
-    } satisfies LobbyMessage);
+    });
 
     setIncomingChallenge(null);
     console.log("❌ Challenge declined");

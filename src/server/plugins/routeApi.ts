@@ -58,6 +58,7 @@ import {
 } from "@api/apiAdmin";
 import {
   apiGetCurrentBattle,
+  apiCreateDevBattle,
   apiBattleSchemas,
 } from "@api/apiBattle";
 import { checkAuth } from "@utils/auth-guard";
@@ -172,7 +173,9 @@ export const apiRoutePlugin = new Elysia({
 
       // Battle operations
       .group("/battle", (app) =>
-        app.get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle),
+        app
+          .get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle)
+          .post("/dev", apiCreateDevBattle, apiBattleSchemas.createDevBattle),
       )
 
       // Admin operations

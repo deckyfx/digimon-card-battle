@@ -20,6 +20,9 @@ export const apiPlayersSchemas = {
     }),
   },
   getAllPlayers: {
+    query: t.Object({
+      limit: t.Optional(t.Number({ minimum: 1, maximum: 100 })),
+    }),
     response: {
       200: t.Object({
         success: t.Boolean(),
@@ -118,11 +121,17 @@ export const apiUpdatePlayer = async ({
   return result;
 };
 
+type GetAllPlayersQuery = Static<typeof apiPlayersSchemas.getAllPlayers.query>;
+
 /**
  * Get all players
- * Returns all players from the database
+ * Returns all players from the database (optionally limited)
  */
-export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
+export const apiGetAllPlayers = async ({
+  jwt,
+  cookie,
+  query,
+}: ElysiaAuthContext & { query: GetAllPlayersQuery }) => {
   const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
@@ -131,8 +140,8 @@ export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
       throw new UnauthorizedError("Please sign in to continue");
     }
 
-    // Get all players using PlayerStore
-    const allPlayers = await PlayerStore.getAllPlayers();
+    // Get players using PlayerStore with optional limit
+    const allPlayers = await PlayerStore.getAllPlayers(query.limit);
 
     return {
       success: true,

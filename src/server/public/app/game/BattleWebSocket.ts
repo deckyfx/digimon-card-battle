@@ -1,0 +1,185 @@
+import { Eden } from "@react-app/lib/api";
+import type {
+  BattleMessagePayload,
+  WSSubscribePayload,
+  PreBattleDataMessage,
+  TurnSelectionPromptMessage,
+  TurnOrderResultMessage,
+} from "@plugins/websocketBattle";
+
+/**
+ * Battle WebSocket event handlers
+ * Uses inferred types from server-side schemas (single source of truth!)
+ */
+export interface BattleWebSocketHandlers {
+  onConnected?: (battleId: string, message: string) => void;
+  onPreBattleData?: (data: PreBattleDataMessage) => void;
+  onTurnSelectionPrompt?: (data: TurnSelectionPromptMessage) => void;
+  onTurnSelectionWaiting?: (message: string) => void;
+  onTurnOrderResult?: (data: TurnOrderResultMessage) => void;
+  onError?: (message: string) => void;
+  onPong?: () => void;
+  onOpen?: () => void;
+  onClose?: () => void;
+  onConnectionError?: (error: any) => void;
+}
+
+/**
+ * BattleWebSocket class
+ * Manages battle WebSocket connection using EdenTreaty
+ */
+export class BattleWebSocket {
+  private ws: WSSubscribePayload | null = null;
+  private handlers: BattleWebSocketHandlers;
+  private playerId: string | null = null;
+  private isConnected = false;
+
+  constructor(handlers: BattleWebSocketHandlers) {
+    this.handlers = handlers;
+  }
+
+  /**
+   * Connect to battle WebSocket
+   */
+  connect(playerId: string): void {
+    if (this.ws) {
+      console.warn("BattleWebSocket: Already connected");
+      return;
+    }
+
+    this.playerId = playerId;
+
+    console.log("🔌 BattleWebSocket: Connecting...");
+
+    // Connect using Eden Treaty WebSocket (fully typed!)
+    const battle = Eden.ws.battle.subscribe({});
+    this.ws = battle;
+
+    // Handle incoming messages (fully typed with autocomplete!)
+    battle.subscribe((msg) => {
+      // Extract data from MessageEvent wrapper
+      const { data: message } = msg;
+
+      console.log("BattleWebSocket received:", message);
+
+      switch (message.type) {
+        case "connected":
+          this.isConnected = true;
+          this.handlers.onConnected?.(message.battleId, message.message);
+          break;
+
+        case "pre_battle_data":
+          this.handlers.onPreBattleData?.(message);
+          break;
+
+        case "turn_selection_prompt":
+          this.handlers.onTurnSelectionPrompt?.(message);
+          break;
+
+        case "turn_selection_waiting":
+          this.handlers.onTurnSelectionWaiting?.(message.message);
+          break;
+
+        case "turn_order_result":
+          this.handlers.onTurnOrderResult?.(message);
+          break;
+
+        case "error":
+          this.handlers.onError?.(message.message);
+          break;
+
+        case "pong":
+          this.handlers.onPong?.();
+          break;
+
+        default:
+          console.warn("Unknown battle message type:", message);
+      }
+    });
+
+    // Handle connection open
+    battle.on("open", () => {
+      console.log("✅ BattleWebSocket: Connected");
+      this.handlers.onOpen?.();
+
+      // Send connect message with player ID (Eden infers types!)
+      if (this.playerId) {
+        this.send({
+          type: "connect",
+          playerId: this.playerId,
+        });
+      }
+    });
+
+    // Handle connection errors
+    battle.on("error", (error) => {
+      console.error("❌ BattleWebSocket: Error:", error);
+      this.isConnected = false;
+      this.handlers.onConnectionError?.(error);
+    });
+
+    // Handle connection close
+    battle.on("close", () => {
+      console.log("🔌 BattleWebSocket: Disconnected");
+      this.isConnected = false;
+      this.handlers.onClose?.();
+    });
+  }
+
+  /**
+   * Send message to server (type-safe with inferred types)
+   */
+  send(message: BattleMessagePayload): void {
+    if (!this.ws) {
+      console.error("BattleWebSocket: Not connected");
+      return;
+    }
+
+    console.log("BattleWebSocket sending:", message);
+    this.ws.send(message);
+  }
+
+  /**
+   * Send turn selection
+   */
+  selectTurnOrder(option: "Option A" | "Option B"): void {
+    this.send({
+      type: "turn_selection",
+      selectedOption: option,
+    });
+  }
+
+  /**
+   * Send ping
+   */
+  ping(): void {
+    this.send({ type: "ping" });
+  }
+
+  /**
+   * Check if connected
+   */
+  isConnectionActive(): boolean {
+    return this.isConnected;
+  }
+
+  /**
+   * Get player ID
+   */
+  getPlayerId(): string | null {
+    return this.playerId;
+  }
+
+  /**
+   * Disconnect and cleanup
+   */
+  disconnect(): void {
+    if (this.ws) {
+      console.log("🔌 BattleWebSocket: Disconnecting...");
+      this.ws.close();
+      this.ws = null;
+      this.isConnected = false;
+      this.playerId = null;
+    }
+  }
+}

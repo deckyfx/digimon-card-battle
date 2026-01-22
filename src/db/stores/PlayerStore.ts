@@ -64,10 +64,17 @@ export class PlayerStore {
   /**
    * Get all players sorted by name
    *
-   * @returns Array of all players
+   * @param limit - Optional limit for number of players to return
+   * @returns Array of all players (or limited subset)
    */
-  static async getAllPlayers(): Promise<Player[]> {
-    return await db.select().from(players).orderBy(asc(players.name));
+  static async getAllPlayers(limit?: number): Promise<Player[]> {
+    const query = db.select().from(players).orderBy(asc(players.name));
+
+    if (limit) {
+      return await query.limit(limit);
+    }
+
+    return await query;
   }
 
   /**

@@ -8,6 +8,7 @@ import { redirectFromRootPluggin } from "@plugins/routeRoot";
 import { publicRoutePlugin } from "@plugins/routePublic";
 import { guardedRoutePlugin } from "@plugins/routeGuarded";
 import { websocketLobbyPlugin } from "@plugins/websocketLobby";
+import { websocketBattle } from "@plugins/websocketBattle";
 import { Logixlysia } from "@plugins/logixlysia";
 
 const isDevelopment = Bun.env.NODE_ENV !== "production";
@@ -35,6 +36,7 @@ const app = new Elysia()
 
   // WebSocket routes
   .use(websocketLobbyPlugin)
+  .use(websocketBattle)
 
   .listen({
     port: Config.PORT,

@@ -98,6 +98,26 @@ function Admin() {
             </div>
           </Link>
 
+          <div className="card bg-warning text-warning-content shadow-xl">
+            <div className="card-body">
+              <h2 className="card-title">
+                <i className="fa-solid fa-vial"></i>
+                Test Battle Arena
+              </h2>
+              <p className="opacity-70">Dev mode: Battle using first 2 players from database (bypasses matchmaking)</p>
+              <div className="card-actions justify-end gap-2">
+                <Link to="/battle?dev=true&as=player1" className="btn btn-warning btn-sm">
+                  <i className="fa-solid fa-user"></i>
+                  Play as Player 1
+                </Link>
+                <Link to="/battle?dev=true&as=player2" className="btn btn-warning btn-sm">
+                  <i className="fa-solid fa-user"></i>
+                  Play as Player 2
+                </Link>
+              </div>
+            </div>
+          </div>
+
           <div className="card bg-base-200 shadow-xl">
             <div className="card-body">
               <h2 className="card-title">

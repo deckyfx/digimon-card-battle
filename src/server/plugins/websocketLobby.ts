@@ -134,6 +134,9 @@ export { incomingSchemas, outgoingSchemas };
 export type LobbyMessagePayload = Static<typeof lobbyMessageSchema>;
 export type OutgoingMessagePayload = Static<typeof outgoingMessageSchema>;
 
+// Export player info type (used in multiple places)
+export type PlayerInfo = Static<typeof playerInfoSchema>;
+
 // Specific message types extracted from unions using TypeScript Extract
 export type PlayersListMessage = Extract<
   OutgoingMessagePayload,

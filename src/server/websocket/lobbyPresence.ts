@@ -4,6 +4,7 @@ import type {
 } from "@plugins/websocketLobby";
 import type { ElysiaWS } from "elysia/ws";
 import { tryErrorSync } from "@utils/tryError";
+import { battleManager } from "@src/server/game/BattleManager";
 
 /**
  * Player presence in lobby
@@ -261,6 +262,20 @@ class LobbyPresenceManager {
       };
 
       this.createMatch(matchData);
+
+      // Create BattleGame instance for managing the battle
+      try {
+        battleManager.createBattle(
+          challengerId,
+          challenger.displayName,
+          targetId,
+          targetName,
+        );
+        console.log(`🎮 BattleGame created for ${challenger.displayName} vs ${targetName}`);
+      } catch (error) {
+        console.error("Failed to create BattleGame:", error);
+        // Continue anyway - old system will still work
+      }
 
       // Tell both players to navigate to battle
       this.sendToPlayer(challengerId, { type: "start_battle" });
