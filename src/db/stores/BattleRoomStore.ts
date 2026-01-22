@@ -296,4 +296,22 @@ export class BattleRoomStore {
 
     return room.player1Id === playerId || room.player2Id === playerId;
   }
+
+  /**
+   * Delete a battle room from database
+   * Used for cleanup when players disconnect or room becomes invalid
+   *
+   * @param roomId - Battle room ID to delete
+   * @returns True if room was deleted, false if not found
+   */
+  static async deleteRoom(roomId: string): Promise<boolean> {
+    const room = await this.getRoomById(roomId);
+    if (!room) {
+      return false;
+    }
+
+    await db.delete(battleRooms).where(eq(battleRooms.id, roomId));
+    console.log(`🗑️  Deleted battle room from database: ${roomId}`);
+    return true;
+  }
 }

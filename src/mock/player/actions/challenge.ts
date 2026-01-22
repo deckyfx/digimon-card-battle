@@ -17,10 +17,11 @@ export function createAcceptChallengeWorkflow(): ActionFlow<MockPlayerContext> {
   return flow<MockPlayerContext>()
     .log((ctx) => `✅ Accepting challenge from ${ctx.challengerName}`)
     .step((ctx) => {
-      if (ctx.lobbyWs && ctx.challengerId) {
+      if (ctx.lobbyWs && ctx.challengerId && ctx.socketId && ctx.challengerSocketId) {
         ctx.lobbyWs.send({
           type: "challenge_response",
-          challengerId: ctx.challengerId,
+          socketId: ctx.socketId, // Our socket ID (responder)
+          challengerSocketId: ctx.challengerSocketId, // Challenger's socket ID for direct routing
           targetId: ctx.playerId!,
           targetName: ctx.displayName!,
           accepted: true,
@@ -65,14 +66,15 @@ export function createActiveChallengeFlow(): ActionFlow<MockPlayerContext> {
       // Challenge the first player in the lobby
       const target = ctx.playersInLobby[0];
 
-      if (ctx.lobbyWs && target) {
+      if (ctx.lobbyWs && target && ctx.socketId) {
         console.log(`   🎯 Challenging ${target.displayName}...`);
 
         ctx.lobbyWs.send({
           type: "challenge",
+          socketId: ctx.socketId, // Our socket ID for routing
           challengerId: ctx.playerId!,
           challengerName: ctx.displayName!,
-          targetId: target.playerId,
+          targetPlayerId: target.playerId, // Target by player ID
           targetName: target.displayName,
         });
 
@@ -134,9 +136,10 @@ export function createBattleRoomWorkflow(
       ctx.roomId = roomId;
 
       // Notify both players via WebSocket that room is ready
-      if (ctx.lobbyWs && ctx.playerId) {
+      if (ctx.lobbyWs && ctx.playerId && ctx.socketId) {
         ctx.lobbyWs.send({
           type: "notify_room_ready",
+          socketId: ctx.socketId, // Our socket ID for routing
           roomId,
           challengerId: ctx.playerId,
           challengedId: opponentId,

@@ -12,6 +12,13 @@ interface LobbyPlayer {
   playerId: string;
   displayName: string;
   joinedAt: number;
+}
+
+/**
+ * Connected WebSocket with player data
+ */
+interface ConnectedPlayer {
+  player: LobbyPlayer;
   ws: ElysiaWS;
 }
 
@@ -43,35 +50,43 @@ type OutgoingMessage = OutgoingMessagePayload;
  * Tracks all players currently in the lobby and active matches
  */
 class LobbyPresenceManager {
-  private players = new Map<string, LobbyPlayer>();
-  private wsToPlayerId = new Map<ElysiaWS, string>();
+  // Single source of truth: Map by socket ID (stable!)
+  private connectedWS = new Map<string, ConnectedPlayer>(); // socketId -> { player, ws }
   private activeMatches = new Map<string, ActiveMatch>(); // key: playerId
 
   /**
    * Handle player joining the lobby
    */
-  join(playerId: string, displayName: string, ws: ElysiaWS): void {
-    console.log(`✅ Player joined lobby: ${displayName} (${playerId})`);
+  join(socketId: string, playerId: string, displayName: string, ws: ElysiaWS): void {
+    console.log(
+      `✅ Player joined lobby: ${displayName} (${playerId}) Socket: ${socketId}`,
+    );
 
-    // Add player to lobby
+    // Store player + ws by socket ID (single source of truth!)
     const player: LobbyPlayer = {
       playerId,
       displayName,
       joinedAt: Date.now(),
-      ws,
     };
 
-    this.players.set(playerId, player);
-    this.wsToPlayerId.set(ws, playerId);
+    this.connectedWS.set(socketId, { player, ws });
+
+    // First, send "connected" message so client learns its socket ID
+    this.sendToSocket(socketId, {
+      type: "connected",
+      socketId,
+      playerId,
+      displayName,
+    });
 
     // Send full player list to the joining player
-    this.sendToPlayer(playerId, {
+    this.sendToSocket(socketId, {
       type: "players_list",
       players: this.getPlayersList(),
     });
 
     // Notify all other players about the new player
-    this.broadcastExcept(playerId, {
+    this.broadcastExceptSocket(socketId, {
       type: "player_joined",
       player: {
         playerId: player.playerId,
@@ -82,49 +97,62 @@ class LobbyPresenceManager {
   }
 
   /**
-   * Handle player leaving the lobby
+   * Handle player leaving the lobby (by socket ID)
    */
-  leave(playerId: string): void {
-    const player = this.players.get(playerId);
-    if (!player) return;
+  leave(socketId: string): void {
+    const connected = this.connectedWS.get(socketId);
+    if (!connected) return;
 
-    console.log(`🚪 Player left lobby: ${player.displayName} (${playerId})`);
+    const { player } = connected;
+    console.log(`🚪 Player left lobby: ${player.displayName} (${player.playerId}) Socket: ${socketId}`);
 
-    this.players.delete(playerId);
-    this.wsToPlayerId.delete(player.ws);
+    // Remove from map
+    this.connectedWS.delete(socketId);
 
-    this.broadcast({ type: "player_left", playerId });
+    // Notify all remaining players
+    this.broadcast({ type: "player_left", playerId: player.playerId });
   }
 
   /**
    * Handle WebSocket disconnection
    */
   handleDisconnect(ws: ElysiaWS): void {
-    const playerId = this.wsToPlayerId.get(ws);
-    if (playerId) {
-      this.leave(playerId);
-    }
+    // Use socket ID for lookup (stable identifier!)
+    this.leave(ws.id);
   }
 
   /**
    * Get list of all players in lobby (without WebSocket references)
    */
   private getPlayersList() {
-    return Array.from(this.players.values()).map((p) => ({
-      playerId: p.playerId,
-      displayName: p.displayName,
-      joinedAt: p.joinedAt,
+    return Array.from(this.connectedWS.values()).map(({ player }) => ({
+      playerId: player.playerId,
+      displayName: player.displayName,
+      joinedAt: player.joinedAt,
     }));
   }
 
   /**
-   * Send message to specific player
+   * Send message to specific socket
    * Elysia WebSocket handles JSON serialization automatically for typed messages
    */
+  private sendToSocket(socketId: string, message: OutgoingMessage): void {
+    const connected = this.connectedWS.get(socketId);
+    if (connected?.ws.readyState === 1) {
+      connected.ws.send(message);
+    }
+  }
+
+  /**
+   * Send message to specific player (by player ID)
+   */
   private sendToPlayer(playerId: string, message: OutgoingMessage): void {
-    const player = this.players.get(playerId);
-    if (player?.ws.readyState === 1) {
-      player.ws.send(message);
+    // Find socket by player ID
+    for (const { player, ws } of this.connectedWS.values()) {
+      if (player.playerId === playerId && ws.readyState === 1) {
+        ws.send(message);
+        return;
+      }
     }
   }
 
@@ -133,24 +161,38 @@ class LobbyPresenceManager {
    * Elysia WebSocket handles JSON serialization automatically for typed messages
    */
   private broadcast(message: OutgoingMessage): void {
-    this.players.forEach((player) => {
-      if (player.ws.readyState === 1) {
-        player.ws.send(message);
+    this.connectedWS.forEach(({ ws }) => {
+      if (ws.readyState === 1) {
+        ws.send(message);
       }
     });
   }
 
   /**
-   * Broadcast message to all players except one
+   * Broadcast message to all sockets except one
    * Elysia WebSocket handles JSON serialization automatically for typed messages
+   */
+  private broadcastExceptSocket(
+    excludeSocketId: string,
+    message: OutgoingMessage,
+  ): void {
+    this.connectedWS.forEach(({ ws }, socketId) => {
+      if (socketId !== excludeSocketId && ws.readyState === 1) {
+        ws.send(message);
+      }
+    });
+  }
+
+  /**
+   * Broadcast message to all players except one (by player ID)
    */
   private broadcastExcept(
     excludePlayerId: string,
     message: OutgoingMessage,
   ): void {
-    this.players.forEach((player) => {
-      if (player.playerId !== excludePlayerId && player.ws.readyState === 1) {
-        player.ws.send(message);
+    this.connectedWS.forEach(({ player, ws }) => {
+      if (player.playerId !== excludePlayerId && ws.readyState === 1) {
+        ws.send(message);
       }
     });
   }
@@ -159,14 +201,24 @@ class LobbyPresenceManager {
    * Get current player count
    */
   getPlayerCount(): number {
-    return this.players.size;
+    return this.connectedWS.size;
   }
 
   /**
    * Check if player is in lobby
    */
   hasPlayer(playerId: string): boolean {
-    return this.players.has(playerId);
+    return this.getPlayerByPlayerId(playerId) !== null;
+  }
+
+  /**
+   * Get player by player ID
+   */
+  private getPlayerByPlayerId(playerId: string): LobbyPlayer | null {
+    for (const { player } of this.connectedWS.values()) {
+      if (player.playerId === playerId) return player;
+    }
+    return null;
   }
 
   /**
@@ -202,83 +254,88 @@ class LobbyPresenceManager {
   }
 
   /**
-   * Send challenge from one player to another
+   * Send challenge from one socket to another (by target player ID)
    */
   sendChallenge(
+    challengerSocketId: string,
     challengerId: string,
     challengerName: string,
-    targetId: string,
+    targetPlayerId: string,
     targetName: string,
   ): boolean {
-    if (!this.players.has(targetId)) {
+    const target = this.getPlayerByPlayerId(targetPlayerId);
+    if (!target) {
       console.warn(
-        `Cannot send challenge: target player ${targetId} not found`,
+        `Cannot send challenge: target player ${targetPlayerId} not found`,
       );
       return false;
     }
 
     console.log(`🎯 ${challengerName} challenged ${targetName}`);
 
-    this.sendToPlayer(targetId, {
+    // Send to target player with challenger's socket ID for direct response
+    this.sendToPlayer(targetPlayerId, {
       type: "challenge_received",
+      challengerSocketId, // Target can respond directly!
       challengerId,
       challengerName,
-      targetId,
+      targetId: targetPlayerId,
     });
 
     return true;
   }
 
   /**
-   * Handle challenge response (accept/decline)
+   * Handle challenge response (accept/decline) - using socket IDs for routing!
    * In new flow: acceptance doesn't create battle, just confirms acceptance
    * Challenger (Player 1) will create room via HTTP and notify via WebSocket
    */
   handleChallengeResponse(
-    challengerId: string,
+    responderSocketId: string,
+    challengerSocketId: string,
     targetId: string,
     targetName: string,
     accepted: boolean,
   ): void {
-    const challenger = this.players.get(challengerId);
-    const target = this.players.get(targetId);
+    const challenger = this.connectedWS.get(challengerSocketId);
+    const responder = this.connectedWS.get(responderSocketId);
 
-    if (!challenger || !target) {
+    if (!challenger || !responder) {
       console.warn(
-        `Cannot send response: player not found (challenger: ${!!challenger}, target: ${!!target})`,
+        `Cannot send response: socket not found (challenger: ${!!challenger}, responder: ${!!responder})`,
       );
       return;
     }
 
     if (accepted) {
-      console.log(`✅ ${targetName} accepted challenge from ${challengerId}`);
+      console.log(`✅ ${targetName} accepted challenge from ${challenger.player.playerId}`);
       console.log(`   Waiting for challenger to create battle room...`);
 
       // Store match data for reference
       const matchData: ActiveMatch = {
-        player1Id: challengerId,
-        player1Name: challenger.displayName,
-        player2Id: targetId,
+        player1Id: challenger.player.playerId,
+        player1Name: challenger.player.displayName,
+        player2Id: responder.player.playerId,
         player2Name: targetName,
         startedAt: Date.now(),
       };
 
       this.createMatch(matchData);
 
-      // Notify challenger that challenge was accepted
-      // Challenger should now call POST /api/battle/rooms
-      this.sendToPlayer(challengerId, {
+      // Notify challenger directly using socket ID (O(1)!)
+      this.sendToSocket(challengerSocketId, {
         type: "challenge_accepted",
-        challengerId,
-        challengedId: targetId,
+        challengerId: challenger.player.playerId,
+        challengedId: responder.player.playerId,
       });
 
       // Target (P2) will receive room_ready after challenger creates room
       console.log(`   P2 (${targetName}) waiting for room creation...`);
     } else {
-      console.log(`❌ ${targetName} declined challenge from ${challengerId}`);
+      console.log(`❌ ${targetName} declined challenge from ${challenger.player.playerId}`);
 
-      this.sendToPlayer(challengerId, {
+      // Notify challenger directly using socket ID (O(1)!)
+      this.sendToSocket(challengerSocketId, {
         type: "challenge_declined",
         targetId,
         targetName,
@@ -318,16 +375,19 @@ export const lobbyPresence = new LobbyPresenceManager();
 
 /**
  * Handle incoming lobby WebSocket messages
+ * Now using socket IDs for O(1) routing!
  */
 export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
   const [, error] = tryErrorSync(() => {
     switch (message.type) {
       case "join":
-        lobbyPresence.join(message.playerId, message.displayName, ws);
+        // Server assigns socket ID from ws.id
+        lobbyPresence.join(ws.id, message.playerId, message.displayName, ws);
         break;
 
       case "leave":
-        lobbyPresence.leave(message.playerId);
+        // Use socket ID for direct lookup (O(1))
+        lobbyPresence.leave(message.socketId);
         break;
 
       case "ping":
@@ -335,17 +395,21 @@ export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
         break;
 
       case "challenge":
+        // Client sends socket ID + target player ID
         lobbyPresence.sendChallenge(
+          message.socketId,
           message.challengerId,
           message.challengerName,
-          message.targetId,
+          message.targetPlayerId,
           message.targetName,
         );
         break;
 
       case "challenge_response":
+        // Client sends both socket IDs for direct routing (O(1))
         lobbyPresence.handleChallengeResponse(
-          message.challengerId,
+          message.socketId,
+          message.challengerSocketId,
           message.targetId,
           message.targetName,
           message.accepted,

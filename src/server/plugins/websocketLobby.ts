@@ -1,6 +1,8 @@
 import { Elysia, t, type Static } from "elysia";
 import { handleLobbyMessage, lobbyPresence } from "../websocket/lobbyPresence";
 import { treaty } from "@elysiajs/eden";
+import type { IntersectIfObjectSchema, UnwrapRoute } from "elysia/types";
+import type { T } from "node_modules/@elysiajs/eden/dist/types-BdHMTa_C.d.mts";
 
 /**
  * WebSocket message schemas
@@ -14,33 +16,37 @@ import { treaty } from "@elysiajs/eden";
 const incomingSchemas = {
   join: t.Object({
     type: t.Literal("join"),
+    // No socketId - server assigns from ws.id on first connect
     playerId: t.String(),
     displayName: t.String(),
   }),
   leave: t.Object({
     type: t.Literal("leave"),
-    playerId: t.String(),
+    socketId: t.String(),
   }),
   ping: t.Object({
     type: t.Literal("ping"),
-    playerId: t.String(),
+    socketId: t.String(),
   }),
   challenge: t.Object({
     type: t.Literal("challenge"),
-    challengerId: t.String(),
+    socketId: t.String(), // Challenger's socket ID (for routing)
+    challengerId: t.String(), // Challenger's player ID (for display)
     challengerName: t.String(),
-    targetId: t.String(),
+    targetPlayerId: t.String(), // Target by player ID (client doesn't know their socket)
     targetName: t.String(),
   }),
   challengeResponse: t.Object({
     type: t.Literal("challenge_response"),
-    challengerId: t.String(),
-    targetId: t.String(),
+    socketId: t.String(), // Responder's socket ID
+    challengerSocketId: t.String(), // Challenger's socket ID (direct routing!)
+    targetId: t.String(), // Responder's player ID (for display)
     targetName: t.String(),
     accepted: t.Boolean(),
   }),
   notifyRoomReady: t.Object({
     type: t.Literal("notify_room_ready"),
+    socketId: t.String(), // Sender's socket ID
     roomId: t.String(),
     challengerId: t.String(),
     challengedId: t.String(),
@@ -69,6 +75,12 @@ const playerInfoSchema = t.Object({
 });
 
 const outgoingSchemas = {
+  connected: t.Object({
+    type: t.Literal("connected"),
+    socketId: t.String(), // Client learns its socket ID
+    playerId: t.String(),
+    displayName: t.String(),
+  }),
   playersList: t.Object({
     type: t.Literal("players_list"),
     players: t.Array(playerInfoSchema),
@@ -83,6 +95,7 @@ const outgoingSchemas = {
   }),
   challengeReceived: t.Object({
     type: t.Literal("challenge_received"),
+    challengerSocketId: t.String(), // Store this for response!
     challengerId: t.String(),
     challengerName: t.String(),
     targetId: t.String(),
@@ -110,6 +123,7 @@ const outgoingSchemas = {
 
 // Union of all outgoing messages
 const outgoingMessageSchema = t.Union([
+  outgoingSchemas.connected,
   outgoingSchemas.playersList,
   outgoingSchemas.playerJoined,
   outgoingSchemas.playerLeft,
@@ -124,20 +138,19 @@ const outgoingMessageSchema = t.Union([
  * WebSocket plugin for battle lobby
  * Handles real-time player presence and challenge system
  */
-export const websocketLobbyPlugin = new Elysia({ name: "websocket-lobby" }).ws(
-  "/ws/lobby",
-  {
-    body: lobbyMessageSchema, // Incoming messages (Client → Server)
-    response: outgoingMessageSchema, // Outgoing messages (Server → Client)
-    message(ws, message) {
-      handleLobbyMessage(ws, message);
-    },
-    close(ws) {
-      // Remove player when connection closes
-      lobbyPresence.handleDisconnect(ws);
-    },
+export const websocketLobbyPlugin = new Elysia({
+  name: "websocket-lobby",
+}).ws("/ws/lobby", {
+  body: lobbyMessageSchema, // Incoming messages (Client → Server)
+  response: outgoingMessageSchema, // Outgoing messages (Server → Client)
+  message(ws, message) {
+    handleLobbyMessage(ws, message);
   },
-);
+  close(ws) {
+    // Remove player when connection closes
+    lobbyPresence.handleDisconnect(ws);
+  },
+});
 
 // ============================================
 // EXPORTS

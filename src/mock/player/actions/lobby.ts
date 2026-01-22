@@ -47,6 +47,11 @@ export function createLobbyFlow(
           console.log(`📥 Lobby message: ${message.type}`);
 
           switch (message.type) {
+            case "connected":
+              ctx.socketId = message.socketId;
+              console.log(`   ✅ Socket ID assigned: ${message.socketId}`);
+              break;
+
             case "players_list":
               ctx.playersInLobby = message.players.filter(
                 (p) => p.playerId !== ctx.playerId,
@@ -77,6 +82,7 @@ export function createLobbyFlow(
               ctx.challenged = true;
               ctx.challengerId = message.challengerId;
               ctx.challengerName = message.challengerName;
+              ctx.challengerSocketId = message.challengerSocketId; // Store for response routing
               console.log(
                 `   🎯 Challenge received from ${message.challengerName}`,
               );

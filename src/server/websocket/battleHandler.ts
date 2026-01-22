@@ -22,6 +22,7 @@ export async function handleBattleMessage(
       case "connect": {
         // Connect player to their battle
         const { roomId, playerId } = message;
+        const socketId = ws.id; // Get stable socket ID
 
         // Check if battle already exists, if not we need to create it
         let battle = battleManager.getBattle(roomId);
@@ -31,12 +32,13 @@ export async function handleBattleMessage(
           // For now, just send error - battle should be created when both players are ready
           console.log(`⏳ Battle not created yet for room ${roomId}, waiting for player_ready`);
         } else {
-          // Battle exists - connect player's WebSocket to battle
-          battleManager.connectPlayer(playerId, ws);
+          // Battle exists - connect player's WebSocket to battle using socket ID
+          battleManager.connectPlayer(socketId, playerId, roomId, ws);
         }
 
         ws.send({
           type: "connected",
+          socketId, // Inform client of their socket ID
           message: "Successfully connected to battle",
           battleId: roomId,
         });
@@ -45,7 +47,7 @@ export async function handleBattleMessage(
 
       case "player_ready": {
         // Mark player as ready
-        const { roomId, playerId } = message;
+        const { socketId, roomId, playerId } = message;
 
         // Check if battle exists, if not create it when both players are ready
         let battle = battleManager.getBattle(roomId);
@@ -80,7 +82,7 @@ export async function handleBattleMessage(
         const isPlayer2 = state.player2.playerId === playerId;
 
         if ((isPlayer1 && !state.player1.ws) || (isPlayer2 && !state.player2.ws)) {
-          battleManager.connectPlayer(playerId, ws);
+          battleManager.connectPlayer(socketId, playerId, roomId, ws);
         }
 
         // Mark player as ready
@@ -154,7 +156,7 @@ export async function handleBattleMessage(
 /**
  * Handle WebSocket disconnection
  */
-export function handleBattleDisconnect(ws: ElysiaWS): void {
+export async function handleBattleDisconnect(ws: ElysiaWS): Promise<void> {
   console.log("🔌 Battle WebSocket connection closed");
-  battleManager.handleDisconnect(ws);
+  await battleManager.handleDisconnect(ws.id); // Use socket ID for disconnect
 }

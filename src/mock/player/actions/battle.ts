@@ -36,8 +36,19 @@ export function createBattleConnectWorkflow(
 
           switch (message.type) {
             case "connected":
+              ctx.battleSocketId = message.socketId; // Store socket ID
               console.log(`   ✅ Battle connected: ${message.battleId}`);
+              console.log(`   Socket ID: ${message.socketId}`);
               console.log(`   ${message.message}`);
+
+              // Now that we have socket ID, send player_ready
+              battle.send({
+                type: "player_ready",
+                socketId: message.socketId,
+                playerId: ctx.playerId!,
+                roomId: ctx.roomId!,
+              });
+              console.log("   📤 Sent player_ready with socket ID");
               break;
 
             case "waiting_for_opponent":
@@ -68,13 +79,16 @@ export function createBattleConnectWorkflow(
 
               // TODO: Auto-select turn order (for now just pick Option A)
               setTimeout(() => {
-                battle.send({
-                  type: "turn_selection",
-                  playerId: ctx.playerId!,
-                  roomId: ctx.roomId!,
-                  selectedOption: "Option A",
-                });
-                console.log(`   📤 Sent turn_selection: Option A`);
+                if (ctx.battleSocketId) {
+                  battle.send({
+                    type: "turn_selection",
+                    socketId: ctx.battleSocketId,
+                    playerId: ctx.playerId!,
+                    roomId: ctx.roomId!,
+                    selectedOption: "Option A",
+                  });
+                  console.log(`   📤 Sent turn_selection: Option A`);
+                }
               }, 1000);
               break;
 
@@ -89,6 +103,14 @@ export function createBattleConnectWorkflow(
               );
               console.log(
                 `   P2: ${message.player2TurnOrder || "not selected"}`,
+              );
+              console.log(`   First player: ${message.firstPlayer}`);
+              break;
+
+            case "battle_start":
+              console.log(`   🎮 Battle started!`);
+              console.log(
+                `   Turn order - P1: ${message.player1TurnOrder}, P2: ${message.player2TurnOrder}`,
               );
               console.log(`   First player: ${message.firstPlayer}`);
               break;
@@ -117,16 +139,7 @@ export function createBattleConnectWorkflow(
             playerId: ctx.playerId!,
             roomId: ctx.roomId!,
           });
-
-          // Wait a bit, then send player_ready
-          setTimeout(() => {
-            battle.send({
-              type: "player_ready",
-              playerId: ctx.playerId!,
-              roomId: ctx.roomId!,
-            });
-            console.log("   📤 Sent player_ready");
-          }, 500);
+          console.log("   📤 Sent connect, waiting for socket ID...");
 
           // Mutate context in place (class instance)
           ctx.battleWs = battle;

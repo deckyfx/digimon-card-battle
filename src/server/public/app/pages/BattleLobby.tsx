@@ -16,6 +16,7 @@ import type {
 interface ChallengeRequest extends ChallengeReceivedMessage {
   targetName: string; // Added client-side
   timestamp: number; // Added client-side for countdown
+  challengerSocketId: string; // Store for response routing
 }
 
 // Client-side outgoing challenge state
@@ -38,6 +39,7 @@ function BattleLobby() {
   const navigate = useNavigate();
   const user = useUser();
   const player = usePlayer();
+  const [socketId, setSocketId] = useState<string>(""); // Socket ID from server
   const [players, setPlayers] = useState<PlayerInfo[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<
     "connecting" | "connected" | "disconnected"
@@ -53,6 +55,7 @@ function BattleLobby() {
     type: "success" | "error" | "info";
   } | null>(null);
   const wsRef = useRef<WSSubscribePayload | null>(null);
+  const socketIdRef = useRef<string>(""); // Ref to track socketId for cleanup
   const incomingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const outgoingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -71,6 +74,13 @@ function BattleLobby() {
       const { data: message } = msg;
 
       switch (message.type) {
+        case "connected":
+          // Server informs us of our socket ID
+          console.log("✅ Connected with socket ID:", message.socketId);
+          setSocketId(message.socketId);
+          socketIdRef.current = message.socketId; // Store in ref for cleanup
+          break;
+
         case "players_list":
           // Full list of players in lobby
           setPlayers(message.players);
@@ -98,6 +108,7 @@ function BattleLobby() {
           // Received a challenge from another player
           setIncomingChallenge({
             type: "challenge_received",
+            challengerSocketId: message.challengerSocketId, // Store for response routing
             challengerId: message.challengerId,
             challengerName: message.challengerName,
             targetId: message.targetId,
@@ -138,6 +149,7 @@ function BattleLobby() {
                 // Notify P2 via WebSocket that room is ready
                 lobby.send({
                   type: "notify_room_ready",
+                  socketId, // Our socket ID
                   roomId,
                   challengerId: message.challengerId,
                   challengedId: message.challengedId,
@@ -147,7 +159,7 @@ function BattleLobby() {
                 console.log("🔌 Disconnecting from lobby WebSocket...");
                 lobby.send({
                   type: "leave",
-                  playerId: player.id,
+                  socketId, // Our socket ID for routing
                 });
 
                 // Give time for message to be sent before closing
@@ -173,7 +185,7 @@ function BattleLobby() {
           console.log("🔌 Disconnecting from lobby WebSocket...");
           lobby.send({
             type: "leave",
-            playerId: player.id,
+            socketId, // Our socket ID for routing
           });
 
           // Give time for message to be sent before closing
@@ -225,13 +237,16 @@ function BattleLobby() {
 
     // Cleanup on unmount - send leave message
     return () => {
-      lobby.send({
-        type: "leave",
-        playerId: player.id,
-      });
+      // Use socketIdRef to access current socketId value
+      if (socketIdRef.current) {
+        lobby.send({
+          type: "leave",
+          socketId: socketIdRef.current,
+        });
+      }
       lobby.close();
     };
-  }, [player]);
+  }, [player]); // Only depend on player - socketId change shouldn't trigger reconnection
 
   // Incoming challenge countdown timer
   useEffect(() => {
@@ -314,7 +329,7 @@ function BattleLobby() {
 
   // Send challenge to another player
   const handleChallenge = (targetPlayer: PlayerInfo) => {
-    if (!player || !wsRef.current) {
+    if (!player || !wsRef.current || !socketId) {
       return;
     }
 
@@ -325,9 +340,10 @@ function BattleLobby() {
 
     wsRef.current.send({
       type: "challenge",
+      socketId, // Our socket ID for routing
       challengerId: player.id,
       challengerName: player.displayName,
-      targetId: targetPlayer.playerId,
+      targetPlayerId: targetPlayer.playerId, // Target by player ID
       targetName: targetPlayer.displayName,
     });
 
@@ -344,13 +360,14 @@ function BattleLobby() {
 
   // Accept incoming challenge
   const handleAcceptChallenge = () => {
-    if (!player || !incomingChallenge || !wsRef.current) {
+    if (!player || !incomingChallenge || !wsRef.current || !socketId) {
       return;
     }
 
     wsRef.current.send({
       type: "challenge_response",
-      challengerId: incomingChallenge.challengerId,
+      socketId, // Our socket ID (responder)
+      challengerSocketId: incomingChallenge.challengerSocketId, // Challenger's socket ID for direct routing
       targetId: player.id,
       targetName: player.displayName,
       accepted: true,
@@ -362,13 +379,14 @@ function BattleLobby() {
 
   // Decline incoming challenge
   const handleDeclineChallenge = () => {
-    if (!player || !incomingChallenge || !wsRef.current) {
+    if (!player || !incomingChallenge || !wsRef.current || !socketId) {
       return;
     }
 
     wsRef.current.send({
       type: "challenge_response",
-      challengerId: incomingChallenge.challengerId,
+      socketId, // Our socket ID (responder)
+      challengerSocketId: incomingChallenge.challengerSocketId, // Challenger's socket ID for direct routing
       targetId: player.id,
       targetName: player.displayName,
       accepted: false,

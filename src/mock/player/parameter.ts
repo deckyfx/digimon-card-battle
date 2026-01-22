@@ -6,7 +6,7 @@
 export type MOCK_PLAYER_TENDENCY = "passive" | "active";
 
 // Tendency: if passive it waits to be challenged, if active, it waits for any opponent and challenges them
-export const MOCK_PLAYER_TENDENCY: MOCK_PLAYER_TENDENCY = "active";
+export const MOCK_PLAYER_TENDENCY: MOCK_PLAYER_TENDENCY = "passive";
 
 // Default connection parameters
 // Examples:

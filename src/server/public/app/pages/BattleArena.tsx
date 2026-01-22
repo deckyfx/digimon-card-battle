@@ -7,6 +7,7 @@ import { tryError } from "@utils/tryError";
 import { createPhaserGame } from "@react-app/game/PhaserGame";
 import Avatar from "@react-app/components/Avatar";
 import type Phaser from "phaser";
+import { EventBus } from "@react-app/game/EventBus";
 
 interface MatchData {
   player1Id: string;
@@ -175,6 +176,60 @@ function BattleArena() {
       window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, []);
+
+  // Listen for battle events from Phaser (via EventBus)
+  useEffect(() => {
+    console.log("📡 BattleArena: Setting up EventBus listeners");
+
+    /**
+     * Helper function to gracefully destroy Phaser and navigate
+     */
+    const destroyGameAndNavigate = (path: string) => {
+      if (gameRef.current) {
+        console.log("🧹 Gracefully destroying Phaser game before navigation...");
+        try {
+          gameRef.current.destroy(true);
+          gameRef.current = null;
+        } catch (error) {
+          console.error("Error destroying Phaser game:", error);
+        }
+      }
+
+      // Small delay to ensure cleanup completes
+      setTimeout(() => {
+        navigate(path);
+      }, 100);
+    };
+
+    // Handle opponent disconnect
+    const unsubscribeOpponentLeft = EventBus.on('battle:opponent-left', (data) => {
+      console.log("📡 BattleArena: Received opponent-left event", data);
+      alert(`Opponent has disconnected: ${data.message}\n\nReturning to lobby...`);
+      destroyGameAndNavigate('/lobby');
+    });
+
+    // Handle battle errors
+    const unsubscribeError = EventBus.on('battle:error', (data) => {
+      console.error("📡 BattleArena: Received battle error", data);
+      alert(`Battle error: ${data.message}`);
+      // Don't navigate on error, just show message
+    });
+
+    // Handle battle ended
+    const unsubscribeBattleEnded = EventBus.on('battle:ended', (data) => {
+      console.log("📡 BattleArena: Battle ended", data);
+      alert(`Battle ended: ${data.reason}`);
+      destroyGameAndNavigate('/lobby');
+    });
+
+    // Cleanup subscriptions on unmount
+    return () => {
+      console.log("📡 BattleArena: Cleaning up EventBus listeners");
+      unsubscribeOpponentLeft();
+      unsubscribeError();
+      unsubscribeBattleEnded();
+    };
+  }, [navigate]);
 
   const handleExitBattle = () => {
     // Confirm before leaving battle

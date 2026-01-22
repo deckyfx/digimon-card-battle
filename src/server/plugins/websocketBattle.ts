@@ -23,11 +23,13 @@ const incomingSchemas = {
   }),
   playerReady: t.Object({
     type: t.Literal("player_ready"),
+    socketId: t.String(), // Socket ID for routing
     playerId: t.String(),
     roomId: t.String(),
   }),
   turnSelection: t.Object({
     type: t.Literal("turn_selection"),
+    socketId: t.String(), // Socket ID for routing
     playerId: t.String(),
     roomId: t.String(),
     selectedOption: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
@@ -63,6 +65,7 @@ const battlePlayerInfoSchema = t.Object({
 const outgoingSchemas = {
   connected: t.Object({
     type: t.Literal("connected"),
+    socketId: t.String(), // Server informs client of their socket ID
     message: t.String(),
     battleId: t.String(),
   }),
@@ -118,6 +121,10 @@ const outgoingSchemas = {
     ),
     firstPlayer: t.String(),
   }),
+  opponentLeft: t.Object({
+    type: t.Literal("opponent_left"),
+    message: t.String(),
+  }),
   error: t.Object({
     type: t.Literal("error"),
     message: t.String(),
@@ -140,6 +147,7 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.turnSelectionWaiting,
   outgoingSchemas.turnOrderResult,
   outgoingSchemas.battleStart,
+  outgoingSchemas.opponentLeft,
   outgoingSchemas.error,
   outgoingSchemas.ping,
   outgoingSchemas.pong,
@@ -217,6 +225,10 @@ export type TurnOrderResultMessage = Extract<
 export type BattleStartMessage = Extract<
   OutgoingMessagePayload,
   { type: "battle_start" }
+>;
+export type OpponentLeftMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "opponent_left" }
 >;
 export type ErrorMessage = Extract<OutgoingMessagePayload, { type: "error" }>;
 export type PongMessage = Extract<OutgoingMessagePayload, { type: "pong" }>;

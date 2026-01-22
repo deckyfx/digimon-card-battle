@@ -23,6 +23,7 @@ export interface MockPlayerContext {
   displayName?: string;
 
   // Lobby state (EdenTreaty WebSocket)
+  socketId?: string; // Socket ID from server for routing
   lobbyWs?: LobbyWSPayload;
   lobbyConnected: boolean;
   playersInLobby: Array<{ playerId: string; displayName: string }>;
@@ -31,8 +32,10 @@ export interface MockPlayerContext {
   challenged: boolean;
   challengerId?: string;
   challengerName?: string;
+  challengerSocketId?: string; // Challenger's socket ID for response routing
 
   // Battle state (EdenTreaty WebSocket)
   roomId?: string;
+  battleSocketId?: string; // Battle socket ID from server
   battleWs?: BattleWSPayload;
 }

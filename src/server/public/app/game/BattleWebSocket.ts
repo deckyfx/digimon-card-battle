@@ -1,4 +1,5 @@
 import { Eden } from "@react-app/lib/api";
+import { EventBus } from "./EventBus";
 import type {
   BattleMessagePayload,
   WSSubscribePayload,
@@ -21,6 +22,7 @@ export interface BattleWebSocketHandlers {
   onTurnSelectionWaiting?: (message: string) => void;
   onTurnOrderResult?: (data: TurnOrderResultMessage) => void;
   onBattleStart?: (data: BattleStartMessage) => void;
+  onOpponentLeft?: (message: string) => void;
   onError?: (message: string) => void;
   onPong?: () => void;
   onOpen?: () => void;
@@ -35,6 +37,7 @@ export interface BattleWebSocketHandlers {
 export class BattleWebSocket {
   private ws: WSSubscribePayload | null = null;
   private handlers: BattleWebSocketHandlers;
+  private socketId: string | null = null; // Socket ID from server
   private playerId: string | null = null;
   private roomId: string | null = null;
   private isConnected = false;
@@ -71,6 +74,20 @@ export class BattleWebSocket {
       switch (message.type) {
         case "connected":
           this.isConnected = true;
+          this.socketId = message.socketId; // Store socket ID from server
+          console.log("✅ Socket ID assigned:", message.socketId);
+
+          // Now that we have socket ID, send player_ready
+          if (this.playerId && this.roomId && this.socketId) {
+            this.send({
+              type: "player_ready",
+              socketId: this.socketId,
+              playerId: this.playerId,
+              roomId: this.roomId,
+            });
+            console.log("📤 Sent player_ready message");
+          }
+
           this.handlers.onConnected?.(message.battleId, message.message);
           break;
 
@@ -102,8 +119,16 @@ export class BattleWebSocket {
           this.handlers.onBattleStart?.(message);
           break;
 
+        case "opponent_left":
+          this.handlers.onOpponentLeft?.(message.message);
+          // Emit event to EventBus for React to handle navigation
+          EventBus.emit('battle:opponent-left', { message: message.message });
+          break;
+
         case "error":
           this.handlers.onError?.(message.message);
+          // Emit error event to EventBus
+          EventBus.emit('battle:error', { message: message.message });
           break;
 
         case "ping":
@@ -133,14 +158,7 @@ export class BattleWebSocket {
           roomId: this.roomId,
         });
 
-        // Send player_ready immediately after connecting
-        this.send({
-          type: "player_ready",
-          playerId: this.playerId,
-          roomId: this.roomId,
-        });
-
-        console.log("📤 Sent connect and player_ready messages");
+        console.log("📤 Sent connect message, waiting for socket ID...");
       }
     });
 
@@ -176,13 +194,14 @@ export class BattleWebSocket {
    * Send turn selection
    */
   selectTurnOrder(option: "Option A" | "Option B"): void {
-    if (!this.playerId || !this.roomId) {
-      console.error("Cannot send turn selection: missing playerId or roomId");
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error("Cannot send turn selection: missing socketId, playerId, or roomId");
       return;
     }
 
     this.send({
       type: "turn_selection",
+      socketId: this.socketId,
       playerId: this.playerId,
       roomId: this.roomId,
       selectedOption: option,
