@@ -24,10 +24,6 @@ const incomingSchemas = {
     type: t.Literal("leave"),
     socketId: t.String(),
   }),
-  ping: t.Object({
-    type: t.Literal("ping"),
-    socketId: t.String(),
-  }),
   challenge: t.Object({
     type: t.Literal("challenge"),
     socketId: t.String(), // Challenger's socket ID (for routing)
@@ -57,7 +53,6 @@ const incomingSchemas = {
 const lobbyMessageSchema = t.Union([
   incomingSchemas.join,
   incomingSchemas.leave,
-  incomingSchemas.ping,
   incomingSchemas.challenge,
   incomingSchemas.challengeResponse,
   incomingSchemas.notifyRoomReady,
@@ -116,9 +111,6 @@ const outgoingSchemas = {
     targetId: t.String(),
     targetName: t.String(),
   }),
-  pong: t.Object({
-    type: t.Literal("pong"),
-  }),
 } as const;
 
 // Union of all outgoing messages
@@ -130,8 +122,7 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.challengeReceived,
   outgoingSchemas.challengeAccepted,
   outgoingSchemas.roomReady,
-  outgoingSchemas.challengeDeclined,
-  outgoingSchemas.pong,
+  outgoingSchemas.challengeDeclined
 ]);
 
 /**
@@ -195,7 +186,6 @@ export type ChallengeDeclinedMessage = Extract<
   OutgoingMessagePayload,
   { type: "challenge_declined" }
 >;
-export type PongMessage = Extract<OutgoingMessagePayload, { type: "pong" }>;
 
 // Treaty client type for WebSocket subscription
 const apiWS = treaty<typeof websocketLobbyPlugin>("localhost:3000");

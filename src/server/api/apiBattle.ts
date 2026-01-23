@@ -6,7 +6,6 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { UserStore } from "@dbstore/UserStore";
 import { PlayerStore } from "@dbstore/PlayerStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
-import { DeckStore } from "@dbstore/DeckStore";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
 import { battleManager } from "@src/server/game/BattleManager";
 import { db } from "@src/db";
@@ -121,7 +120,6 @@ export const apiBattleSchemas = {
           me: t.Object({
             id: t.String(),
             name: t.String(),
-            deck: t.Array(t.String()),
             partners: t.Array(PlayerPartnerWithDetailsSchema),
             isTurn: t.Boolean(),
             socketId: t.Union([t.String(), t.Null()]),
@@ -129,7 +127,6 @@ export const apiBattleSchemas = {
           opponent: t.Object({
             id: t.String(),
             name: t.String(),
-            deck: t.Array(t.String()),
             partners: t.Array(PlayerPartnerWithDetailsSchema),
             isTurn: t.Boolean(),
             socketId: t.Union([t.String(), t.Null()]),
@@ -355,16 +352,10 @@ export async function apiGetGameData({
     opponentTurn = false;
   }
 
-  // Get my data
-  const myDeck = myPlayerData.activeDeckId
-    ? await DeckStore.getDeckCards(myPlayerData.activeDeckId)
-    : [];
+  // Get my partners
   const myPartners = await PlayerPartnerStore.getPlayerPartners(myPlayerId);
 
-  // Get opponent data
-  const opponentDeck = opponentPlayerData.activeDeckId
-    ? await DeckStore.getDeckCards(opponentPlayerData.activeDeckId)
-    : [];
+  // Get opponent partners
   const opponentPartners = await PlayerPartnerStore.getPlayerPartners(opponentPlayerId);
 
   return {
@@ -375,7 +366,6 @@ export async function apiGetGameData({
       me: {
         id: myPlayerId,
         name: myPlayerData.displayName,
-        deck: myDeck,
         partners: myPartners, // Full partner data with joined active armor
         isTurn: myTurn,
         socketId: mySocketId,
@@ -383,7 +373,6 @@ export async function apiGetGameData({
       opponent: {
         id: opponentPlayerId,
         name: opponentPlayerData.displayName,
-        deck: opponentDeck,
         partners: opponentPartners, // Full partner data with joined active armor
         isTurn: opponentTurn,
         socketId: opponentSocketId,

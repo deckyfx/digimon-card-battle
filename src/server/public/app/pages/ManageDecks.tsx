@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { usePlayer } from "@react-app/store/authStore";
+import { usePlayer, useUser, useAuthStore } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import type { DeckWithDetails } from "@dbstore/DeckStore";
 import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
@@ -17,6 +17,8 @@ import { tryEdenApi } from "@utils/tryEdenApi";
 function ManageDecks() {
   const navigate = useNavigate();
   const player = usePlayer();
+  const user = useUser();
+  const setAuth = useAuthStore((state) => state.setAuth);
   const [decks, setDecks] = useState<DeckWithDetails[]>([]);
   const [cards, setCards] = useState<PlayerCardWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
@@ -129,7 +131,7 @@ function ManageDecks() {
   };
 
   const setActiveDeck = async (deckId: string) => {
-    if (!player) return;
+    if (!player || !user) return;
 
     const [data, error] = await tryEdenApi(() =>
       Eden.api.decks
@@ -144,9 +146,9 @@ function ManageDecks() {
       return;
     }
 
-    if (data) {
-      // Refresh decks to get updated active status
-      loadData();
+    if (data.success) {
+      // Update auth store with new activeDeckId (prevents page reload/blink)
+      setAuth(user, { ...player, activeDeckId: deckId });
     }
   };
 
@@ -408,12 +410,17 @@ function DeckCard({
 
           {/* Actions */}
           <div className="flex gap-2">
-            {!isActive && stats.isValid && (
+            {isActive ? (
+              <button className="btn btn-success btn-sm" disabled>
+                <i className="fa-solid fa-check mr-1"></i>
+                (Currently Active)
+              </button>
+            ) : stats.isValid ? (
               <button onClick={onSetActive} className="btn btn-success btn-sm">
                 <i className="fa-solid fa-check mr-1"></i>
                 Set Active
               </button>
-            )}
+            ) : null}
             <button onClick={onEdit} className="btn btn-primary btn-sm">
               <i className="fa-solid fa-pen mr-1"></i>
               Edit Cards

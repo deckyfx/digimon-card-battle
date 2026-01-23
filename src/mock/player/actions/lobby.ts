@@ -118,10 +118,6 @@ export function createLobbyFlow(
               }
               break;
 
-            case "pong":
-              // Heartbeat response
-              break;
-
             default:
               console.log(`   📦 ${message.type}:`, message);
           }

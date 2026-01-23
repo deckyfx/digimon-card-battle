@@ -202,11 +202,6 @@ function BattleLobby() {
           setOutgoingTimeLeft(0);
           showToast(`${message.targetName} declined your challenge`, "error");
           break;
-
-        case "pong":
-          // Heartbeat response
-          console.log("Received pong");
-          break;
       }
     });
 

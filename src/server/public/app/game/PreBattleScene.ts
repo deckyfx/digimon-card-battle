@@ -31,6 +31,9 @@ export class PreBattleScene extends Phaser.Scene {
   private player1Turn: "1st" | "2nd" | null = null;
   private player2Turn: "1st" | "2nd" | null = null;
 
+  // Battle start data to pass to InBattleScene
+  private battleStartData: any = null;
+
   constructor() {
     super({ key: "PreBattleScene" });
   }
@@ -275,6 +278,9 @@ export class PreBattleScene extends Phaser.Scene {
 
       onBattleStart: (data) => {
         console.log("🎮 Battle starting:", data);
+
+        // Store battle start data to pass to InBattleScene
+        this.battleStartData = data;
 
         // Disable card interactions (but keep them visible)
         this.turnCard1?.disableInteraction();
@@ -623,8 +629,11 @@ export class PreBattleScene extends Phaser.Scene {
     // Clean up turn selection if still visible
     this.hideTurnSelection();
 
-    // Transfer WebSocket to next scene
-    this.scene.start("InBattleScene", { battleWS: this.battleWS });
+    // Transfer WebSocket and battle start data to next scene
+    this.scene.start("InBattleScene", {
+      battleWS: this.battleWS,
+      battleStartData: this.battleStartData,
+    });
   }
 
   shutdown() {

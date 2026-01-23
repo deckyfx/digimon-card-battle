@@ -67,39 +67,57 @@ class CardData {
 
   /**
    * Internal method to fetch cards from the API using EdenTreaty
-   * Loads ALL cards by requesting with a large limit
+   * Loads ALL cards by batch loading with pagination (100 cards per page)
    */
   private async fetchCards(): Promise<void> {
     try {
-      // Fetch all cards (use large limit to get all at once)
-      const [response, error] = await tryEdenApi(() =>
-        Eden.api["master-cards"].get({
-          query: {
-            limit: 1000, // Get all cards in one request
-          },
-        })
-      );
+      const CARDS_PER_PAGE = 100;
+      let currentPage = 1;
+      let totalLoaded = 0;
 
-      if (error) {
-        throw new Error(`Failed to load cards: ${error.message}`);
-      }
-
-      const masterCards = response.data;
-
-      // Store cards in Map for O(1) lookup with computed properties
       this.cards.clear();
-      for (const masterCard of masterCards) {
-        // Add computed properties
-        const card: Card = {
-          ...masterCard,
-          isDigimon: masterCard.type === "digimon",
-          isOption: masterCard.type === "option",
-        };
-        this.cards.set(card.number, card);
+
+      // Batch load cards until we get a page with fewer than 100 cards
+      while (true) {
+        const [response, error] = await tryEdenApi(() =>
+          Eden.api["master-cards"].get({
+            query: {
+              page: currentPage,
+              limit: CARDS_PER_PAGE,
+            },
+          })
+        );
+
+        if (error) {
+          throw new Error(`Failed to load cards (page ${currentPage}): ${error.message}`);
+        }
+
+        const masterCards = response.data;
+
+        // Store cards in Map for O(1) lookup with computed properties
+        for (const masterCard of masterCards) {
+          // Add computed properties
+          const card: Card = {
+            ...masterCard,
+            isDigimon: masterCard.type === "digimon",
+            isOption: masterCard.type === "option",
+          };
+          this.cards.set(card.number, card);
+        }
+
+        totalLoaded += masterCards.length;
+        console.log(`[CardData] Loaded page ${currentPage}: ${masterCards.length} cards (total: ${totalLoaded})`);
+
+        // If we received fewer than CARDS_PER_PAGE, we've reached the last page
+        if (masterCards.length < CARDS_PER_PAGE) {
+          break;
+        }
+
+        currentPage++;
       }
 
       this.loaded = true;
-      console.log(`[CardData] Loaded ${this.cards.size} cards via EdenTreaty`);
+      console.log(`[CardData] Finished loading ${this.cards.size} cards via EdenTreaty (${currentPage} pages)`);
     } catch (error) {
       console.error("[CardData] Failed to load cards:", error);
       this.loadPromise = null; // Allow retry

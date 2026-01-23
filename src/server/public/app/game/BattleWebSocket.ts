@@ -7,6 +7,8 @@ import type {
   TurnSelectionPromptMessage,
   TurnOrderResultMessage,
   BattleStartMessage,
+  GameStateInitMessage,
+  CardDrawnMessage,
 } from "@plugins/websocketBattle";
 
 /**
@@ -22,6 +24,9 @@ export interface BattleWebSocketHandlers {
   onTurnSelectionWaiting?: (message: string) => void;
   onTurnOrderResult?: (data: TurnOrderResultMessage) => void;
   onBattleStart?: (data: BattleStartMessage) => void;
+  onInBattleWaiting?: (message: string) => void;
+  onGameStateInit?: (data: GameStateInitMessage) => void;
+  onCardDrawn?: (data: CardDrawnMessage) => void;
   onOpponentLeft?: (message: string) => void;
   onError?: (message: string) => void;
   onPong?: () => void;
@@ -119,6 +124,20 @@ export class BattleWebSocket {
           this.handlers.onBattleStart?.(message);
           break;
 
+        case "in_battle_waiting":
+          this.handlers.onInBattleWaiting?.(message.message);
+          break;
+
+        case "game_state_init":
+          console.log("🎴 Received game_state_init with shuffled decks");
+          this.handlers.onGameStateInit?.(message);
+          break;
+
+        case "card_drawn":
+          console.log(`🃏 Card drawn: Player ${message.playerId}, Slot ${message.handSlot}`);
+          this.handlers.onCardDrawn?.(message);
+          break;
+
         case "opponent_left":
           this.handlers.onOpponentLeft?.(message.message);
           // Emit event to EventBus for React to handle navigation
@@ -129,15 +148,6 @@ export class BattleWebSocket {
           this.handlers.onError?.(message.message);
           // Emit error event to EventBus
           EventBus.emit('battle:error', { message: message.message });
-          break;
-
-        case "ping":
-          // Server sent ping, respond with pong
-          this.send({ type: "pong" });
-          break;
-
-        case "pong":
-          this.handlers.onPong?.();
           break;
 
         default:
@@ -213,13 +223,6 @@ export class BattleWebSocket {
   }
 
   /**
-   * Send ping
-   */
-  ping(): void {
-    this.send({ type: "ping" });
-  }
-
-  /**
    * Check if connected
    */
   isConnectionActive(): boolean {
@@ -231,6 +234,31 @@ export class BattleWebSocket {
    */
   getPlayerId(): string | null {
     return this.playerId;
+  }
+
+  /**
+   * Update handlers (allows scenes to register their own handlers)
+   */
+  updateHandlers(newHandlers: Partial<BattleWebSocketHandlers>): void {
+    this.handlers = { ...this.handlers, ...newHandlers };
+  }
+
+  /**
+   * Send in-battle ready signal to server
+   */
+  sendInBattleReady(): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error("Cannot send in_battle_ready: missing socketId, playerId, or roomId");
+      return;
+    }
+
+    console.log("📤 Sending in_battle_ready signal to server");
+    this.send({
+      type: "in_battle_ready",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+    });
   }
 
   /**

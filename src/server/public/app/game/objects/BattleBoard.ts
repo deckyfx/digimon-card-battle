@@ -32,13 +32,14 @@ export interface GameDataFromAPI {
 
 /**
  * Transformed game data with full card data (used internally by BattleBoard)
+ * Decks include uniqueId from server for tracking individual card instances
  */
 export interface GameData {
   roomId: string;
   me: {
     id: string;
     name: string;
-    deck: CardData[]; // Full card data
+    deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
     socketId: string | null;
@@ -46,7 +47,7 @@ export interface GameData {
   opponent: {
     id: string;
     name: string;
-    deck: CardData[]; // Full card data
+    deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
     socketId: string | null;
@@ -96,6 +97,34 @@ export interface ClientCard {
  * CardInfo position type for zones
  */
 export type CardInfoPosition = "top" | "bottom" | "none";
+
+/**
+ * Animation event types for the animation queue
+ */
+export type AnimationEventType =
+  | "card_drawn"
+  | "card_played"
+  | "card_attacked"
+  | "card_damaged"
+  | "card_destroyed"
+  | "card_discarded";
+
+/**
+ * Animation event for queue system
+ */
+export interface AnimationEvent {
+  type: AnimationEventType;
+  data: any; // Event-specific data
+}
+
+/**
+ * Card drawn animation data
+ */
+export interface CardDrawnData {
+  playerId: string;
+  cardUniqueId: string;
+  handSlot: number;
+}
 
 /**
  * UI Zone definitions for the battle board
@@ -818,6 +847,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private playerCards: ClientCard[] = [];
   private opponentCards: ClientCard[] = [];
 
+  // Animation queue system - prevents animations from overlapping
+  private animationQueue: AnimationEvent[] = [];
+  private isProcessingQueue: boolean = false;
+
   // Derived counts from card positions
   private get playerDeckCount(): number {
     return this.playerCards.filter((c) => c.position === "deck").length;
@@ -902,16 +935,70 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.opponentInfo2Text.setText(`Deck: Opponent Deck`);
     }
 
-    console.log(
-      `📦 [BattleBoard] Player deck: ${this.gameData.me.deck.length} cards`,
-    );
-    console.log(
-      `📦 [BattleBoard] Opponent deck: ${this.gameData.opponent.deck.length} cards`,
-    );
+    // Deck data will be loaded by BattleGame server-side
+    // Client receives deck updates via WebSocket during battle
+    if (this.gameData.me.deck && this.gameData.opponent.deck) {
+      console.log(
+        `📦 [BattleBoard] Player deck: ${this.gameData.me.deck.length} cards`,
+      );
+      console.log(
+        `📦 [BattleBoard] Opponent deck: ${this.gameData.opponent.deck.length} cards`,
+      );
 
-    // Initialize decks with full CardData
-    this.initializePlayerCards(this.gameData.me.deck);
-    this.initializeOpponentCards(this.gameData.opponent.deck);
+      // Initialize decks with full CardData
+      this.initializePlayerCards(this.gameData.me.deck);
+      this.initializeOpponentCards(this.gameData.opponent.deck);
+
+      // Render card objects on the board
+      this.renderPlayerCards();
+      this.renderOpponentCards();
+
+      // Update deck count display
+      this.updateDeckCountText();
+    } else {
+      console.log(
+        `⏳ [BattleBoard] Deck data not available yet - will be loaded by BattleGame`,
+      );
+      // Initialize empty card collections
+      this.playerCards = [];
+      this.opponentCards = [];
+    }
+
+    // Set initial turn indicator position based on who goes first
+    // Get battle start data from registry (contains turn order info)
+    const battleStartData = this.scene.registry.get("battleStartData");
+    if (battleStartData) {
+      console.log("🔄 [BattleBoard] Battle start data:", battleStartData);
+
+      // Determine if "me" is player1 or player2 by checking IDs
+      // gameData structure has me.id and opponent.id
+      // battleStartData has player1TurnOrder and player2TurnOrder
+
+      // For now, we can check from the game data which player goes first
+      // If player1TurnOrder === "first", then player1 goes first
+      // We need to know if "me" is player1 or player2
+
+      // Simple approach: check if firstPlayer matches my name
+      const myName = this.gameData.me.name;
+      const opponentName = this.gameData.opponent.name;
+      const firstPlayer = battleStartData.firstPlayer;
+
+      if (firstPlayer === myName) {
+        console.log("🔄 [BattleBoard] Initial turn: Player (me) - I go first!");
+        this.switchTurn("player");
+      } else {
+        console.log("🔄 [BattleBoard] Initial turn: Opponent - They go first!");
+        this.switchTurn("opponent");
+      }
+    } else if (this.gameData.me.isTurn) {
+      console.log("🔄 [BattleBoard] Initial turn: Player (me) - fallback to isTurn");
+      this.switchTurn("player");
+    } else if (this.gameData.opponent.isTurn) {
+      console.log("🔄 [BattleBoard] Initial turn: Opponent - fallback to isTurn");
+      this.switchTurn("opponent");
+    } else {
+      console.log("⚠️ [BattleBoard] No turn information available yet (pre-game)");
+    }
 
     console.log("✅ [BattleBoard] Game data set successfully");
   }
@@ -1180,12 +1267,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   /**
    * Initialize player card collection from deck data
    */
-  private initializePlayerCards(playerDeck: CardData[]): void {
+  private initializePlayerCards(playerDeck: (CardData & { uniqueId: string })[]): void {
     console.log("🎴 [BattleBoard] Initializing player card collection...");
 
-    // Initialize player cards (30 cards) with unique IDs
-    this.playerCards = playerDeck.map((cardData, index) => ({
-      unique_id: `player-${index}`, // Unique ID for this card instance
+    // Initialize player cards (30 cards) using server's uniqueId
+    this.playerCards = playerDeck.map((cardData) => ({
+      unique_id: cardData.uniqueId, // Use server's uniqueId for tracking
       cardData,
       owner: "player" as CardOwner,
       position: "deck" as CardPosition,
@@ -1200,12 +1287,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   /**
    * Initialize opponent card collection from deck data
    */
-  private initializeOpponentCards(opponentDeck: CardData[]): void {
+  private initializeOpponentCards(opponentDeck: (CardData & { uniqueId: string })[]): void {
     console.log("🎴 [BattleBoard] Initializing opponent card collection...");
 
-    // Initialize opponent cards (30 cards) with unique IDs
-    this.opponentCards = opponentDeck.map((cardData, index) => ({
-      unique_id: `opponent-${index}`, // Unique ID for this card instance
+    // Initialize opponent cards (30 cards) using server's uniqueId
+    this.opponentCards = opponentDeck.map((cardData) => ({
+      unique_id: cardData.uniqueId, // Use server's uniqueId for tracking
       cardData,
       owner: "opponent" as CardOwner,
       position: "deck" as CardPosition,
@@ -1642,13 +1729,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
   /**
    * Draw a card from deck to specific hand position
-   * Moves top deck card to specified hand slot with animation
+   * Moves top deck card (or specific card by uniqueId) to specified hand slot with animation
    * @param owner - "player" or "opponent"
    * @param target - Target hand position (hand-0, hand-1, hand-2, hand-3)
+   * @param cardUniqueId - Optional specific card uniqueId to draw (from server event)
    */
   private drawCardToHandTarget(
     owner: "player" | "opponent",
     target: CardPosition,
+    cardUniqueId?: string,
   ): void {
     console.log(`🎯 [BattleBoard] Drawing card for ${owner} to ${target}...`);
 
@@ -1671,8 +1760,26 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       return;
     }
 
-    // Get top deck card (FIRST card in deck array - visually on top)
-    const topCard = deckCards[0];
+    // Find the card to draw - either by uniqueId (from server) or top deck card
+    let cardToDraw: ClientCard | undefined;
+    if (cardUniqueId) {
+      // Server-authoritative: find specific card by uniqueId
+      console.log(`[BattleBoard] Looking for card with uniqueId: ${cardUniqueId}`);
+      console.log(`[BattleBoard] ${owner} deck has ${deckCards.length} cards:`);
+      deckCards.slice(0, 3).forEach(c => console.log(`  - ${c.cardData.name} (${c.unique_id})`));
+
+      cardToDraw = deckCards.find((c) => c.unique_id === cardUniqueId);
+      if (!cardToDraw) {
+        console.warn(`[BattleBoard] Card ${cardUniqueId} not found in ${owner} deck`);
+        return;
+      }
+      console.log(`[BattleBoard] Found card: ${cardToDraw.cardData.name}`);
+    } else {
+      // Legacy/local mode: use top deck card
+      cardToDraw = deckCards[0];
+    }
+
+    const topCard = cardToDraw;
 
     if (!topCard) {
       console.log(`[BattleBoard] ${owner} deck has no cards`);
@@ -4367,7 +4474,118 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Called every frame if needed
    */
   public updateBoard(): void {
-    // Board update logic here
+    // Process animation queue if not already processing
+    if (!this.isProcessingQueue && this.animationQueue.length > 0) {
+      this.processNextAnimation();
+    }
+  }
+
+  // =============================================================================
+  // ANIMATION QUEUE SYSTEM
+  // =============================================================================
+
+  /**
+   * Queue a card draw animation
+   * @param playerId - Player who drew the card
+   * @param cardUniqueId - Unique ID of the card instance
+   * @param handSlot - Hand slot number (1-4)
+   */
+  public queueCardDraw(playerId: string, cardUniqueId: string, handSlot: number): void {
+    const event: AnimationEvent = {
+      type: "card_drawn",
+      data: { playerId, cardUniqueId, handSlot } as CardDrawnData,
+    };
+    this.animationQueue.push(event);
+    console.log(`📋 Queued card_drawn animation (queue size: ${this.animationQueue.length})`);
+  }
+
+  /**
+   * Process the next animation in the queue
+   * Called automatically by updateBoard() when queue is not empty
+   */
+  private async processNextAnimation(): Promise<void> {
+    if (this.animationQueue.length === 0 || this.isProcessingQueue) {
+      return;
+    }
+
+    this.isProcessingQueue = true;
+    const event = this.animationQueue.shift()!;
+
+    console.log(`🎬 Processing animation: ${event.type}`);
+
+    try {
+      switch (event.type) {
+        case "card_drawn":
+          await this.animateCardDraw(event.data as CardDrawnData);
+          break;
+
+        case "card_played":
+          // TODO: Implement card play animation
+          console.log("TODO: Implement card_played animation");
+          break;
+
+        case "card_attacked":
+          // TODO: Implement card attack animation
+          console.log("TODO: Implement card_attacked animation");
+          break;
+
+        case "card_damaged":
+          // TODO: Implement card damage animation
+          console.log("TODO: Implement card_damaged animation");
+          break;
+
+        case "card_destroyed":
+          // TODO: Implement card destroy animation
+          console.log("TODO: Implement card_destroyed animation");
+          break;
+
+        case "card_discarded":
+          // TODO: Implement card discard animation
+          console.log("TODO: Implement card_discarded animation");
+          break;
+
+        default:
+          console.warn(`Unknown animation type: ${(event as any).type}`);
+      }
+    } catch (error) {
+      console.error(`Error processing animation ${event.type}:`, error);
+    } finally {
+      this.isProcessingQueue = false;
+      console.log(`✅ Animation complete (${this.animationQueue.length} remaining)`);
+    }
+  }
+
+  /**
+   * Animate card draw from deck to hand
+   * @param data - Card draw data
+   */
+  private async animateCardDraw(data: CardDrawnData): Promise<void> {
+    const { playerId, cardUniqueId, handSlot } = data;
+
+    if (!this.gameData) {
+      console.warn("Cannot animate card draw: game data not initialized");
+      return;
+    }
+
+    // Determine if this is player or opponent based on playerId
+    const isPlayer = this.gameData.me.id === playerId;
+    const owner: CardOwner = isPlayer ? "player" : "opponent";
+
+    // Convert handSlot (1-4) to CardPosition format (hand-0 to hand-3)
+    const targetPosition: CardPosition = `hand-${handSlot - 1}` as CardPosition;
+
+    console.log(`🎴 Animating card draw for ${owner}: ${cardUniqueId} to ${targetPosition}`);
+
+    // Use existing drawCardToHandTarget method with cardUniqueId
+    this.drawCardToHandTarget(owner, targetPosition, cardUniqueId);
+
+    // Wait for animation to complete (350ms flip + 400ms move = 750ms total)
+    return new Promise((resolve) => {
+      this.scene.time.delayedCall(800, () => {
+        console.log(`✅ Card draw animation complete for ${owner}`);
+        resolve();
+      });
+    });
   }
 
   /**

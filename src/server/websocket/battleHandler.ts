@@ -125,14 +125,25 @@ export async function handleBattleMessage(
         break;
       }
 
-      case "ping": {
-        ws.send({ type: "pong" });
-        break;
-      }
+      case "in_battle_ready": {
+        // Handle in-battle ready signal from player
+        const { roomId, playerId } = message;
+        console.log(`📥 Received in_battle_ready from player ${playerId} in room ${roomId}`);
 
-      case "pong": {
-        // Client responded to our ping - connection is alive
-        // No action needed, just acknowledge
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        console.log("✅ Battle found, marking player as in-battle ready");
+        battle.setPlayerInBattleReady(playerId);
         break;
       }
 

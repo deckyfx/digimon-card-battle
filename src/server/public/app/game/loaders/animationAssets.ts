@@ -78,7 +78,7 @@ export function loadAnimationSprites(scene: Phaser.Scene, assets: AggregatedAsse
   for (const sheet of assets.spritesheets) {
     // Use key and path directly from assets() - already properly formatted
     const textureKey = sheet.key;
-    const fullPath = `/webgl/${sheet.path}`;
+    const fullPath = `${sheet.path}`;
 
     // Check if already loaded
     if (scene.textures.exists(textureKey)) {
@@ -99,7 +99,7 @@ export function loadAnimationSoundEffects(scene: Phaser.Scene, assets: Aggregate
   for (const se of assets.soundEffects) {
     // Use key and path directly from assets() - already properly formatted
     const audioKey = se.key;
-    const fullPath = `/webgl/${se.path}`;
+    const fullPath = `${se.path}`;
 
     // Check if already loaded
     if (scene.cache.audio.exists(audioKey)) {

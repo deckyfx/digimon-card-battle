@@ -24,7 +24,7 @@ export class TurnCard extends Phaser.GameObjects.Container {
     this.turnOrder = turnOrder;
 
     // Create card back (initially visible)
-    this.cardBack = scene.add.image(0, 0, "card-back");
+    this.cardBack = scene.add.image(0, 0, "assets/cards/back.png");
     this.cardBack.setDisplaySize(150, 210); // Standard card size
     this.add(this.cardBack);
 

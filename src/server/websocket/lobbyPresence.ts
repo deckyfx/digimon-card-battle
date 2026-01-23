@@ -390,10 +390,6 @@ export function handleLobbyMessage(ws: ElysiaWS, message: LobbyMessage): void {
         lobbyPresence.leave(message.socketId);
         break;
 
-      case "ping":
-        ws.send({ type: "pong" });
-        break;
-
       case "challenge":
         // Client sends socket ID + target player ID
         lobbyPresence.sendChallenge(

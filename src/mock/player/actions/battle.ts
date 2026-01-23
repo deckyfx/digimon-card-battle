@@ -108,19 +108,47 @@ export function createBattleConnectWorkflow(
               break;
 
             case "battle_start":
-              console.log(`   🎮 Battle started!`);
+              console.log(
+                `   🎮 Battle started! Transitioning to InBattleScene...`,
+              );
               console.log(
                 `   Turn order - P1: ${message.player1TurnOrder}, P2: ${message.player2TurnOrder}`,
               );
               console.log(`   First player: ${message.firstPlayer}`);
+
+              if (ctx.battleSocketId) {
+                battle.send({
+                  type: "in_battle_ready",
+                  socketId: ctx.battleSocketId,
+                  playerId: ctx.playerId!,
+                  roomId: ctx.roomId!,
+                });
+                console.log(`   📤 Sent in_battle_ready signal`);
+              }
+              break;
+
+            case "in_battle_waiting":
+              console.log(`   ⏳ Waiting for opponent to load battle scene...`);
               break;
 
             case "error":
               console.error(`   ❌ Battle error: ${message.message}`);
               break;
 
-            case "pong":
-              // Heartbeat response
+            case "game_state_init":
+              console.log("   🎴 Got Game State init");
+              break;
+
+            case "card_drawn":
+              console.log(`   🃏 Card drawn: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`);
+              break;
+
+            case "opponent_left":
+              console.log(`   🚪 ${message.message}`);
+              console.log("   Exiting MockPlayer...");
+              // Cleanup and exit
+              battle.close();
+              process.exit(0);
               break;
 
             default:

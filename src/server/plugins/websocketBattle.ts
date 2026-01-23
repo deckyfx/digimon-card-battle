@@ -5,6 +5,7 @@ import {
   handleBattleDisconnect,
 } from "../websocket/battleHandler";
 import { treaty } from "@elysiajs/eden";
+import { dbModel } from "@src/db/model";
 
 /**
  * WebSocket message schemas
@@ -34,12 +35,12 @@ const incomingSchemas = {
     roomId: t.String(),
     selectedOption: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
   }),
-  ping: t.Object({
-    type: t.Literal("ping"),
-  }),
-  pong: t.Object({
-    type: t.Literal("pong"),
-  }),
+  inBattleReady: t.Object({
+    type: t.Literal("in_battle_ready"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+  })
 } as const;
 
 // Union of all incoming messages
@@ -47,8 +48,7 @@ const battleMessageSchema = t.Union([
   incomingSchemas.connect,
   incomingSchemas.playerReady,
   incomingSchemas.turnSelection,
-  incomingSchemas.ping,
-  incomingSchemas.pong,
+  incomingSchemas.inBattleReady
 ]);
 
 // ============================================
@@ -60,6 +60,12 @@ const battlePlayerInfoSchema = t.Object({
   playerId: t.String(),
   displayName: t.String(),
   role: t.String(),
+});
+
+// InBattleCard schema (MasterCard with uniqueId for tracking individual instances)
+const inBattleCardSchema = t.Object({
+  ...dbModel.select.masterCards,
+  uniqueId: t.String(), // Format: ${cardNumber}_${playerKey}_${index}
 });
 
 const outgoingSchemas = {
@@ -121,6 +127,23 @@ const outgoingSchemas = {
     ),
     firstPlayer: t.String(),
   }),
+  inBattleWaiting: t.Object({
+    type: t.Literal("in_battle_waiting"),
+    message: t.String(),
+  }),
+  gameStateInit: t.Object({
+    type: t.Literal("game_state_init"),
+    player1Id: t.String(),
+    player1Deck: t.Array(inBattleCardSchema),
+    player2Id: t.String(),
+    player2Deck: t.Array(inBattleCardSchema),
+  }),
+  cardDrawn: t.Object({
+    type: t.Literal("card_drawn"),
+    playerId: t.String(),
+    cardUniqueId: t.String(),
+    handSlot: t.Number(),
+  }),
   opponentLeft: t.Object({
     type: t.Literal("opponent_left"),
     message: t.String(),
@@ -128,13 +151,7 @@ const outgoingSchemas = {
   error: t.Object({
     type: t.Literal("error"),
     message: t.String(),
-  }),
-  ping: t.Object({
-    type: t.Literal("ping"),
-  }),
-  pong: t.Object({
-    type: t.Literal("pong"),
-  }),
+  })
 } as const;
 
 // Union of all outgoing messages
@@ -147,10 +164,11 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.turnSelectionWaiting,
   outgoingSchemas.turnOrderResult,
   outgoingSchemas.battleStart,
+  outgoingSchemas.inBattleWaiting,
+  outgoingSchemas.gameStateInit,
+  outgoingSchemas.cardDrawn,
   outgoingSchemas.opponentLeft,
-  outgoingSchemas.error,
-  outgoingSchemas.ping,
-  outgoingSchemas.pong,
+  outgoingSchemas.error
 ]);
 
 /**
@@ -226,12 +244,19 @@ export type BattleStartMessage = Extract<
   OutgoingMessagePayload,
   { type: "battle_start" }
 >;
+export type GameStateInitMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "game_state_init" }
+>;
+export type CardDrawnMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "card_drawn" }
+>;
 export type OpponentLeftMessage = Extract<
   OutgoingMessagePayload,
   { type: "opponent_left" }
 >;
 export type ErrorMessage = Extract<OutgoingMessagePayload, { type: "error" }>;
-export type PongMessage = Extract<OutgoingMessagePayload, { type: "pong" }>;
 
 // Treaty client type for WebSocket subscription
 const apiWS = treaty<typeof websocketBattle>("localhost:3000");

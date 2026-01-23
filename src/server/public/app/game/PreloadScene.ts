@@ -144,15 +144,22 @@ export class PreloadScene extends Phaser.Scene {
 
       await cardData.load();
 
+      // Verify cards were actually loaded
+      if (cardData.count === 0) {
+        throw new Error("No cards loaded from API (received empty array)");
+      }
+
       this.cardDataLoaded = true;
       console.log(`[PreloadScene] Card data loaded: ${cardData.count} cards`);
 
       this.assetText.setText(`Loaded ${cardData.count} cards`);
     } catch (error) {
-      console.error("[PreloadScene] Failed to load card data:", error);
-      this.assetText.setText("Failed to load card data!");
+      console.error("[PreloadScene] CRITICAL: Failed to load card data:", error);
+      this.assetText.setText("CRITICAL ERROR: Failed to load card data!");
       this.assetText.setColor("#ff0000");
-      this.cardDataLoaded = true; // Continue anyway
+
+      // Show error message and stop
+      this.showCriticalError("Failed to load card data. Please refresh the page.");
     }
   }
 
@@ -295,6 +302,50 @@ export class PreloadScene extends Phaser.Scene {
       console.log("[PreloadScene] Transitioning to PreBattleScene...");
       this.scene.start("PreBattleScene");
     });
+  }
+
+  /**
+   * Show critical error that prevents battle from starting
+   */
+  private showCriticalError(message: string) {
+    const width = this.cameras.main.width;
+    const height = this.cameras.main.height;
+
+    // Clear existing UI
+    this.progressBar.clear();
+    this.progressBox.clear();
+    this.percentText.destroy();
+
+    // Show error message
+    this.loadingText.setText("CRITICAL ERROR");
+    this.loadingText.setColor("#ff0000");
+
+    const errorMsg = this.add.text(width / 2, height / 2 + 50, message, {
+      fontSize: "20px",
+      color: "#ffffff",
+      fontFamily: "Arial",
+      align: "center",
+      wordWrap: { width: 600 },
+    });
+    errorMsg.setOrigin(0.5, 0.5);
+
+    // Add instruction to check console
+    const consoleMsg = this.add.text(
+      width / 2,
+      height / 2 + 120,
+      "Check browser console (F12) for details",
+      {
+        fontSize: "16px",
+        color: "#888888",
+        fontFamily: "Arial",
+      }
+    );
+    consoleMsg.setOrigin(0.5, 0.5);
+
+    // Prevent scene from proceeding
+    this.cardDataLoaded = false;
+    this.gameDataLoaded = false;
+    this.animationsLoaded = false;
   }
 
   /**

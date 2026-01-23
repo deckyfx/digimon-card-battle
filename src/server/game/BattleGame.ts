@@ -3,6 +3,9 @@ import type { Player, PlayerDeck, PlayerPartner, MasterCard } from "@db/schema";
 import { DeckStore } from "@dbstore/DeckStore";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
+import { BattleRoomStore } from "@dbstore/BattleRoomStore";
+import type { InBattleCard } from "./types";
+import { createInBattleDeck } from "./types";
 
 /**
  * Battle game stages
@@ -30,21 +33,27 @@ export interface TurnOrderOption {
 }
 
 /**
- * Battle player data with full deck and partner information
+ * Battle player data - only essential battle information
+ * Display info (names, etc.) is already in client, no need to duplicate
  */
 export interface BattlePlayerData {
   playerId: string;
-  displayName: string;
   role: PlayerRole;
-  deck: {
-    deckId: string;
-    deckName: string;
-    cards: MasterCard[]; // Full card data, not just IDs
-  };
+  deck: InBattleCard[]; // Deck cards with uniqueId assigned
   partner: PlayerPartner;
   ws: ElysiaWS | null;
   connected: boolean;
   turnOrder?: "first" | "second"; // Assigned after turn selection
+  inBattleReady: boolean; // Client sent in_battle_ready signal
+}
+
+/**
+ * Player display data for reference (not part of battle state)
+ */
+export interface PlayerDisplayData {
+  playerId: string;
+  displayName: string;
+  role: PlayerRole;
 }
 
 /**
@@ -70,14 +79,51 @@ export interface BattleGameState {
 const TURN_SELECTION_TIMEOUT = 1002;
 
 /**
+ * Player key constants
+ */
+const P1 = "p1" as const;
+const P2 = "p2" as const;
+type PlayerKey = typeof P1 | typeof P2;
+
+/**
+ * Game state for battle (per player)
+ */
+interface PlayerGameState {
+  hand: Map<number, InBattleCard>; // Hand slots 1-4
+  deck: InBattleCard[]; // Remaining deck
+  active: InBattleCard[]; // Active Digimon stack (top = current)
+  dp: InBattleCard[]; // DP pile (max 8 cards)
+  trash: InBattleCard[]; // Discard pile
+
+  // Battle stats
+  dpTotal: number; // Total DP accumulated (max 90)
+
+  // Battle state
+  selectedAttack: "c" | "t" | "x" | null;
+  supportCard: InBattleCard | null;
+}
+
+/**
  * BattleGame class
  * Manages a single battle instance through all three stages
  */
 export class BattleGame {
   private state: BattleGameState;
   private turnSelectionTimer: NodeJS.Timeout | null = null;
-  private pingInterval: NodeJS.Timeout | null = null;
   private preBattleStarted: boolean = false; // Guard to prevent starting pre-battle twice
+  private battleStarted: boolean = false; // Guard to prevent starting battle twice
+
+  // Player display data (for reference when sending messages)
+  private player1Data: PlayerDisplayData;
+  private player2Data: PlayerDisplayData;
+
+  // Battle state tracking
+  private currentTurn: PlayerKey | null = null; // Current turn player (p1/p2)
+  private idleTurn: PlayerKey | null = null; // Idle/waiting player (p1/p2)
+
+  // Game state for each player
+  private p1GameState: PlayerGameState | null = null;
+  private p2GameState: PlayerGameState | null = null;
 
   constructor(
     roomId: string,
@@ -96,27 +142,40 @@ export class BattleGame {
       { label: "Option B", value: firstIsA ? "second" : "first" },
     ];
 
+    // Store player display data for reference
+    this.player1Data = {
+      playerId: challengerId,
+      displayName: challengerName,
+      role: PlayerRole.CHALLENGER,
+    };
+
+    this.player2Data = {
+      playerId: challengedId,
+      displayName: challengedName,
+      role: PlayerRole.CHALLENGED,
+    };
+
     this.state = {
       battleId,
       roomId,
       stage: BattleStage.PRE_BATTLE,
       player1: {
         playerId: challengerId,
-        displayName: challengerName,
         role: PlayerRole.CHALLENGER,
-        deck: { deckId: "", deckName: "", cards: [] },
+        deck: [],
         partner: {} as PlayerPartner,
         ws: null,
         connected: false,
+        inBattleReady: false,
       },
       player2: {
         playerId: challengedId,
-        displayName: challengedName,
         role: PlayerRole.CHALLENGED,
-        deck: { deckId: "", deckName: "", cards: [] },
+        deck: [],
         partner: {} as PlayerPartner,
         ws: null,
         connected: false,
+        inBattleReady: false,
       },
       turnOrderOptions,
       turnSelectionDeadline: null,
@@ -159,7 +218,7 @@ export class BattleGame {
     if (this.state.player1.playerId === playerId) {
       this.state.player1.ws = ws;
       this.state.player1.connected = true;
-      console.log(`🔌 Player 1 (${this.state.player1.displayName}) connected`);
+      console.log(`🔌 Player 1 (${playerId}) connected`);
       this.checkBothPlayersConnected();
       return true;
     }
@@ -167,7 +226,7 @@ export class BattleGame {
     if (this.state.player2.playerId === playerId) {
       this.state.player2.ws = ws;
       this.state.player2.connected = true;
-      console.log(`🔌 Player 2 (${this.state.player2.displayName}) connected`);
+      console.log(`🔌 Player 2 (${playerId}) connected`);
       this.checkBothPlayersConnected();
       return true;
     }
@@ -183,13 +242,13 @@ export class BattleGame {
     if (this.state.player1.playerId === playerId) {
       this.state.player1.ws = null;
       this.state.player1.connected = false;
-      console.log(`🔌 Player 1 (${this.state.player1.displayName}) disconnected`);
+      console.log(`🔌 Player 1 (${playerId}) disconnected`);
     }
 
     if (this.state.player2.playerId === playerId) {
       this.state.player2.ws = null;
       this.state.player2.connected = false;
-      console.log(`🔌 Player 2 (${this.state.player2.displayName}) disconnected`);
+      console.log(`🔌 Player 2 (${playerId}) disconnected`);
     }
   }
 
@@ -210,9 +269,6 @@ export class BattleGame {
     this.preBattleStarted = true;
     console.log(`✅ Both players connected to battle ${this.state.battleId}`);
 
-    // Start periodic ping to keep connection alive
-    this.startPingInterval();
-
     // Notify both players they're connected and ready
     this.sendToPlayer(this.state.player1.playerId, {
       type: "both_ready",
@@ -224,9 +280,6 @@ export class BattleGame {
       message: "Both players connected! Preparing battle...",
       roomId: this.state.roomId,
     });
-
-    // Load player data (decks and partners)
-    await this.loadPlayerData();
 
     // Send pre-battle data to both players
     this.broadcastPreBattleData();
@@ -242,62 +295,22 @@ export class BattleGame {
   async startPreBattle(): Promise<void> {
     // Guard: Only start pre-battle once
     if (this.preBattleStarted) {
-      console.log(`⏭️ Pre-battle already started for ${this.state.battleId} - skipping duplicate call`);
+      console.log(
+        `⏭️ Pre-battle already started for ${this.state.battleId} - skipping duplicate call`,
+      );
       return;
     }
 
     this.preBattleStarted = true;
-    console.log(`🔄 Starting pre-battle sequence for ${this.state.battleId}...`);
-
-    // Start periodic ping to keep connection alive
-    this.startPingInterval();
-
-    // Load player data (decks and partners)
-    await this.loadPlayerData();
+    console.log(
+      `🔄 Starting pre-battle sequence for ${this.state.battleId}...`,
+    );
 
     // Send pre-battle data to both players
     this.broadcastPreBattleData();
 
     // Start turn selection process
     this.startTurnSelection();
-  }
-
-  /**
-   * Start periodic ping to keep WebSocket connection alive
-   */
-  private startPingInterval(): void {
-    // Ping every 30 seconds
-    this.pingInterval = setInterval(() => {
-      this.sendPingToPlayers();
-    }, 30000);
-
-    console.log(`🏓 Started ping interval for battle ${this.state.battleId}`);
-  }
-
-  /**
-   * Send ping to both players
-   */
-  private sendPingToPlayers(): void {
-    if (this.state.player1.ws) {
-      this.state.player1.ws.send({ type: "ping" });
-    }
-    if (this.state.player2.ws) {
-      this.state.player2.ws.send({ type: "ping" });
-    }
-  }
-
-  /**
-   * Load player data (active deck + partner)
-   * TODO: Complete implementation - for now just logs
-   */
-  private async loadPlayerData(): Promise<void> {
-    console.log(`📦 Loading player data...`);
-
-    // TODO: Implement proper deck and partner loading
-    // For now, just mark as loaded with dummy data
-    console.log(`✅ Player data loaded (TODO: implement full loading)`);
-    console.log(`   P1: ${this.state.player1.displayName}`);
-    console.log(`   P2: ${this.state.player2.displayName}`);
   }
 
   /**
@@ -309,16 +322,8 @@ export class BattleGame {
       stage: this.state.stage,
       opponent: {
         // Send opponent info (not full deck!)
-        player1: {
-          playerId: this.state.player1.playerId,
-          displayName: this.state.player1.displayName,
-          role: this.state.player1.role,
-        },
-        player2: {
-          playerId: this.state.player2.playerId,
-          displayName: this.state.player2.displayName,
-          role: this.state.player2.role,
-        },
+        player1: this.player1Data,
+        player2: this.player2Data,
       },
     };
 
@@ -347,7 +352,7 @@ export class BattleGame {
     // Send waiting message to challenger (Player 1)
     this.sendToPlayer(this.state.player1.playerId, {
       type: "turn_selection_waiting",
-      message: `Waiting for ${this.state.player2.displayName} to choose turn order...`,
+      message: `Waiting for ${this.player2Data.displayName} to choose turn order...`,
     });
 
     // Start auto-select timer
@@ -360,7 +365,9 @@ export class BattleGame {
   /**
    * Handle turn selection from challenged player
    */
-  handleTurnSelection(selectedOption: "Option A" | "Option B"): void {
+  async handleTurnSelection(
+    selectedOption: "Option A" | "Option B",
+  ): Promise<void> {
     // Clear timeout
     if (this.turnSelectionTimer) {
       clearTimeout(this.turnSelectionTimer);
@@ -387,14 +394,478 @@ export class BattleGame {
     }
 
     console.log(`✅ Turn order determined:`);
-    console.log(`   ${this.state.player1.displayName}: ${this.state.player1.turnOrder}`);
-    console.log(`   ${this.state.player2.displayName}: ${this.state.player2.turnOrder}`);
+    console.log(
+      `   ${this.player1Data.displayName}: ${this.state.player1.turnOrder}`,
+    );
+    console.log(
+      `   ${this.player2Data.displayName}: ${this.state.player2.turnOrder}`,
+    );
 
     // Broadcast turn order result
     this.broadcastTurnOrderResult();
 
-    // TODO: Transition to IN_BATTLE stage
-    console.log(`🎮 Pre-battle complete! Ready to start battle...`);
+    console.log(`🎮 Pre-battle complete! Battle started.`);
+
+    // Start the battle (await async initialization)
+    await this.startBattle();
+  }
+
+  /**
+   * Start the battle
+   * Guards against double calls - will only execute once
+   */
+  private async startBattle(): Promise<void> {
+    // Guard: prevent double start
+    if (this.battleStarted) {
+      console.log(
+        `⏭️ Battle already started for room ${this.state.roomId} - skipping duplicate call`,
+      );
+      return;
+    }
+
+    this.battleStarted = true;
+    console.log(`🎮 Battle Started for room: ${this.state.roomId}`);
+
+    // Load player data from database
+    await this.loadPlayerData();
+
+    // Initialize game state for both players
+    this.initializeGameState();
+
+    // DON'T broadcast game state yet - wait for clients to send in_battle_ready
+    console.log(
+      `⏳ Waiting for both players to send in_battle_ready signal...`,
+    );
+
+    // Set current turn and idle turn
+    this.currentTurn = this.state.player1.turnOrder === "first" ? P1 : P2;
+    this.idleTurn = this.state.player1.turnOrder === "first" ? P2 : P1;
+
+    // Get display data for logging
+    const firstPlayerData = this.getPlayerDisplayData(this.currentTurn);
+    const secondPlayerData = this.getPlayerDisplayData(this.idleTurn);
+
+    console.log(`📋 Turn order:`);
+    console.log(`   1st: ${firstPlayerData.displayName} (${this.currentTurn})`);
+    console.log(`   2nd: ${secondPlayerData.displayName} (${this.idleTurn})`);
+  }
+
+  /**
+   * Load player data (active deck + partner)
+   * Loads decks and partners from database
+   */
+  private async loadPlayerData(): Promise<void> {
+    console.log(`📦 Loading player data...`);
+
+    // Get room data to access player info
+    const room = await BattleRoomStore.getRoomById(this.state.roomId);
+
+    if (!room) {
+      throw new Error(`Battle room not found: ${this.state.roomId}`);
+    }
+
+    // Load Player 1 data
+    console.log(`   Loading P1 (${room.player1.displayName})...`);
+    if (room.player1.activeDeckId) {
+      const p1DeckCardIds = await DeckStore.getDeckCards(
+        room.player1.activeDeckId,
+      );
+
+      // Fetch each card individually
+      const p1DeckCards: MasterCard[] = [];
+      for (const cardId of p1DeckCardIds) {
+        const card = await MasterCardStore.findByNumber(cardId);
+        if (card) {
+          p1DeckCards.push(card);
+        }
+      }
+
+      // Convert to InBattleCard with uniqueId assigned
+      const p1InBattleDeck = createInBattleDeck(p1DeckCards, P1);
+
+      this.state.player1.deck = p1InBattleDeck;
+      console.log(
+        `      Deck: ${p1InBattleDeck.length} cards (with uniqueId assigned)`,
+      );
+    } else {
+      console.warn(`      ⚠️ P1 has no active deck!`);
+    }
+
+    const p1Partners = await PlayerPartnerStore.getPlayerPartners(
+      room.player1Id,
+    );
+    if (p1Partners.length > 0) {
+      this.state.player1.partner = p1Partners[0]!; // Use first partner for now
+      console.log(`      Partner: Level ${p1Partners[0]!.level}`);
+    }
+
+    // Load Player 2 data
+    console.log(`   Loading P2 (${room.player2.displayName})...`);
+    if (room.player2.activeDeckId) {
+      const p2DeckCardIds = await DeckStore.getDeckCards(
+        room.player2.activeDeckId,
+      );
+
+      // Fetch each card individually
+      const p2DeckCards: MasterCard[] = [];
+      for (const cardId of p2DeckCardIds) {
+        const card = await MasterCardStore.findByNumber(cardId);
+        if (card) {
+          p2DeckCards.push(card);
+        }
+      }
+
+      // Convert to InBattleCard with uniqueId assigned
+      const p2InBattleDeck = createInBattleDeck(p2DeckCards, P2);
+
+      this.state.player2.deck = p2InBattleDeck;
+      console.log(
+        `      Deck: ${p2InBattleDeck.length} cards (with uniqueId assigned)`,
+      );
+    } else {
+      console.warn(`      ⚠️ P2 has no active deck!`);
+    }
+
+    const p2Partners = await PlayerPartnerStore.getPlayerPartners(
+      room.player2Id,
+    );
+    if (p2Partners.length > 0) {
+      this.state.player2.partner = p2Partners[0]!; // Use first partner for now
+      console.log(`      Partner: Level ${p2Partners[0]!.level}`);
+    }
+
+    console.log(`✅ Player data loaded`);
+  }
+
+  /**
+   * Initialize game state for both players
+   * Sets up decks, hands, and battle stats
+   */
+  private initializeGameState(): void {
+    console.log(`🎴 Initializing game state...`);
+
+    // Clone decks (don't modify original deck data)
+    const p1Deck = [...this.state.player1.deck];
+    const p2Deck = [...this.state.player2.deck];
+
+    // Shuffle decks
+    this.shuffleDeck(p1Deck);
+    this.shuffleDeck(p2Deck);
+
+    // Initialize P1 game state
+    this.p1GameState = {
+      hand: new Map(),
+      deck: p1Deck,
+      active: [],
+      dp: [],
+      trash: [],
+      dpTotal: 0,
+      selectedAttack: null,
+      supportCard: null,
+    };
+
+    // Initialize P2 game state
+    this.p2GameState = {
+      hand: new Map(),
+      deck: p2Deck,
+      active: [],
+      dp: [],
+      trash: [],
+      dpTotal: 0,
+      selectedAttack: null,
+      supportCard: null,
+    };
+
+    console.log(`✅ Game state initialized`);
+    console.log(`   P1 deck: ${p1Deck.length} cards`);
+    console.log(`   P2 deck: ${p2Deck.length} cards`);
+  }
+
+  /**
+   * Shuffle a deck using Fisher-Yates algorithm
+   */
+  private shuffleDeck(deck: InBattleCard[]): void {
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const temp = deck[i];
+      deck[i] = deck[j]!;
+      deck[j] = temp!;
+    }
+  }
+
+  /**
+   * Get game state by player key
+   */
+  private getGameState(key: PlayerKey): PlayerGameState {
+    const gameState = key === P1 ? this.p1GameState : this.p2GameState;
+    if (!gameState) {
+      throw new Error(`Game state not initialized for ${key}`);
+    }
+    return gameState;
+  }
+
+  /**
+   * Draw a card from deck to hand at specific slot
+   * Returns the card if successfully drew, null if deck is empty
+   */
+  private drawCardToHand(playerKey: PlayerKey, slot: number): InBattleCard | null {
+    const gameState = this.getGameState(playerKey);
+
+    // Check if deck is empty
+    if (gameState.deck.length === 0) {
+      console.log(`❌ Cannot draw - ${playerKey} deck is empty`);
+      return null;
+    }
+
+    // Draw card from top of deck
+    const card = gameState.deck.pop()!;
+    gameState.hand.set(slot, card);
+
+    console.log(`🃏 ${playerKey} drew card to slot ${slot}: ${card.name} (${card.uniqueId})`);
+    return card;
+  }
+
+  /**
+   * Discard a card from hand to trash
+   */
+  private discardCardFromHand(playerKey: PlayerKey, slot: number): void {
+    const gameState = this.getGameState(playerKey);
+
+    const card = gameState.hand.get(slot);
+    if (!card) {
+      console.warn(`⚠️ No card in slot ${slot} to discard`);
+      return;
+    }
+
+    gameState.hand.delete(slot);
+    gameState.trash.push(card);
+
+    console.log(`🗑️ ${playerKey} discarded ${card.name} from slot ${slot}`);
+  }
+
+  /**
+   * Check if player has any Digimon in hand
+   */
+  private hasDigimonInHand(playerKey: PlayerKey): boolean {
+    const gameState = this.getGameState(playerKey);
+
+    for (const card of gameState.hand.values()) {
+      if (card.type === "digimon") {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /**
+   * Check if player has any Digimon (in hand or active)
+   */
+  private hasAnyDigimon(playerKey: PlayerKey): boolean {
+    const gameState = this.getGameState(playerKey);
+    return this.hasDigimonInHand(playerKey) || gameState.active.length > 0;
+  }
+
+  // =============================================================================
+  // BATTLE FLOW PHASES (based on legacy BattleServer.ts logic)
+  // =============================================================================
+
+  /**
+   * Phase 1: Drawing Phase
+   * - Player draws cards to fill hand (slots 1-4)
+   * - Check for auto-loss (no cards to draw, no Digimon)
+   * - Force redraw if no Digimon in hand
+   * - Ask player: "Redraw" or "Keep"
+   */
+  private async phaseDrawing(): Promise<void> {
+    const turn = this.currentTurn!;
+    const idle = this.idleTurn!;
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    const gameState = this.getGameState(turn);
+
+    console.log(
+      `🎴 [Phase 1] Drawing Phase - ${turnPlayerData.displayName}'s turn`,
+    );
+
+    // Step 1: Draw cards to fill hand (slots 1-4)
+    let drewAtLeastOne = false;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    for (let slot = 1; slot <= 4; slot++) {
+      // Only draw if slot is empty
+      if (!gameState.hand.has(slot)) {
+        const card = this.drawCardToHand(turn, slot);
+        if (card) {
+          drewAtLeastOne = true;
+
+          // Send card_drawn event to both players
+          const message = {
+            type: "card_drawn" as const,
+            playerId: turnPlayer.playerId,
+            cardUniqueId: card.uniqueId,
+            handSlot: slot,
+          };
+          this.sendToPlayer(this.state.player1.playerId, message);
+          this.sendToPlayer(this.state.player2.playerId, message);
+        }
+      }
+    }
+
+    // Step 2: Check for auto-loss
+    if (!drewAtLeastOne && !this.hasAnyDigimon(turn)) {
+      console.log(
+        `💀 ${turnPlayerData.displayName} has no Digimon and cannot draw - AUTO LOSS`,
+      );
+      this.declareWinner(idle, turn, "Opponent has no Digimon to fight with!");
+      return;
+    }
+
+    // Step 3: Check if has any Digimon in hand
+    const hasDigimon = this.hasDigimonInHand(turn);
+
+    // Step 4: Force redraw if no Digimon
+    if (!hasDigimon) {
+      console.log(
+        `🔄 ${turnPlayerData.displayName} has no Digimon in hand - FORCED REDRAW`,
+      );
+
+      // Discard all cards from hand
+      const slots = Array.from(gameState.hand.keys());
+      for (const slot of slots) {
+        this.discardCardFromHand(turn, slot);
+      }
+
+      // TODO: Send discard events to both players
+      // (so clients can animate and update their visual state)
+
+      // Recurse to draw again
+      await this.phaseDrawing();
+      return;
+    }
+
+    // Step 5: Ask player to keep or redraw
+    // TODO: Implement WebSocket prompt system
+    // For now, just log and proceed
+    console.log(
+      `✅ ${turnPlayerData.displayName} has ${gameState.hand.size} cards with at least one Digimon`,
+    );
+    console.log(`   TODO: Ask player "Keep" or "Redraw"`);
+
+    // TODO: Proceed to Select Digimon Phase (not implemented yet)
+    console.log(`🎯 Drawing Phase complete - next: Select Digimon Phase`);
+  }
+
+  /**
+   * Helper: Get player by key (p1/p2)
+   */
+  private getPlayerByKey(key: typeof P1 | typeof P2): BattlePlayerData {
+    return key === P1 ? this.state.player1 : this.state.player2;
+  }
+
+  /**
+   * Helper: Get player display data by key (p1/p2)
+   */
+  private getPlayerDisplayData(key: typeof P1 | typeof P2): PlayerDisplayData {
+    return key === P1 ? this.player1Data : this.player2Data;
+  }
+
+  /**
+   * Declare winner and end battle
+   */
+  private declareWinner(
+    winner: PlayerKey,
+    loser: PlayerKey,
+    reason: string,
+  ): void {
+    const winnerData = this.getPlayerDisplayData(winner);
+    const loserData = this.getPlayerDisplayData(loser);
+
+    console.log(`🏆 WINNER: ${winnerData.displayName}`);
+    console.log(`   Reason: ${reason}`);
+
+    // TODO: Send battle end message to both players
+    // TODO: Update battle history in database
+    // TODO: Clean up battle resources
+  }
+
+  /**
+   * Broadcast initial game state to both players
+   * Sends shuffled deck arrays so clients can render visuals
+   * Both players receive BOTH decks to render opponent's deck back
+   */
+  private broadcastInitialGameState(): void {
+    console.log(`📡 Broadcasting shuffled decks to both players...`);
+
+    const p1State = this.p1GameState!;
+    const p2State = this.p2GameState!;
+
+    // Send the actual shuffled deck arrays (with uniqueId)
+    // Both players get both decks for rendering
+    // Include player IDs so clients can determine which deck is theirs
+    const gameStateMessage = {
+      type: "game_state_init",
+      player1Id: this.state.player1.playerId,
+      player1Deck: p1State.deck, // InBattleCard[] with uniqueId
+      player2Id: this.state.player2.playerId,
+      player2Deck: p2State.deck, // InBattleCard[] with uniqueId
+    };
+
+    console.log(
+      `   P1 (${this.state.player1.playerId}): ${p1State.deck.length} cards (shuffled)`,
+    );
+    console.log(
+      `   P2 (${this.state.player2.playerId}): ${p2State.deck.length} cards (shuffled)`,
+    );
+
+    // Send to both players
+    this.sendToPlayer(this.state.player1.playerId, gameStateMessage);
+    this.sendToPlayer(this.state.player2.playerId, gameStateMessage);
+
+    console.log(`✅ Shuffled decks broadcasted`);
+
+    this.phaseDrawing();
+  }
+
+  /**
+   * Handle in-battle ready signal from player
+   * Broadcasts game state when both players are ready
+   *
+   * @param playerId - Player ID who sent ready signal
+   * @returns True if both players are ready, false otherwise
+   */
+  public setPlayerInBattleReady(playerId: string): boolean {
+    console.log(`📥 Player ${playerId} sent in_battle_ready signal`);
+
+    // Mark player as ready
+    if (this.state.player1.playerId === playerId) {
+      this.state.player1.inBattleReady = true;
+    } else if (this.state.player2.playerId === playerId) {
+      this.state.player2.inBattleReady = true;
+    } else {
+      console.error(`❌ Unknown player ID: ${playerId}`);
+      return false;
+    }
+
+    // Check if both players are ready
+    const bothReady =
+      this.state.player1.inBattleReady && this.state.player2.inBattleReady;
+
+    if (bothReady) {
+      console.log(
+        `✅ Both players in-battle ready! Broadcasting game state...`,
+      );
+      this.broadcastInitialGameState();
+    } else {
+      console.log(`⏳ Waiting for other player to be in-battle ready...`);
+      // Send waiting message to the ready player
+      const message = {
+        type: "in_battle_waiting",
+        message: "Waiting for opponent to load battle scene...",
+      };
+      this.sendToPlayer(playerId, message);
+    }
+
+    return bothReady;
   }
 
   /**
@@ -407,8 +878,8 @@ export class BattleGame {
       player2TurnOrder: this.state.player2.turnOrder,
       firstPlayer:
         this.state.player1.turnOrder === "first"
-          ? this.state.player1.displayName
-          : this.state.player2.displayName,
+          ? this.player1Data.displayName
+          : this.player2Data.displayName,
     };
 
     console.log(`🎮 Broadcasting battle_start to both players`);
@@ -439,12 +910,6 @@ export class BattleGame {
     if (this.turnSelectionTimer) {
       clearTimeout(this.turnSelectionTimer);
       this.turnSelectionTimer = null;
-    }
-
-    if (this.pingInterval) {
-      clearInterval(this.pingInterval);
-      this.pingInterval = null;
-      console.log(`🏓 Stopped ping interval for battle ${this.state.battleId}`);
     }
 
     console.log(`🧹 Battle ${this.state.battleId} cleaned up`);
