@@ -485,7 +485,8 @@ export class PreBattleScene extends Phaser.Scene {
   }
 
   /**
-   * Update player name labels with turn order
+   * Store turn order data (for VS animation)
+   * Player names remain unchanged - turn order is shown separately in VS animation
    */
   updatePlayerTurnLabels(firstPlayerName: string) {
     if (!this.battleData?.matchData) return;
@@ -497,15 +498,7 @@ export class PreBattleScene extends Phaser.Scene {
     this.player1Turn = firstPlayerName === player1Name ? "1st" : "2nd";
     this.player2Turn = firstPlayerName === player2Name ? "1st" : "2nd";
 
-    // Update labels
-    if (this.player1Label) {
-      this.player1Label.setText(`${player1Name} (${this.player1Turn} Turn)`);
-    }
-
-    if (this.player2Label) {
-      this.player2Label.setText(`${player2Name} (${this.player2Turn} Turn)`);
-    }
-
+    // Don't update labels - turn order is shown separately in VS animation
     console.log(`🎯 Turn order: ${player1Name} = ${this.player1Turn}, ${player2Name} = ${this.player2Turn}`);
   }
 
