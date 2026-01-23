@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Eden } from "@react-app/lib/api";
 import type { Player } from "@db/schema";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Player Tools admin page component
@@ -43,20 +43,18 @@ function PlayerTools() {
 
   const loadPlayers = async () => {
     setLoading(true);
-    const [response, err] = await tryError(() => Eden.api.players.get());
+    const [data, error] = await tryEdenApi(() => Eden.api.players.get());
     setLoading(false);
 
-    if (err || response?.error || !response?.data?.success) {
-      console.error("Failed to load players:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.data?.message || "Failed to load players",
-      );
+    if (error) {
+      console.error("Failed to load players:", error);
+      setError(error.message);
       return;
     }
 
-    setPlayers(response?.data.data || []);
+    if (data?.data) {
+      setPlayers(data.data);
+    }
   };
 
   const handleGiftAllCards = async () => {
@@ -69,7 +67,7 @@ function PlayerTools() {
     setError("");
     setSuccess("");
 
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.admin.giftallcards.post({
         playerId: selectedPlayer,
         quantity: giftQuantity,
@@ -77,19 +75,15 @@ function PlayerTools() {
     );
     setGiftingAll(false);
 
-    if (err || response?.error || !response?.data?.success) {
-      console.error("Failed to gift all cards:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.data?.message || "Failed to gift all cards",
-      );
+    if (error) {
+      console.error("Failed to gift all cards:", error);
+      setError(error.message);
       return;
     }
 
-    setSuccess(response?.data.message);
-    if (response?.data.data) {
-      console.log("Gift all cards result:", response?.data.data);
+    if (data) {
+      setSuccess(data.message);
+      console.log("Gift all cards result:", data);
     }
   };
 
@@ -104,24 +98,22 @@ function PlayerTools() {
     setSuccess("");
     setShowResetConfirm(false);
 
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.admin.resetplayer.post({
         playerId: selectedPlayer,
       }),
     );
     setResetting(false);
 
-    if (err || response?.error || !response?.data?.success) {
-      console.error("Failed to reset player:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.data?.message || "Failed to reset player",
-      );
+    if (error) {
+      console.error("Failed to reset player:", error);
+      setError(error.message);
       return;
     }
 
-    setSuccess(response?.data.message);
+    if (data) {
+      setSuccess(data.message);
+    }
   };
 
   const handleBanPlayer = async () => {
@@ -146,7 +138,7 @@ function PlayerTools() {
       bannedUntil = now + banDuration * 24 * 60 * 60; // Convert days to seconds
     }
 
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.admin.banplayer.post({
         playerId: selectedPlayer,
         reason: banReason,
@@ -155,19 +147,17 @@ function PlayerTools() {
     );
     setBanning(false);
 
-    if (err || response?.error || !response?.data?.success) {
-      console.error("Failed to ban player:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.data?.message || "Failed to ban player",
-      );
+    if (error) {
+      console.error("Failed to ban player:", error);
+      setError(error.message);
       return;
     }
 
-    setSuccess(response?.data.message);
-    setBanReason("");
-    await loadPlayers(); // Reload to update ban status
+    if (data) {
+      setSuccess(data.message);
+      setBanReason("");
+      await loadPlayers(); // Reload to update ban status
+    }
   };
 
   const handleUnbanPlayer = async () => {
@@ -180,25 +170,23 @@ function PlayerTools() {
     setError("");
     setSuccess("");
 
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.admin.unbanplayer.post({
         playerId: selectedPlayer,
       }),
     );
     setUnbanning(false);
 
-    if (err || response?.error || !response?.data?.success) {
-      console.error("Failed to unban player:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.data?.message || "Failed to unban player",
-      );
+    if (error) {
+      console.error("Failed to unban player:", error);
+      setError(error.message);
       return;
     }
 
-    setSuccess(response?.data.message);
-    await loadPlayers(); // Reload to update ban status
+    if (data) {
+      setSuccess(data.message);
+      await loadPlayers(); // Reload to update ban status
+    }
   };
 
   const selectedPlayerData = players.find((p) => p.id === selectedPlayer);

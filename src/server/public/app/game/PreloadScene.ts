@@ -9,6 +9,8 @@ import { AnimationManager } from "./managers/AnimationManager";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
 import { cardData } from "./loaders/cardData";
+import { Eden } from "@react-app/lib/api";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * PreloadScene
@@ -24,6 +26,10 @@ export class PreloadScene extends Phaser.Scene {
   private assetText!: Phaser.GameObjects.Text;
   private animationsLoaded = false;
   private cardDataLoaded = false;
+  private gameDataLoaded = false;
+
+  // Game data (shared between scenes via registry)
+  private gameData: any = null;
 
   constructor() {
     super({ key: "PreloadScene" });
@@ -33,6 +39,7 @@ export class PreloadScene extends Phaser.Scene {
     console.log("[PreloadScene] Starting asset loading...");
 
     this.createLoadingUI();
+    this.loadGameData();
     this.loadCardData();
     this.loadAnimations();
     this.loadAllGameAssets();
@@ -81,6 +88,51 @@ export class PreloadScene extends Phaser.Scene {
     this.load.on("progress", this.updateProgressBar, this);
     this.load.on("fileprogress", this.updateAssetText, this);
     this.load.on("complete", this.onLoadComplete, this);
+  }
+
+  /**
+   * Load game data from API (battle room info, players, decks, partners)
+   */
+  private async loadGameData() {
+    try {
+      this.assetText.setText("Loading game data...");
+
+      // Get roomId from URL query parameters
+      const urlParams = new URLSearchParams(window.location.search);
+      const roomId = urlParams.get("roomId");
+
+      if (!roomId) {
+        console.warn("[PreloadScene] No roomId in URL, skipping game data load");
+        this.gameDataLoaded = true;
+        return;
+      }
+
+      // Fetch game data from server using tryEdenApi wrapper
+      const [data, error] = await tryEdenApi(() =>
+        Eden.api.battle["game-data"]({ roomId }).get()
+      );
+
+      if (error) {
+        throw new Error(`Failed to load game data: ${error.message}`);
+      }
+
+      this.gameData = data.data;
+
+      // Store in registry for other scenes to access
+      this.registry.set("gameData", this.gameData);
+
+      this.gameDataLoaded = true;
+      console.log(`[PreloadScene] Game data loaded for room: ${roomId}`);
+      console.log(`   Me: ${this.gameData.me.name}`);
+      console.log(`   Opponent: ${this.gameData.opponent.name}`);
+
+      this.assetText.setText(`Game data loaded`);
+    } catch (error) {
+      console.error("[PreloadScene] Failed to load game data:", error);
+      this.assetText.setText("Failed to load game data!");
+      this.assetText.setColor("#ff0000");
+      this.gameDataLoaded = true; // Continue anyway
+    }
   }
 
   /**
@@ -224,7 +276,7 @@ export class PreloadScene extends Phaser.Scene {
    * Wait for all async loading to complete before proceeding
    */
   private waitForAnimations() {
-    if (this.animationsLoaded && this.cardDataLoaded) {
+    if (this.animationsLoaded && this.cardDataLoaded && this.gameDataLoaded) {
       this.startPreBattle();
     } else {
       // Check again in 100ms

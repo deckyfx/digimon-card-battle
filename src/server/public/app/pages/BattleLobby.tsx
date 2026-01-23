@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser, usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 import Avatar from "@react-app/components/Avatar";
 import Timer from "@react-app/components/Timer";
 import type {
@@ -129,7 +129,7 @@ function BattleLobby() {
 
             // Use go-style error handling
             (async () => {
-              const [response, error] = await tryError(() =>
+              const [data, error] = await tryEdenApi(() =>
                 Eden.api.battle.rooms.post({
                   opponentId: message.challengedId,
                 })
@@ -137,13 +137,13 @@ function BattleLobby() {
 
               if (error) {
                 console.error("Failed to create battle room:", error);
-                showToast("Failed to create battle room", "error");
+                showToast(error.message, "error");
                 setOutgoingChallenge(null);
                 return;
               }
 
-              if (response?.data?.success && response.data.data) {
-                const roomId = response.data.data.roomId;
+              if (data?.data) {
+                const roomId = data.data.roomId;
                 console.log(`✅ Battle room created: ${roomId}`);
 
                 // Notify P2 via WebSocket that room is ready

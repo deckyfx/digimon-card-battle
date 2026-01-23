@@ -4,7 +4,7 @@ import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard, Player } from "@db/schema";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Give Cards page - Admin tool to give cards to players
@@ -41,28 +41,30 @@ function GiveCards() {
   }, [page, search, typeFilter, specialtyFilter, rankFilter, optionTypeFilter]);
 
   const loadPlayers = async () => {
-    const [playersRes, err] = await tryError(() => Eden.api.players.get());
+    const [data, error] = await tryEdenApi(() => Eden.api.players.get());
 
-    if (err || playersRes?.error || !playersRes?.data?.success) {
-      console.error("Failed to load players:", err);
+    if (error) {
+      console.error("Failed to load players:", error);
       setMessage({
         type: "error",
-        text: "Failed to load players",
+        text: error.message,
       });
       return;
     }
 
-    // Deduplicate players by ID (in case of duplicate data)
-    const uniquePlayers = Array.from(
-      new Map(playersRes?.data.data.map((p) => [p.id, p])).values(),
-    );
-    setPlayers(uniquePlayers);
+    if (data?.data) {
+      // Deduplicate players by ID (in case of duplicate data)
+      const uniquePlayers = Array.from(
+        new Map(data.data.map((p) => [p.id, p])).values(),
+      );
+      setPlayers(uniquePlayers);
+    }
   };
 
   const loadCards = async () => {
     setLoading(true);
 
-    const [cardsRes, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api["master-cards"].get({
         query: {
           page,
@@ -76,25 +78,27 @@ function GiveCards() {
     );
     setLoading(false);
 
-    if (err || cardsRes?.error || !cardsRes?.data?.success) {
-      console.error("Failed to load cards:", err);
+    if (error) {
+      console.error("Failed to load cards:", error);
       setMessage({
         type: "error",
-        text: "Failed to load cards",
+        text: error.message,
       });
       return;
     }
 
-    let filteredCards = cardsRes?.data.data;
+    if (data) {
+      let filteredCards = data.data;
 
-    // Apply type filter client-side if needed
-    if (typeFilter) {
-      filteredCards = filteredCards.filter((card) => card.type === typeFilter);
+      // Apply type filter client-side if needed
+      if (typeFilter) {
+        filteredCards = filteredCards.filter((card) => card.type === typeFilter);
+      }
+
+      setCards(filteredCards);
+      setTotal(data.pagination.total);
+      setTotalPages(data.pagination.totalPages);
     }
-
-    setCards(filteredCards);
-    setTotal(cardsRes?.data.pagination.total);
-    setTotalPages(cardsRes?.data.pagination.totalPages);
   };
 
   const giveCard = async (cardId: string) => {
@@ -109,7 +113,7 @@ function GiveCards() {
     setGiving(cardId);
     setMessage(null);
 
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.admin.giftcard.post({
         playerId: selectedPlayer,
         cardId,
@@ -118,10 +122,10 @@ function GiveCards() {
     );
     setGiving(null);
 
-    if (err || response?.error || !response?.data?.success) {
+    if (error) {
       setMessage({
         type: "error",
-        text: err instanceof Error ? err.message : response?.data?.message || "Failed to give card",
+        text: error.message,
       });
       return;
     }

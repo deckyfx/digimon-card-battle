@@ -21,6 +21,7 @@
  */
 
 import { Eden } from "@react-app/lib/api";
+import { tryEdenApi } from "@utils/tryEdenApi";
 import type { masterCards } from "@src/db/schema";
 
 /**
@@ -71,17 +72,19 @@ class CardData {
   private async fetchCards(): Promise<void> {
     try {
       // Fetch all cards (use large limit to get all at once)
-      const response = await Eden.api["master-cards"].get({
-        query: {
-          limit: 1000, // Get all cards in one request
-        },
-      });
+      const [response, error] = await tryEdenApi(() =>
+        Eden.api["master-cards"].get({
+          query: {
+            limit: 1000, // Get all cards in one request
+          },
+        })
+      );
 
-      if (response.error) {
-        throw new Error(`Failed to load cards: ${response.error.value}`);
+      if (error) {
+        throw new Error(`Failed to load cards: ${error.message}`);
       }
 
-      const masterCards = response.data.data;
+      const masterCards = response.data;
 
       // Store cards in Map for O(1) lookup with computed properties
       this.cards.clear();

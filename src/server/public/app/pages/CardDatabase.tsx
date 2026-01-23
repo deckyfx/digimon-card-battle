@@ -4,7 +4,7 @@ import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard } from "@db/schema";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Card Database page - Server-side pagination and filtering
@@ -48,7 +48,7 @@ function CardDatabase() {
 
   const loadCards = async () => {
     setLoading(true);
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api["master-cards"].get({
         query: {
           page,
@@ -64,15 +64,15 @@ function CardDatabase() {
     );
     setLoading(false);
 
-    if (err || response?.error) {
-      console.error("Failed to load cards:", err || response?.error);
+    if (error) {
+      console.error("Failed to load cards:", error);
       return;
     }
 
-    if (response?.data?.success) {
-      setCards(response.data.data);
-      setTotal(response.data.pagination.total);
-      setTotalPages(response.data.pagination.totalPages);
+    if (data) {
+      setCards(data.data);
+      setTotal(data.pagination.total);
+      setTotalPages(data.pagination.totalPages);
     }
   };
 

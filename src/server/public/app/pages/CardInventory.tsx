@@ -4,7 +4,7 @@ import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { CardImage } from "../components/CardImage";
 import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Card Inventory page
@@ -32,26 +32,20 @@ function CardInventory() {
     if (!player) return;
 
     setLoading(true);
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api["player-cards"]({ playerId: player.id }).get(),
     );
     setLoading(false);
 
-    if (err || response?.error) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : response?.error
-            ? String(response.error.value)
-            : "Failed to load cards",
-      );
+    if (error) {
+      setError(error.message);
       return;
     }
 
-    if (response?.data?.success && response?.data.data) {
-      setCards(response.data.data);
+    if (data?.data) {
+      setCards(data.data);
     } else {
-      setError(response?.data?.message || "Failed to load cards");
+      setError("Failed to load cards");
     }
   };
 

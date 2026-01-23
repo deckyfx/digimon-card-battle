@@ -3,7 +3,7 @@ import { useLoaderData, redirect, useNavigate } from "react-router-dom";
 import type { LoaderFunctionArgs } from "react-router-dom";
 import { usePlayer, useIsAdmin, useUser } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 import { createPhaserGame } from "@react-app/game/PhaserGame";
 import Avatar from "@react-app/components/Avatar";
 import type Phaser from "phaser";
@@ -42,21 +42,17 @@ export async function battleArenaLoader({
   console.log(`🔍 Fetching battle room data: ${roomId}`);
 
   // Fetch room data from /api/battle/rooms/:roomId
-  const [response, err] = await tryError(() =>
+  const [roomResponse, error] = await tryEdenApi(() =>
     Eden.api.battle.rooms({ roomId }).get()
   );
 
-  if (err || response?.error || !response?.data?.success || !response?.data.data) {
+  if (error || !roomResponse?.data) {
     // Network error, room not found, or other issues - redirect to lobby
-    if (err) {
-      console.error("Failed to load battle room:", err);
-    } else {
-      console.warn("Battle room not found, redirecting to lobby");
-    }
+    console.error("Failed to load battle room:", error?.message || "No data");
     throw redirect("/lobby");
   }
 
-  const roomData = response.data.data;
+  const roomData = roomResponse.data;
 
   console.log("✅ Battle room loaded:", {
     roomId: roomData.roomId,
@@ -66,24 +62,24 @@ export async function battleArenaLoader({
   });
 
   // Fetch player data for both players
-  const [player1Response, player1Err] = await tryError(() =>
+  const [player1Response, player1Error] = await tryEdenApi(() =>
     Eden.api.players({ id: roomData.player1Id }).get()
   );
-  const [player2Response, player2Err] = await tryError(() =>
+  const [player2Response, player2Error] = await tryEdenApi(() =>
     Eden.api.players({ id: roomData.player2Id }).get()
   );
 
-  if (player1Err || !player1Response?.data?.success || !player1Response?.data.data) {
-    console.error("Failed to fetch player 1 data:", player1Err);
+  if (player1Error || !player1Response?.data) {
+    console.error("Failed to fetch player 1 data:", player1Error?.message);
     throw redirect("/lobby");
   }
-  if (player2Err || !player2Response?.data?.success || !player2Response?.data.data) {
-    console.error("Failed to fetch player 2 data:", player2Err);
+  if (player2Error || !player2Response?.data) {
+    console.error("Failed to fetch player 2 data:", player2Error?.message);
     throw redirect("/lobby");
   }
 
-  const player1Name = player1Response.data.data.displayName;
-  const player2Name = player2Response.data.data.displayName;
+  const player1Name = player1Response.data.displayName;
+  const player2Name = player2Response.data.displayName;
 
   // Construct matchData from room response
   const matchData: MatchData = {

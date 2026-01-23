@@ -2,8 +2,92 @@ import Phaser from "phaser";
 import type { BattleWebSocket } from "./BattleWebSocket";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
-import { BattleBoard } from "./objects/BattleBoard";
+import { BattleBoard, type GameDataFromAPI, type GameData } from "./objects/BattleBoard";
 import { CardInfo } from "./objects/CardInfo";
+import { cardData, type Card } from "./loaders/cardData";
+import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
+
+/**
+ * Apply partner stat corrections and effect overrides to a card
+ *
+ * Stat Corrections (additions to base stats):
+ * - hpCorrection, circlePowerCorrection, trianglePowerCorrection
+ * - crossPowerCorrection, dpBonusCorrection
+ *
+ * Effect Overrides (replacements for base effects):
+ * - crossEffectOverride, crossEffectSpeedOverride
+ * - supportEffectOverride, supportEffectSpeedOverride
+ *
+ * Note: partner.calculatedStats already has both corrections and overrides applied
+ * by PlayerPartnerStore.calculateStats()
+ *
+ * @param cardId - Card ID to check
+ * @param partners - Player's partners with calculated stats
+ * @returns Card with corrections/overrides applied, or base card if not a partner
+ */
+function applyPartnerCorrections(
+  cardId: string,
+  partners: PlayerPartnerWithDetails[]
+): Card | undefined {
+  const baseCard = cardData.getCard(cardId);
+  if (!baseCard) {
+    return undefined;
+  }
+
+  // Check if this card ID matches any partner
+  for (const partner of partners) {
+    // Check if this is the partner's base card
+    if (partner.cardId === cardId) {
+      // Apply calculated stats (includes corrections + overrides)
+      return {
+        ...baseCard,
+        hp: partner.calculatedStats.hp,             // Base + correction
+        dpr: partner.calculatedStats.dpr,           // Base only (never corrected)
+        dpb: partner.calculatedStats.dpb,           // Base + correction
+        cPow: partner.calculatedStats.cPow,         // Base + correction
+        tPow: partner.calculatedStats.tPow,         // Base + correction
+        xPow: partner.calculatedStats.xPow,         // Base + correction
+        xEffect: partner.calculatedStats.xEffect,   // Override ?? Base
+        xEffectSpeed: partner.calculatedStats.xEffectSpeed,     // Override ?? Base
+        support: partner.calculatedStats.support,   // Override ?? Base
+        supportSpeed: partner.calculatedStats.supportSpeed,     // Override ?? Base
+      };
+    }
+
+    // Check if this is the partner's active armor card
+    if (partner.activeArmor && partner.activeArmor === cardId) {
+      // Apply calculated stats (includes corrections + overrides)
+      return {
+        ...baseCard,
+        hp: partner.calculatedStats.hp,             // Base + correction
+        dpr: partner.calculatedStats.dpr,           // Base only (never corrected)
+        dpb: partner.calculatedStats.dpb,           // Base + correction
+        cPow: partner.calculatedStats.cPow,         // Base + correction
+        tPow: partner.calculatedStats.tPow,         // Base + correction
+        xPow: partner.calculatedStats.xPow,         // Base + correction
+        xEffect: partner.calculatedStats.xEffect,   // Override ?? Base
+        xEffectSpeed: partner.calculatedStats.xEffectSpeed,     // Override ?? Base
+        support: partner.calculatedStats.support,   // Override ?? Base
+        supportSpeed: partner.calculatedStats.supportSpeed,     // Override ?? Base
+      };
+    }
+  }
+
+  // Not a partner, return base card
+  return baseCard;
+}
+
+/**
+ * Transform deck card IDs to full CardData with partner corrections applied
+ */
+function transformDeckWithPartnerCorrections(
+  deckCardIds: string[],
+  partners: PlayerPartnerWithDetails[]
+): Card[] {
+  return deckCardIds
+    .map((cardId) => applyPartnerCorrections(cardId, partners))
+    .filter((card): card is Card => card !== undefined);
+}
 
 /**
  * InBattleScene
@@ -39,6 +123,52 @@ export class InBattleScene extends Phaser.Scene {
 
     // Connect CardInfo to BattleBoard for card hover details
     this.battleBoard.setCardInfo(this.cardInfo);
+
+    // Get game data from registry and transform it for BattleBoard
+    const gameDataFromAPI = this.registry.get("gameData") as GameDataFromAPI | undefined;
+    if (gameDataFromAPI) {
+      console.log("InBattleScene: Transforming game data (card IDs -> full CardData with partner corrections)");
+
+      // Transform card IDs to full CardData objects with partner corrections applied
+      const transformedGameData: GameData = {
+        roomId: gameDataFromAPI.roomId,
+        me: {
+          ...gameDataFromAPI.me,
+          deck: transformDeckWithPartnerCorrections(
+            gameDataFromAPI.me.deck,
+            gameDataFromAPI.me.partners
+          ),
+        },
+        opponent: {
+          ...gameDataFromAPI.opponent,
+          deck: transformDeckWithPartnerCorrections(
+            gameDataFromAPI.opponent.deck,
+            gameDataFromAPI.opponent.partners
+          ),
+        },
+      };
+
+      console.log("InBattleScene: Setting transformed game data on BattleBoard");
+      console.log(`   Player deck: ${transformedGameData.me.deck.length} cards`);
+      console.log(`   Opponent deck: ${transformedGameData.opponent.deck.length} cards`);
+
+      // Log partner corrections applied
+      const playerPartnerIds = gameDataFromAPI.me.partners.map(p => p.cardId);
+      const playerPartnerCount = transformedGameData.me.deck.filter(card =>
+        playerPartnerIds.includes(card.number)
+      ).length;
+      console.log(`   Player partners with corrections: ${playerPartnerCount}`);
+
+      const opponentPartnerIds = gameDataFromAPI.opponent.partners.map(p => p.cardId);
+      const opponentPartnerCount = transformedGameData.opponent.deck.filter(card =>
+        opponentPartnerIds.includes(card.number)
+      ).length;
+      console.log(`   Opponent partners with corrections: ${opponentPartnerCount}`);
+
+      this.battleBoard.setGameData(transformedGameData);
+    } else {
+      console.warn("InBattleScene: No game data found in registry");
+    }
 
     // Add FPS counter if enabled
     if (SHOW_FPS_COUNTER) {

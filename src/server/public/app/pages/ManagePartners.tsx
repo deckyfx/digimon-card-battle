@@ -5,7 +5,7 @@ import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import type { Player } from "@db/schema";
 import { getPartnerArmors } from "@constants/PartnerConfig";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Manage Partners page - Admin tool to register and manage player partners
@@ -40,7 +40,9 @@ function ManagePartners() {
   }>({});
 
   // Corrections state
-  const [editingCorrections, setEditingCorrections] = useState<string | null>(null);
+  const [editingCorrections, setEditingCorrections] = useState<string | null>(
+    null,
+  );
   const [corrections, setCorrections] = useState<{
     [partnerId: string]: {
       hpCorrection: number;
@@ -100,20 +102,20 @@ function ManagePartners() {
   }, [partners]);
 
   const loadPlayers = async () => {
-    const [playersRes, err] = await tryError(() => Eden.api.players.get());
+    const [data, error] = await tryEdenApi(() => Eden.api.players.get());
 
-    if (err) {
-      console.error("Failed to load players:", err);
+    if (error) {
+      console.error("Failed to load players:", error);
       setMessage({
         type: "error",
-        text: "Failed to load players",
+        text: error.message,
       });
       return;
     }
 
-    if (playersRes.data?.success) {
+    if (data?.data) {
       const uniquePlayers = Array.from(
-        new Map(playersRes.data.data.map((p: Player) => [p.id, p])).values(),
+        new Map(data.data.map((p: Player) => [p.id, p])).values(),
       ) as Player[];
       setPlayers(uniquePlayers);
     }
@@ -123,45 +125,45 @@ function ManagePartners() {
     if (!selectedPlayer) return;
 
     setLoading(true);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners.player({ playerId: selectedPlayer }).get(),
     );
     setLoading(false);
 
-    if (err) {
-      console.error("Failed to load partners:", err);
+    if (error) {
+      console.error("Failed to load partners:", error);
       setMessage({
         type: "error",
-        text: "Failed to load partners",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success && res.data.data) {
-      setPartners(res.data.data);
+    if (data?.data) {
+      setPartners(data.data);
     }
   };
 
   const loadAvailablePartners = async () => {
     if (!selectedPlayer) return;
 
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners.available({ playerId: selectedPlayer }).get(),
     );
 
-    if (err) {
-      console.error("Failed to load available partners:", err);
+    if (error) {
+      console.error("Failed to load available partners:", error);
       return;
     }
 
-    if (res.data?.success && res.data.data) {
-      setAvailablePartners(res.data.data);
+    if (data?.data) {
+      setAvailablePartners(data.data);
     }
   };
 
   const loadArmorCards = async () => {
     // Only fetch level "A" (Armor) digimon cards
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api["master-cards"].get({
         query: {
           rank: "A",
@@ -170,13 +172,13 @@ function ManagePartners() {
       }),
     );
 
-    if (err) {
-      console.error("Failed to load armor digimon cards:", err);
+    if (error) {
+      console.error("Failed to load armor digimon cards:", error);
       return;
     }
 
-    if (res.data?.success && res.data.data) {
-      setArmorCards(res.data.data);
+    if (data?.data) {
+      setArmorCards(data.data);
     }
   };
 
@@ -190,7 +192,7 @@ function ManagePartners() {
     }
 
     setRegistering(true);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners.post({
         playerId: selectedPlayer,
         cardId: selectedCard,
@@ -199,16 +201,16 @@ function ManagePartners() {
     );
     setRegistering(false);
 
-    if (err) {
-      console.error("Failed to register partner:", err);
+    if (error) {
+      console.error("Failed to register partner:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to register partner",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
         text: "Partner registered successfully!",
@@ -216,104 +218,91 @@ function ManagePartners() {
       setSelectedCard("");
       loadPlayerPartners();
       loadAvailablePartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to register partner",
-      });
     }
   };
 
   const handleDeletePartner = async (partnerId: string) => {
     if (!confirm("Are you sure you want to delete this partner?")) return;
 
-    const [res, err] = await tryError(() => Eden.api.partners({ id: partnerId }).delete());
+    const [data, error] = await tryEdenApi(() =>
+      Eden.api.partners({ id: partnerId }).delete(),
+    );
 
-    if (err) {
-      console.error("Failed to delete partner:", err);
+    if (error) {
+      console.error("Failed to delete partner:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to delete partner",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
         text: "Partner deleted successfully!",
       });
       loadPlayerPartners();
       loadAvailablePartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to delete partner",
-      });
     }
   };
 
   const handleAddExp = async (partnerId: string) => {
     setAddingExp(partnerId);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners({ id: partnerId }).exp.post({
         amount: expAmount,
       }),
     );
     setAddingExp(null);
 
-    if (err) {
-      console.error("Failed to add experience:", err);
+    if (error) {
+      console.error("Failed to add experience:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to add experience",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
-        text: res.data.message || "Experience added!",
+        text: data.message || "Experience added!",
       });
       loadPlayerPartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to add experience",
-      });
     }
   };
 
-  const handleSetActiveArmor = async (partnerId: string, armorId: string | null) => {
+  const handleSetActiveArmor = async (
+    partnerId: string,
+    armorId: string | null,
+  ) => {
     setUpdatingArmor(partnerId);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners({ id: partnerId }).armor.patch({
         armorId,
       }),
     );
     setUpdatingArmor(null);
 
-    if (err) {
-      console.error("Failed to update armor:", err);
+    if (error) {
+      console.error("Failed to update armor:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to update armor",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
-        text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
+        text: armorId
+          ? "Armor equipped successfully!"
+          : "Armor removed successfully!",
       });
       loadPlayerPartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to update armor",
-      });
     }
   };
 
@@ -328,69 +317,61 @@ function ManagePartners() {
     }
 
     setRegisteringArmor(partnerId);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners({ id: partnerId })["register-armor"].post({
         armorId,
       }),
     );
     setRegisteringArmor(null);
 
-    if (err) {
-      console.error("Failed to register armor:", err);
+    if (error) {
+      console.error("Failed to register armor:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to register armor",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
         text: "Armor registered successfully!",
       });
       setSelectedArmorToRegister((prev) => ({ ...prev, [partnerId]: "" }));
       loadPlayerPartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to register armor",
-      });
     }
   };
 
   const handleUpdateCorrections = async (partnerId: string) => {
-    const [res, err] = await tryError(() =>
-      Eden.api.partners({ id: partnerId }).corrections.patch(corrections[partnerId] || {}),
+    const [data, error] = await tryEdenApi(() =>
+      Eden.api
+        .partners({ id: partnerId })
+        .corrections.patch(corrections[partnerId] || {}),
     );
 
-    if (err) {
-      console.error("Failed to update corrections:", err);
+    if (error) {
+      console.error("Failed to update corrections:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to update corrections",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
         text: "Stat corrections updated successfully!",
       });
       setEditingCorrections(null);
       loadPlayerPartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to update corrections",
-      });
     }
   };
 
   const handleUpdateOverrides = async (partnerId: string) => {
-    const data = overrides[partnerId];
-    if (!data) {
+    const overrideData = overrides[partnerId];
+    if (!overrideData) {
       setMessage({
         type: "error",
         text: "No override data available",
@@ -398,36 +379,31 @@ function ManagePartners() {
       return;
     }
 
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners({ id: partnerId }).overrides.patch({
-        crossEffectOverride: data.crossEffectOverride ?? null,
-        crossEffectSpeedOverride: data.crossEffectSpeedOverride ?? null,
-        supportEffectOverride: data.supportEffectOverride ?? null,
-        supportEffectSpeedOverride: data.supportEffectSpeedOverride ?? null,
+        crossEffectOverride: overrideData.crossEffectOverride ?? null,
+        crossEffectSpeedOverride: overrideData.crossEffectSpeedOverride ?? null,
+        supportEffectOverride: overrideData.supportEffectOverride ?? null,
+        supportEffectSpeedOverride: overrideData.supportEffectSpeedOverride ?? null,
       }),
     );
 
-    if (err) {
-      console.error("Failed to update overrides:", err);
+    if (error) {
+      console.error("Failed to update overrides:", error);
       setMessage({
         type: "error",
-        text: (err as any).response?.data?.message || "Failed to update overrides",
+        text: error.message,
       });
       return;
     }
 
-    if (res.data?.success) {
+    if (data) {
       setMessage({
         type: "success",
         text: "Effect overrides updated successfully!",
       });
       setEditingOverrides(null);
       loadPlayerPartners();
-    } else {
-      setMessage({
-        type: "error",
-        text: res.data?.message || "Failed to update overrides",
-      });
     }
   };
 
@@ -447,7 +423,9 @@ function ManagePartners() {
                 <i className="fa-solid fa-paw mr-2"></i>
                 Partner Management
               </h1>
-              <p className="text-lg opacity-70">Register and manage player partners</p>
+              <p className="text-lg opacity-70">
+                Register and manage player partners
+              </p>
             </div>
             <button onClick={() => navigate(-1)} className="btn btn-ghost">
               <i className="fa-solid fa-arrow-left mr-2"></i>
@@ -462,7 +440,10 @@ function ManagePartners() {
             className={`alert ${message.type === "success" ? "alert-success" : "alert-error"} mb-6`}
           >
             <span>{message.text}</span>
-            <button onClick={() => setMessage(null)} className="btn btn-sm btn-ghost">
+            <button
+              onClick={() => setMessage(null)}
+              className="btn btn-sm btn-ghost"
+            >
               <i className="fa-solid fa-xmark"></i>
             </button>
           </div>
@@ -535,7 +516,9 @@ function ManagePartners() {
                           <div className="text-sm space-y-1">
                             <div className="flex justify-between">
                               <span className="opacity-70">Level:</span>
-                              <span className="font-semibold">{partner.level}</span>
+                              <span className="font-semibold">
+                                {partner.level}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span className="opacity-70">EXP:</span>
@@ -545,18 +528,22 @@ function ManagePartners() {
                             </div>
                             <div className="flex justify-between">
                               <span className="opacity-70">HP:</span>
-                              <span className="font-semibold">{partner.calculatedStats.hp}</span>
+                              <span className="font-semibold">
+                                {partner.calculatedStats.hp}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span className="opacity-70">DPR/DPB:</span>
                               <span className="font-semibold">
-                                {partner.calculatedStats.dpr}/{partner.calculatedStats.dpb}
+                                {partner.calculatedStats.dpr}/
+                                {partner.calculatedStats.dpb}
                               </span>
                             </div>
                             <div className="flex justify-between">
                               <span className="opacity-70">Powers:</span>
                               <span className="font-semibold">
-                                C:{partner.calculatedStats.cPow} T:{partner.calculatedStats.tPow} X:
+                                C:{partner.calculatedStats.cPow} T:
+                                {partner.calculatedStats.tPow} X:
                                 {partner.calculatedStats.xPow}
                               </span>
                             </div>
@@ -573,22 +560,32 @@ function ManagePartners() {
                           {/* Armor Management */}
                           {partner.unlockedArmorCards.length > 0 && (
                             <>
-                              <div className="divider my-2">Armor Digivolution</div>
+                              <div className="divider my-2">
+                                Armor Digivolution
+                              </div>
                               <div className="form-control">
                                 <label className="label">
-                                  <span className="label-text font-semibold">Active Armor</span>
+                                  <span className="label-text font-semibold">
+                                    Active Armor
+                                  </span>
                                 </label>
                                 <select
                                   value={partner.activeArmor || ""}
                                   onChange={(e) =>
-                                    handleSetActiveArmor(partner.id, e.target.value || null)
+                                    handleSetActiveArmor(
+                                      partner.id,
+                                      e.target.value || null,
+                                    )
                                   }
                                   disabled={updatingArmor === partner.id}
                                   className="select select-sm select-bordered w-full"
                                 >
                                   <option value="">Base Form (No Armor)</option>
                                   {partner.unlockedArmorCards.map((armor) => (
-                                    <option key={armor.number} value={armor.number}>
+                                    <option
+                                      key={armor.number}
+                                      value={armor.number}
+                                    >
                                       {armor.name}
                                     </option>
                                   ))}
@@ -610,12 +607,15 @@ function ManagePartners() {
                           <div className="form-control">
                             <label className="label">
                               <span className="label-text font-semibold">
-                                Unlock New Armor ({partner.unlockedArmors.length}/3)
+                                Unlock New Armor (
+                                {partner.unlockedArmors.length}/3)
                               </span>
                             </label>
                             <div className="flex gap-2">
                               <select
-                                value={selectedArmorToRegister[partner.id] || ""}
+                                value={
+                                  selectedArmorToRegister[partner.id] || ""
+                                }
                                 onChange={(e) =>
                                   setSelectedArmorToRegister((prev) => ({
                                     ...prev,
@@ -630,15 +630,22 @@ function ManagePartners() {
                               >
                                 <option value="">Select armor...</option>
                                 {(() => {
-                                  const validArmors = getPartnerArmors(partner.cardId);
+                                  const validArmors = getPartnerArmors(
+                                    partner.cardId,
+                                  );
                                   return armorCards
                                     .filter(
                                       (card) =>
                                         validArmors.includes(card.number) &&
-                                        !partner.unlockedArmors.includes(card.number),
+                                        !partner.unlockedArmors.includes(
+                                          card.number,
+                                        ),
                                     )
                                     .map((armor) => (
-                                      <option key={armor.number} value={armor.number}>
+                                      <option
+                                        key={armor.number}
+                                        value={armor.number}
+                                      >
                                         {armor.name} (#{armor.number})
                                       </option>
                                     ));
@@ -679,20 +686,32 @@ function ManagePartners() {
                               <div className="grid grid-cols-2 gap-2">
                                 <div>
                                   <label className="label py-1">
-                                    <span className="label-text-alt">HP Correction</span>
+                                    <span className="label-text-alt">
+                                      HP Correction
+                                    </span>
                                   </label>
                                   <input
                                     type="number"
-                                    value={corrections[partner.id]?.hpCorrection || 0}
+                                    value={
+                                      corrections[partner.id]?.hpCorrection || 0
+                                    }
                                     onChange={(e) =>
                                       setCorrections((prev) => ({
                                         ...prev,
                                         [partner.id]: {
                                           hpCorrection: Number(e.target.value),
-                                          circlePowerCorrection: prev[partner.id]?.circlePowerCorrection || 0,
-                                          trianglePowerCorrection: prev[partner.id]?.trianglePowerCorrection || 0,
-                                          crossPowerCorrection: prev[partner.id]?.crossPowerCorrection || 0,
-                                          dpBonusCorrection: prev[partner.id]?.dpBonusCorrection || 0,
+                                          circlePowerCorrection:
+                                            prev[partner.id]
+                                              ?.circlePowerCorrection || 0,
+                                          trianglePowerCorrection:
+                                            prev[partner.id]
+                                              ?.trianglePowerCorrection || 0,
+                                          crossPowerCorrection:
+                                            prev[partner.id]
+                                              ?.crossPowerCorrection || 0,
+                                          dpBonusCorrection:
+                                            prev[partner.id]
+                                              ?.dpBonusCorrection || 0,
                                         },
                                       }))
                                     }
@@ -701,20 +720,34 @@ function ManagePartners() {
                                 </div>
                                 <div>
                                   <label className="label py-1">
-                                    <span className="label-text-alt">Circle Power</span>
+                                    <span className="label-text-alt">
+                                      Circle Power
+                                    </span>
                                   </label>
                                   <input
                                     type="number"
-                                    value={corrections[partner.id]?.circlePowerCorrection || 0}
+                                    value={
+                                      corrections[partner.id]
+                                        ?.circlePowerCorrection || 0
+                                    }
                                     onChange={(e) =>
                                       setCorrections((prev) => ({
                                         ...prev,
                                         [partner.id]: {
-                                          hpCorrection: prev[partner.id]?.hpCorrection || 0,
-                                          circlePowerCorrection: Number(e.target.value),
-                                          trianglePowerCorrection: prev[partner.id]?.trianglePowerCorrection || 0,
-                                          crossPowerCorrection: prev[partner.id]?.crossPowerCorrection || 0,
-                                          dpBonusCorrection: prev[partner.id]?.dpBonusCorrection || 0,
+                                          hpCorrection:
+                                            prev[partner.id]?.hpCorrection || 0,
+                                          circlePowerCorrection: Number(
+                                            e.target.value,
+                                          ),
+                                          trianglePowerCorrection:
+                                            prev[partner.id]
+                                              ?.trianglePowerCorrection || 0,
+                                          crossPowerCorrection:
+                                            prev[partner.id]
+                                              ?.crossPowerCorrection || 0,
+                                          dpBonusCorrection:
+                                            prev[partner.id]
+                                              ?.dpBonusCorrection || 0,
                                         },
                                       }))
                                     }
@@ -723,20 +756,34 @@ function ManagePartners() {
                                 </div>
                                 <div>
                                   <label className="label py-1">
-                                    <span className="label-text-alt">Triangle Power</span>
+                                    <span className="label-text-alt">
+                                      Triangle Power
+                                    </span>
                                   </label>
                                   <input
                                     type="number"
-                                    value={corrections[partner.id]?.trianglePowerCorrection || 0}
+                                    value={
+                                      corrections[partner.id]
+                                        ?.trianglePowerCorrection || 0
+                                    }
                                     onChange={(e) =>
                                       setCorrections((prev) => ({
                                         ...prev,
                                         [partner.id]: {
-                                          hpCorrection: prev[partner.id]?.hpCorrection || 0,
-                                          circlePowerCorrection: prev[partner.id]?.circlePowerCorrection || 0,
-                                          trianglePowerCorrection: Number(e.target.value),
-                                          crossPowerCorrection: prev[partner.id]?.crossPowerCorrection || 0,
-                                          dpBonusCorrection: prev[partner.id]?.dpBonusCorrection || 0,
+                                          hpCorrection:
+                                            prev[partner.id]?.hpCorrection || 0,
+                                          circlePowerCorrection:
+                                            prev[partner.id]
+                                              ?.circlePowerCorrection || 0,
+                                          trianglePowerCorrection: Number(
+                                            e.target.value,
+                                          ),
+                                          crossPowerCorrection:
+                                            prev[partner.id]
+                                              ?.crossPowerCorrection || 0,
+                                          dpBonusCorrection:
+                                            prev[partner.id]
+                                              ?.dpBonusCorrection || 0,
                                         },
                                       }))
                                     }
@@ -745,20 +792,34 @@ function ManagePartners() {
                                 </div>
                                 <div>
                                   <label className="label py-1">
-                                    <span className="label-text-alt">Cross Power</span>
+                                    <span className="label-text-alt">
+                                      Cross Power
+                                    </span>
                                   </label>
                                   <input
                                     type="number"
-                                    value={corrections[partner.id]?.crossPowerCorrection || 0}
+                                    value={
+                                      corrections[partner.id]
+                                        ?.crossPowerCorrection || 0
+                                    }
                                     onChange={(e) =>
                                       setCorrections((prev) => ({
                                         ...prev,
                                         [partner.id]: {
-                                          hpCorrection: prev[partner.id]?.hpCorrection || 0,
-                                          circlePowerCorrection: prev[partner.id]?.circlePowerCorrection || 0,
-                                          trianglePowerCorrection: prev[partner.id]?.trianglePowerCorrection || 0,
-                                          crossPowerCorrection: Number(e.target.value),
-                                          dpBonusCorrection: prev[partner.id]?.dpBonusCorrection || 0,
+                                          hpCorrection:
+                                            prev[partner.id]?.hpCorrection || 0,
+                                          circlePowerCorrection:
+                                            prev[partner.id]
+                                              ?.circlePowerCorrection || 0,
+                                          trianglePowerCorrection:
+                                            prev[partner.id]
+                                              ?.trianglePowerCorrection || 0,
+                                          crossPowerCorrection: Number(
+                                            e.target.value,
+                                          ),
+                                          dpBonusCorrection:
+                                            prev[partner.id]
+                                              ?.dpBonusCorrection || 0,
                                         },
                                       }))
                                     }
@@ -767,20 +828,34 @@ function ManagePartners() {
                                 </div>
                                 <div className="col-span-2">
                                   <label className="label py-1">
-                                    <span className="label-text-alt">DP Bonus</span>
+                                    <span className="label-text-alt">
+                                      DP Bonus
+                                    </span>
                                   </label>
                                   <input
                                     type="number"
-                                    value={corrections[partner.id]?.dpBonusCorrection || 0}
+                                    value={
+                                      corrections[partner.id]
+                                        ?.dpBonusCorrection || 0
+                                    }
                                     onChange={(e) =>
                                       setCorrections((prev) => ({
                                         ...prev,
                                         [partner.id]: {
-                                          hpCorrection: prev[partner.id]?.hpCorrection || 0,
-                                          circlePowerCorrection: prev[partner.id]?.circlePowerCorrection || 0,
-                                          trianglePowerCorrection: prev[partner.id]?.trianglePowerCorrection || 0,
-                                          crossPowerCorrection: prev[partner.id]?.crossPowerCorrection || 0,
-                                          dpBonusCorrection: Number(e.target.value),
+                                          hpCorrection:
+                                            prev[partner.id]?.hpCorrection || 0,
+                                          circlePowerCorrection:
+                                            prev[partner.id]
+                                              ?.circlePowerCorrection || 0,
+                                          trianglePowerCorrection:
+                                            prev[partner.id]
+                                              ?.trianglePowerCorrection || 0,
+                                          crossPowerCorrection:
+                                            prev[partner.id]
+                                              ?.crossPowerCorrection || 0,
+                                          dpBonusCorrection: Number(
+                                            e.target.value,
+                                          ),
                                         },
                                       }))
                                     }
@@ -790,7 +865,9 @@ function ManagePartners() {
                               </div>
                               <div className="flex gap-2">
                                 <button
-                                  onClick={() => handleUpdateCorrections(partner.id)}
+                                  onClick={() =>
+                                    handleUpdateCorrections(partner.id)
+                                  }
                                   className="btn btn-sm btn-success flex-1"
                                 >
                                   <i className="fa-solid fa-check mr-1"></i>
@@ -820,18 +897,31 @@ function ManagePartners() {
                             <div className="form-control space-y-2">
                               <div>
                                 <label className="label py-1">
-                                  <span className="label-text-alt">Cross Effect</span>
+                                  <span className="label-text-alt">
+                                    Cross Effect
+                                  </span>
                                 </label>
                                 <textarea
-                                  value={overrides[partner.id]?.crossEffectOverride ?? ""}
+                                  value={
+                                    overrides[partner.id]
+                                      ?.crossEffectOverride ?? ""
+                                  }
                                   onChange={(e) =>
                                     setOverrides((prev) => ({
                                       ...prev,
                                       [partner.id]: {
-                                        crossEffectOverride: e.target.value || null,
-                                        crossEffectSpeedOverride: prev[partner.id]?.crossEffectSpeedOverride ?? null,
-                                        supportEffectOverride: prev[partner.id]?.supportEffectOverride ?? null,
-                                        supportEffectSpeedOverride: prev[partner.id]?.supportEffectSpeedOverride ?? null,
+                                        crossEffectOverride:
+                                          e.target.value || null,
+                                        crossEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectSpeedOverride ?? null,
+                                        supportEffectOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectOverride ?? null,
+                                        supportEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectSpeedOverride ??
+                                          null,
                                       },
                                     }))
                                   }
@@ -842,19 +932,32 @@ function ManagePartners() {
                               </div>
                               <div>
                                 <label className="label py-1">
-                                  <span className="label-text-alt">Cross Effect Speed</span>
+                                  <span className="label-text-alt">
+                                    Cross Effect Speed
+                                  </span>
                                 </label>
                                 <input
                                   type="number"
-                                  value={overrides[partner.id]?.crossEffectSpeedOverride ?? 0}
+                                  value={
+                                    overrides[partner.id]
+                                      ?.crossEffectSpeedOverride ?? 0
+                                  }
                                   onChange={(e) =>
                                     setOverrides((prev) => ({
                                       ...prev,
                                       [partner.id]: {
-                                        crossEffectOverride: prev[partner.id]?.crossEffectOverride ?? null,
-                                        crossEffectSpeedOverride: Number(e.target.value) || null,
-                                        supportEffectOverride: prev[partner.id]?.supportEffectOverride ?? null,
-                                        supportEffectSpeedOverride: prev[partner.id]?.supportEffectSpeedOverride ?? null,
+                                        crossEffectOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectOverride ?? null,
+                                        crossEffectSpeedOverride:
+                                          Number(e.target.value) || null,
+                                        supportEffectOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectOverride ?? null,
+                                        supportEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectSpeedOverride ??
+                                          null,
                                       },
                                     }))
                                   }
@@ -863,18 +966,31 @@ function ManagePartners() {
                               </div>
                               <div>
                                 <label className="label py-1">
-                                  <span className="label-text-alt">Support Effect</span>
+                                  <span className="label-text-alt">
+                                    Support Effect
+                                  </span>
                                 </label>
                                 <textarea
-                                  value={overrides[partner.id]?.supportEffectOverride ?? ""}
+                                  value={
+                                    overrides[partner.id]
+                                      ?.supportEffectOverride ?? ""
+                                  }
                                   onChange={(e) =>
                                     setOverrides((prev) => ({
                                       ...prev,
                                       [partner.id]: {
-                                        crossEffectOverride: prev[partner.id]?.crossEffectOverride ?? null,
-                                        crossEffectSpeedOverride: prev[partner.id]?.crossEffectSpeedOverride ?? null,
-                                        supportEffectOverride: e.target.value || null,
-                                        supportEffectSpeedOverride: prev[partner.id]?.supportEffectSpeedOverride ?? null,
+                                        crossEffectOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectOverride ?? null,
+                                        crossEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectSpeedOverride ?? null,
+                                        supportEffectOverride:
+                                          e.target.value || null,
+                                        supportEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectSpeedOverride ??
+                                          null,
                                       },
                                     }))
                                   }
@@ -885,19 +1001,31 @@ function ManagePartners() {
                               </div>
                               <div>
                                 <label className="label py-1">
-                                  <span className="label-text-alt">Support Effect Speed</span>
+                                  <span className="label-text-alt">
+                                    Support Effect Speed
+                                  </span>
                                 </label>
                                 <input
                                   type="number"
-                                  value={overrides[partner.id]?.supportEffectSpeedOverride ?? 0}
+                                  value={
+                                    overrides[partner.id]
+                                      ?.supportEffectSpeedOverride ?? 0
+                                  }
                                   onChange={(e) =>
                                     setOverrides((prev) => ({
                                       ...prev,
                                       [partner.id]: {
-                                        crossEffectOverride: prev[partner.id]?.crossEffectOverride ?? null,
-                                        crossEffectSpeedOverride: prev[partner.id]?.crossEffectSpeedOverride ?? null,
-                                        supportEffectOverride: prev[partner.id]?.supportEffectOverride ?? null,
-                                        supportEffectSpeedOverride: Number(e.target.value) || null,
+                                        crossEffectOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectOverride ?? null,
+                                        crossEffectSpeedOverride:
+                                          prev[partner.id]
+                                            ?.crossEffectSpeedOverride ?? null,
+                                        supportEffectOverride:
+                                          prev[partner.id]
+                                            ?.supportEffectOverride ?? null,
+                                        supportEffectSpeedOverride:
+                                          Number(e.target.value) || null,
                                       },
                                     }))
                                   }
@@ -906,7 +1034,9 @@ function ManagePartners() {
                               </div>
                               <div className="flex gap-2">
                                 <button
-                                  onClick={() => handleUpdateOverrides(partner.id)}
+                                  onClick={() =>
+                                    handleUpdateOverrides(partner.id)
+                                  }
                                   className="btn btn-sm btn-success flex-1"
                                 >
                                   <i className="fa-solid fa-check mr-1"></i>
@@ -936,7 +1066,9 @@ function ManagePartners() {
                             <input
                               type="number"
                               value={expAmount}
-                              onChange={(e) => setExpAmount(Number(e.target.value))}
+                              onChange={(e) =>
+                                setExpAmount(Number(e.target.value))
+                              }
                               className="input input-sm input-bordered w-20"
                               min="1"
                             />
@@ -982,7 +1114,9 @@ function ManagePartners() {
                       {/* Partner Selection */}
                       <div className="form-control mb-4">
                         <label className="label">
-                          <span className="label-text font-semibold">Select Partner</span>
+                          <span className="label-text font-semibold">
+                            Select Partner
+                          </span>
                         </label>
                         <select
                           value={selectedCard}
@@ -1005,7 +1139,9 @@ function ManagePartners() {
                         </label>
                         <div className="flex gap-2">
                           {[0, 1, 2].map((slot) => {
-                            const isOccupied = partners.some((p) => p.slotIndex === slot);
+                            const isOccupied = partners.some(
+                              (p) => p.slotIndex === slot,
+                            );
                             return (
                               <button
                                 key={slot}
@@ -1015,7 +1151,9 @@ function ManagePartners() {
                               >
                                 Slot {slot + 1}
                                 {isOccupied && (
-                                  <span className="ml-2 text-xs">(Occupied)</span>
+                                  <span className="ml-2 text-xs">
+                                    (Occupied)
+                                  </span>
                                 )}
                               </button>
                             );

@@ -6,9 +6,50 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { UserStore } from "@dbstore/UserStore";
 import { PlayerStore } from "@dbstore/PlayerStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
+import { DeckStore } from "@dbstore/DeckStore";
+import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
 import { battleManager } from "@src/server/game/BattleManager";
 import { db } from "@src/db";
 import { battleRooms } from "@src/db/schema";
+import { dbModel } from "@src/db/model";
+
+/**
+ * TypeBox schema for MasterCardWithImage
+ * (MasterCard + imgSrc computed field)
+ */
+const MasterCardWithImageSchema = t.Object({
+  ...dbModel.select.masterCards,
+  imgSrc: t.String(),
+});
+
+/**
+ * TypeBox schema for CalculatedStats
+ */
+const CalculatedStatsSchema = t.Object({
+  hp: t.Number(),
+  dpr: t.Number(),
+  dpb: t.Number(),
+  cPow: t.Number(),
+  tPow: t.Number(),
+  xPow: t.Number(),
+  xEffect: t.String(),
+  xEffectSpeed: t.Number(),
+  support: t.String(),
+  supportSpeed: t.Number(),
+});
+
+/**
+ * TypeBox schema for PlayerPartnerWithDetails
+ * (PlayerPartner + baseCard + armorCard + unlocked armors + calculated stats)
+ */
+const PlayerPartnerWithDetailsSchema = t.Object({
+  ...dbModel.select.playerPartners,
+  baseCard: t.Union([MasterCardWithImageSchema, t.Null()]),
+  armorCard: t.Union([MasterCardWithImageSchema, t.Null()]),
+  unlockedArmors: t.Array(t.String()),
+  unlockedArmorCards: t.Array(MasterCardWithImageSchema),
+  calculatedStats: CalculatedStatsSchema,
+});
 
 /**
  * Battle API schemas
@@ -67,6 +108,36 @@ export const apiBattleSchemas = {
       }),
     },
   },
+  getGameData: {
+    params: t.Object({
+      roomId: t.String(),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Object({
+          roomId: t.String(),
+          me: t.Object({
+            id: t.String(),
+            name: t.String(),
+            deck: t.Array(t.String()),
+            partners: t.Array(PlayerPartnerWithDetailsSchema),
+            isTurn: t.Boolean(),
+            socketId: t.Union([t.String(), t.Null()]),
+          }),
+          opponent: t.Object({
+            id: t.String(),
+            name: t.String(),
+            deck: t.Array(t.String()),
+            partners: t.Array(PlayerPartnerWithDetailsSchema),
+            isTurn: t.Boolean(),
+            socketId: t.Union([t.String(), t.Null()]),
+          }),
+        }),
+      }),
+    },
+  },
   purgeRooms: {
     response: {
       200: t.Object({
@@ -79,6 +150,7 @@ export const apiBattleSchemas = {
 
 type CreateRoomBody = Static<typeof apiBattleSchemas.createRoom.body>;
 type GetRoomParams = Static<typeof apiBattleSchemas.getRoom.params>;
+type GetGameDataParams = Static<typeof apiBattleSchemas.getGameData.params>;
 
 /**
  * GET /api/battle/rooms/:roomId
@@ -215,6 +287,107 @@ export async function apiGetCurrentBattle({ jwt, cookie }: ElysiaAuthContext) {
         startedAt: match.startedAt,
       },
       opponentId,
+    },
+  };
+}
+
+/**
+ * GET /api/battle/game-data/:roomId
+ * Get game data for battle with relative perspective
+ * Requester is always "me", opponent is always "opponent"
+ */
+export async function apiGetGameData({
+  jwt,
+  cookie,
+  params,
+}: ElysiaAuthContext & { params: GetGameDataParams }) {
+  const user = await checkAuth(jwt, cookie);
+
+  if (!user) {
+    throw new UnauthorizedError("Please sign in to continue");
+  }
+
+  // Get player ID from user ID
+  const userWithPlayer = await UserStore.getUserWithPlayer(user.id);
+
+  if (!userWithPlayer?.player) {
+    throw new UnauthorizedError("Player data not found");
+  }
+
+  const requesterId = userWithPlayer.player.id;
+  const { roomId } = params;
+
+  // Get room from database
+  const room = await BattleRoomStore.getRoomById(roomId);
+
+  if (!room) {
+    throw new Error(`Battle room not found: ${roomId}`);
+  }
+
+  // Verify requester is in the room
+  if (room.player1Id !== requesterId && room.player2Id !== requesterId) {
+    throw new UnauthorizedError("You are not a participant in this battle");
+  }
+
+  // Determine perspective: requester is "me", other player is "opponent"
+  const isPlayer1 = room.player1Id === requesterId;
+  const myPlayerId = requesterId;
+  const opponentPlayerId = isPlayer1 ? room.player2Id : room.player1Id;
+  const myPlayerData = isPlayer1 ? room.player1 : room.player2;
+  const opponentPlayerData = isPlayer1 ? room.player2 : room.player1;
+
+  // Get battle instance for turn tracking
+  const battle = battleManager.getBattle(roomId);
+  const battleState = battle?.getState();
+
+  // Get socket IDs from battleManager
+  const mySocketId = battleManager.getSocketIdByPlayerId(myPlayerId);
+  const opponentSocketId = battleManager.getSocketIdByPlayerId(opponentPlayerId);
+
+  // Determine turn state (default false if battle not started)
+  let myTurn = false;
+  let opponentTurn = false;
+
+  if (battleState && battleState.stage === "in_battle") {
+    // Turn logic will be implemented in battle state
+    // For now, default to false
+    myTurn = false;
+    opponentTurn = false;
+  }
+
+  // Get my data
+  const myDeck = myPlayerData.activeDeckId
+    ? await DeckStore.getDeckCards(myPlayerData.activeDeckId)
+    : [];
+  const myPartners = await PlayerPartnerStore.getPlayerPartners(myPlayerId);
+
+  // Get opponent data
+  const opponentDeck = opponentPlayerData.activeDeckId
+    ? await DeckStore.getDeckCards(opponentPlayerData.activeDeckId)
+    : [];
+  const opponentPartners = await PlayerPartnerStore.getPlayerPartners(opponentPlayerId);
+
+  return {
+    success: true,
+    message: "Game data retrieved",
+    data: {
+      roomId,
+      me: {
+        id: myPlayerId,
+        name: myPlayerData.displayName,
+        deck: myDeck,
+        partners: myPartners, // Full partner data with joined active armor
+        isTurn: myTurn,
+        socketId: mySocketId,
+      },
+      opponent: {
+        id: opponentPlayerId,
+        name: opponentPlayerData.displayName,
+        deck: opponentDeck,
+        partners: opponentPartners, // Full partner data with joined active armor
+        isTurn: opponentTurn,
+        socketId: opponentSocketId,
+      },
     },
   };
 }

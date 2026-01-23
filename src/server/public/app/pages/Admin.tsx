@@ -3,7 +3,7 @@ import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { useState } from "react";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Admin page component
@@ -26,19 +26,19 @@ function Admin() {
 
     setIsPurging(true);
 
-    const [response, error] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.battle["purge-rooms"].post()
     );
 
     if (error) {
       console.error("Failed to purge battle rooms:", error);
-      alert("Failed to purge battle rooms");
+      alert(error.message);
       setIsPurging(false);
       return;
     }
 
-    if (response?.data?.success) {
-      alert(response.data.message);
+    if (data) {
+      alert(data.message);
     } else {
       alert("Failed to purge battle rooms");
     }
