@@ -7,6 +7,7 @@ import { UserStore } from "@dbstore/UserStore";
 import { PlayerStore } from "@dbstore/PlayerStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
+import { DeckStore } from "@dbstore/DeckStore";
 import { battleManager } from "@src/server/game/BattleManager";
 import { db } from "@src/db";
 import { battleRooms } from "@src/db/schema";
@@ -120,6 +121,7 @@ export const apiBattleSchemas = {
           me: t.Object({
             id: t.String(),
             name: t.String(),
+            deckName: t.String(),
             partners: t.Array(PlayerPartnerWithDetailsSchema),
             isTurn: t.Boolean(),
             socketId: t.Union([t.String(), t.Null()]),
@@ -127,6 +129,7 @@ export const apiBattleSchemas = {
           opponent: t.Object({
             id: t.String(),
             name: t.String(),
+            deckName: t.String(),
             partners: t.Array(PlayerPartnerWithDetailsSchema),
             isTurn: t.Boolean(),
             socketId: t.Union([t.String(), t.Null()]),
@@ -358,6 +361,28 @@ export async function apiGetGameData({
   // Get opponent partners
   const opponentPartners = await PlayerPartnerStore.getPlayerPartners(opponentPlayerId);
 
+  // Get my active deck name
+  const myPlayer = await PlayerStore.findById(myPlayerId);
+  let myDeckName = "Unknown Deck";
+  if (myPlayer?.activeDeckId) {
+    const myDecks = await DeckStore.getPlayerDecks(myPlayerId);
+    const myActiveDeck = myDecks.find(d => d.id === myPlayer.activeDeckId);
+    if (myActiveDeck) {
+      myDeckName = myActiveDeck.name;
+    }
+  }
+
+  // Get opponent's active deck name
+  const opponentPlayer = await PlayerStore.findById(opponentPlayerId);
+  let opponentDeckName = "Unknown Deck";
+  if (opponentPlayer?.activeDeckId) {
+    const opponentDecks = await DeckStore.getPlayerDecks(opponentPlayerId);
+    const opponentActiveDeck = opponentDecks.find(d => d.id === opponentPlayer.activeDeckId);
+    if (opponentActiveDeck) {
+      opponentDeckName = opponentActiveDeck.name;
+    }
+  }
+
   return {
     success: true,
     message: "Game data retrieved",
@@ -366,6 +391,7 @@ export async function apiGetGameData({
       me: {
         id: myPlayerId,
         name: myPlayerData.displayName,
+        deckName: myDeckName,
         partners: myPartners, // Full partner data with joined active armor
         isTurn: myTurn,
         socketId: mySocketId,
@@ -373,6 +399,7 @@ export async function apiGetGameData({
       opponent: {
         id: opponentPlayerId,
         name: opponentPlayerData.displayName,
+        deckName: opponentDeckName,
         partners: opponentPartners, // Full partner data with joined active armor
         isTurn: opponentTurn,
         socketId: opponentSocketId,

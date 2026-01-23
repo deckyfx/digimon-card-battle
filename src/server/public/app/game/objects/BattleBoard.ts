@@ -5,6 +5,7 @@ import { Card } from "./Card";
 import { CardInfo } from "./CardInfo";
 import { TurnIndicator } from "./TurnIndicator";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
+import { BattleBoardEvents } from "../utils/EventEmitter";
 
 /**
  * Game data structure from API (relative perspective)
@@ -15,6 +16,7 @@ export interface GameDataFromAPI {
   me: {
     id: string;
     name: string;
+    deckName: string;
     deck: string[]; // Card IDs from API
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
@@ -23,6 +25,7 @@ export interface GameDataFromAPI {
   opponent: {
     id: string;
     name: string;
+    deckName: string;
     deck: string[]; // Card IDs from API
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
@@ -39,6 +42,7 @@ export interface GameData {
   me: {
     id: string;
     name: string;
+    deckName: string;
     deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
@@ -47,6 +51,7 @@ export interface GameData {
   opponent: {
     id: string;
     name: string;
+    deckName: string;
     deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
@@ -330,7 +335,7 @@ export const UI_ZONES = {
     height: 60, // Visual height after -90° rotation
     color: 0xf1c40f, // Yellow
     label: "Opp Deck",
-    cardInfoPosition: "bottom" as CardInfoPosition, // Show blank "???" info for face-down cards
+    cardInfoPosition: "bottom" as CardInfoPosition, // Opponent deck shows CardInfo at bottom
   },
   OPPONENT_TRASH_PILE: {
     x: 965,
@@ -895,9 +900,38 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     super(scene, x, y);
 
     this.initializeBoard();
+    this.setupEventListeners();
 
     // Add to scene's display list
     scene.add.existing(this as Phaser.GameObjects.GameObject);
+  }
+
+  /**
+   * Set up EventBus listeners for card interactions
+   */
+  private setupEventListeners(): void {
+    // Listen for card hover events from the EventBus
+    BattleBoardEvents.on("card:hovered", (data: { unique_id: string }) => {
+      console.log(`🖱️ [BattleBoard] Card hovered via EventBus: ${data.unique_id}`);
+
+      // Find the card by unique_id (handles duplicate cards in deck)
+      const card = [...this.playerCards, ...this.opponentCards].find(
+        (c) => c.unique_id === data.unique_id
+      );
+
+      if (card) {
+        this.showCardInfoForCard(card);
+      } else {
+        console.warn(`⚠️ [BattleBoard] Card not found: ${data.unique_id}`);
+      }
+    });
+
+    BattleBoardEvents.on("card:unhovered", () => {
+      console.log(`🖱️ [BattleBoard] Card unhovered via EventBus`);
+      this.hideCardInfo();
+    });
+
+    console.log("✅ [BattleBoard] EventBus listeners registered");
   }
 
   /**
@@ -924,15 +958,13 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.playerInfo1Text.setText(this.gameData.me.name);
     }
     if (this.playerInfo2Text) {
-      // Deck name could be added to API response in the future
-      this.playerInfo2Text.setText(`Deck: Player Deck`);
+      this.playerInfo2Text.setText(`Deck: ${this.gameData.me.deckName}`);
     }
     if (this.opponentInfo1Text) {
       this.opponentInfo1Text.setText(this.gameData.opponent.name);
     }
     if (this.opponentInfo2Text) {
-      // Deck name could be added to API response in the future
-      this.opponentInfo2Text.setText(`Deck: Opponent Deck`);
+      this.opponentInfo2Text.setText(`Deck: ${this.gameData.opponent.deckName}`);
     }
 
     // Deck data will be loaded by BattleGame server-side
@@ -1458,27 +1490,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Store reference
       clientCard.cardObject = cardObject;
 
-      // Add hover events for face-up cards to show CardInfo
-      if (faceUp && this.cardInfo) {
-        cardObject.setInteractive();
-        console.log(
-          `🔗 [BattleBoard] Adding hover events to card: ${clientCard.cardData.name} at ${clientCard.position}`,
-        );
-        cardObject.on("pointerover", () => {
-          console.log(
-            `🖱️ [BattleBoard] Pointer over card: ${clientCard.cardData.name}`,
-          );
-          this.showCardInfoForCard(clientCard);
-        });
-        cardObject.on("pointerout", () => {
-          console.log(`🖱️ [BattleBoard] Pointer out from card`);
-          this.hideCardInfo();
-        });
-      } else {
-        console.log(
-          `⏭️ [BattleBoard] Skipping hover events for card: ${clientCard.cardData.name} (faceUp=${faceUp}, cardInfo=${!!this.cardInfo})`,
-        );
-      }
+      // Note: Card hover events are handled via EventBus (BattleBoardEvents)
+      // See setupEventListeners() and Card.setupInteraction() for the event flow
     }
 
     console.log(
@@ -1543,27 +1556,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Store reference
       clientCard.cardObject = cardObject;
 
-      // Add hover events for face-up cards to show CardInfo
-      if (faceUp && this.cardInfo) {
-        cardObject.setInteractive();
-        console.log(
-          `🔗 [BattleBoard] Adding hover events to card: ${clientCard.cardData.name} at ${clientCard.position}`,
-        );
-        cardObject.on("pointerover", () => {
-          console.log(
-            `🖱️ [BattleBoard] Pointer over card: ${clientCard.cardData.name}`,
-          );
-          this.showCardInfoForCard(clientCard);
-        });
-        cardObject.on("pointerout", () => {
-          console.log(`🖱️ [BattleBoard] Pointer out from card`);
-          this.hideCardInfo();
-        });
-      } else {
-        console.log(
-          `⏭️ [BattleBoard] Skipping hover events for card: ${clientCard.cardData.name} (faceUp=${faceUp}, cardInfo=${!!this.cardInfo})`,
-        );
-      }
+      // Note: Card hover events are handled via EventBus (BattleBoardEvents)
+      // See setupEventListeners() and Card.setupInteraction() for the event flow
     }
 
     console.log(

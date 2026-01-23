@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { type Card as CardData } from "../loaders/cardData";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
+import { BattleBoardEvents } from "../utils/EventEmitter";
 
 /**
  * Card type - determines frame border asset
@@ -706,10 +707,20 @@ export class Card extends Phaser.GameObjects.Container {
     // Highlight on hover
     this.on("pointerover", () => {
       this.setHighlight(true);
+
+      // Emit event for BattleBoard integration (CardInfo display)
+      if (this.unique_id) {
+        BattleBoardEvents.emit("card:hovered", { unique_id: this.unique_id });
+      }
     });
 
     this.on("pointerout", () => {
       this.setHighlight(false);
+
+      // Emit event for BattleBoard integration (hide CardInfo)
+      if (this.unique_id) {
+        BattleBoardEvents.emit("card:unhovered", {});
+      }
     });
 
     // Note: Click-to-flip disabled

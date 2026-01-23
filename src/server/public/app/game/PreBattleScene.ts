@@ -23,6 +23,9 @@ export class PreBattleScene extends Phaser.Scene {
   private timerEvent: Phaser.Time.TimerEvent | null = null;
   private turnSelectionContainer: Phaser.GameObjects.Container | null = null;
 
+  // Turn order options from server (maps Option A/B to first/second)
+  private turnOrderOptions: Array<{ label: "Option A" | "Option B"; value: "first" | "second" }> = [];
+
   // Player labels for updating turn order
   private player1Label: Phaser.GameObjects.Text | null = null;
   private player2Label: Phaser.GameObjects.Text | null = null;
@@ -78,7 +81,8 @@ export class PreBattleScene extends Phaser.Scene {
   }
 
   /**
-   * Render player avatars
+   * Render player avatars with perspective transformation
+   * Client always sees themselves at bottom right and opponent at top left
    */
   renderPlayerAvatars() {
     if (!this.battleData?.matchData) {
@@ -86,8 +90,21 @@ export class PreBattleScene extends Phaser.Scene {
       return;
     }
 
+    // Determine which player I am by comparing playerId with matchData
+    const player1Id = this.battleData.matchData.player1Id;
+    const player2Id = this.battleData.matchData.player2Id;
     const player1Name = this.battleData.matchData.player1Name;
     const player2Name = this.battleData.matchData.player2Name;
+
+    const iAmPlayer1 = this.playerId === player1Id;
+
+    // Transform server's player1/player2 into client's me/opponent perspective
+    const myName = iAmPlayer1 ? player1Name : player2Name;
+    const opponentName = iAmPlayer1 ? player2Name : player1Name;
+
+    console.log(`👤 Perspective: I am ${iAmPlayer1 ? "Player 1" : "Player 2"}`);
+    console.log(`   My name: ${myName}`);
+    console.log(`   Opponent: ${opponentName}`);
 
     // Avatar size (doubled to 300x300)
     const avatarSize = 300;
@@ -111,68 +128,68 @@ export class PreBattleScene extends Phaser.Scene {
       return Math.abs(hash) % 0xffffff;
     };
 
-    // Player 1 Avatar (Bottom Right)
-    const player1X = 1280 - avatarSize / 2 - 40;
-    const player1Y = 720 - avatarSize / 2 - 40;
-    const player1Color = getColorFromName(player1Name);
+    // MY Avatar (Bottom Right) - always blue
+    const myX = 1280 - avatarSize / 2 - 40;
+    const myY = 720 - avatarSize / 2 - 40;
+    const myColor = getColorFromName(myName);
 
-    const player1Avatar = this.add.rectangle(
-      player1X,
-      player1Y,
+    const myAvatar = this.add.rectangle(
+      myX,
+      myY,
       avatarSize,
       avatarSize,
-      player1Color
+      myColor
     );
-    player1Avatar.setStrokeStyle(6, 0x4444ff);
+    myAvatar.setStrokeStyle(6, 0x4444ff);
 
-    const player1Initials = this.add.text(
-      player1X,
-      player1Y,
-      getInitials(player1Name),
+    const myInitials = this.add.text(
+      myX,
+      myY,
+      getInitials(myName),
       {
         fontSize: "128px",
         color: "#ffffff",
         fontStyle: "bold",
       }
     );
-    player1Initials.setOrigin(0.5, 0.5);
+    myInitials.setOrigin(0.5, 0.5);
 
-    // Player 1 name (left side, at bottom edge of avatar)
-    this.player1Label = this.add.text(player1X - avatarSize / 2 - 20, player1Y + avatarSize / 2, player1Name, {
+    // My name (left side, at bottom edge of avatar)
+    this.player1Label = this.add.text(myX - avatarSize / 2 - 20, myY + avatarSize / 2, myName, {
       fontSize: "32px",
       color: "#4444ff",
       fontStyle: "bold",
     });
     this.player1Label.setOrigin(1, 1);
 
-    // Player 2 Avatar (Top Left)
-    const player2X = avatarSize / 2 + 40;
-    const player2Y = avatarSize / 2 + 40;
-    const player2Color = getColorFromName(player2Name);
+    // OPPONENT Avatar (Top Left) - always red
+    const oppX = avatarSize / 2 + 40;
+    const oppY = avatarSize / 2 + 40;
+    const oppColor = getColorFromName(opponentName);
 
-    const player2Avatar = this.add.rectangle(
-      player2X,
-      player2Y,
+    const oppAvatar = this.add.rectangle(
+      oppX,
+      oppY,
       avatarSize,
       avatarSize,
-      player2Color
+      oppColor
     );
-    player2Avatar.setStrokeStyle(6, 0xff4444);
+    oppAvatar.setStrokeStyle(6, 0xff4444);
 
-    const player2Initials = this.add.text(
-      player2X,
-      player2Y,
-      getInitials(player2Name),
+    const oppInitials = this.add.text(
+      oppX,
+      oppY,
+      getInitials(opponentName),
       {
         fontSize: "128px",
         color: "#ffffff",
         fontStyle: "bold",
       }
     );
-    player2Initials.setOrigin(0.5, 0.5);
+    oppInitials.setOrigin(0.5, 0.5);
 
-    // Player 2 name (right side, at top edge of avatar)
-    this.player2Label = this.add.text(player2X + avatarSize / 2 + 20, player2Y - avatarSize / 2, player2Name, {
+    // Opponent name (right side, at top edge of avatar)
+    this.player2Label = this.add.text(oppX + avatarSize / 2 + 20, oppY - avatarSize / 2, opponentName, {
       fontSize: "32px",
       color: "#ff4444",
       fontStyle: "bold",
@@ -256,6 +273,11 @@ export class PreBattleScene extends Phaser.Scene {
 
       onTurnSelectionPrompt: (data) => {
         console.log("🎲 Turn selection prompt:", data);
+
+        // Store turn order options from server
+        this.turnOrderOptions = data.options;
+        console.log("   Options from server:", this.turnOrderOptions);
+
         if (this.statusText) {
           this.statusText.setText("Select your turn order!");
           this.statusText.setColor("#ffaa00");
@@ -390,6 +412,22 @@ export class PreBattleScene extends Phaser.Scene {
     title.setOrigin(0.5, 0.5);
     this.turnSelectionContainer.add(title);
 
+    // Find which option is first/second from server data
+    const optionA = this.turnOrderOptions.find(opt => opt.label === "Option A");
+    const optionB = this.turnOrderOptions.find(opt => opt.label === "Option B");
+
+    if (!optionA || !optionB) {
+      console.error("❌ Turn order options not received from server!");
+      return;
+    }
+
+    // Determine which option corresponds to first/second turn
+    const firstTurnOption = optionA.value === "first" ? "Option A" : "Option B";
+    const secondTurnOption = optionA.value === "second" ? "Option A" : "Option B";
+
+    console.log(`🎲 Server options: Option A = ${optionA.value}, Option B = ${optionB.value}`);
+    console.log(`   First turn = ${firstTurnOption}, Second turn = ${secondTurnOption}`);
+
     // Randomize card positions (50% chance to swap)
     const randomSwap = Math.random() > 0.5;
     const leftPosition = -120;
@@ -415,6 +453,10 @@ export class PreBattleScene extends Phaser.Scene {
     const handleCardFlip = (turnOrder: "1st" | "2nd") => {
       console.log(`Player selected: ${turnOrder} turn`);
 
+      // Map visual turn order to server option using server's mapping
+      const selectedOption = turnOrder === "1st" ? firstTurnOption : secondTurnOption;
+      console.log(`   Sending to server: ${selectedOption}`);
+
       // Disable both cards
       this.turnCard1?.disableInteraction();
       this.turnCard2?.disableInteraction();
@@ -427,7 +469,7 @@ export class PreBattleScene extends Phaser.Scene {
 
       // Send selection to server
       if (this.battleWS) {
-        this.battleWS.selectTurnOrder(turnOrder === "1st" ? "Option A" : "Option B");
+        this.battleWS.selectTurnOrder(selectedOption as "Option A" | "Option B");
       }
 
       // Update status
@@ -509,21 +551,32 @@ export class PreBattleScene extends Phaser.Scene {
   }
 
   /**
-   * Store turn order data (for VS animation)
-   * Player names remain unchanged - turn order is shown separately in VS animation
+   * Store turn order data (for VS animation) with perspective transformation
+   * Determines which turn "I" get and which turn "opponent" gets
    */
   updatePlayerTurnLabels(firstPlayerName: string) {
     if (!this.battleData?.matchData) return;
 
+    const player1Id = this.battleData.matchData.player1Id;
+    const player2Id = this.battleData.matchData.player2Id;
     const player1Name = this.battleData.matchData.player1Name;
     const player2Name = this.battleData.matchData.player2Name;
 
-    // Determine which player got which turn and store in class properties
-    this.player1Turn = firstPlayerName === player1Name ? "1st" : "2nd";
-    this.player2Turn = firstPlayerName === player2Name ? "1st" : "2nd";
+    const iAmPlayer1 = this.playerId === player1Id;
 
-    // Don't update labels - turn order is shown separately in VS animation
-    console.log(`🎯 Turn order: ${player1Name} = ${this.player1Turn}, ${player2Name} = ${this.player2Turn}`);
+    // Transform to perspective: determine my turn and opponent's turn
+    const myName = iAmPlayer1 ? player1Name : player2Name;
+    const opponentName = iAmPlayer1 ? player2Name : player1Name;
+
+    const myTurn = firstPlayerName === myName ? "1st" : "2nd";
+    const opponentTurn = firstPlayerName === opponentName ? "1st" : "2nd";
+
+    // Store in class properties (player1Label refers to "me", player2Label refers to "opponent")
+    this.player1Turn = myTurn;
+    this.player2Turn = opponentTurn;
+
+    console.log(`🎯 Turn order (perspective): My turn = ${myTurn}, Opponent's turn = ${opponentTurn}`);
+    console.log(`   I am ${myName}, opponent is ${opponentName}`);
   }
 
   /**
