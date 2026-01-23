@@ -115,10 +115,10 @@ class EventBusClass {
   ): () => void {
     const wrappedHandler = (data: EventBusEvents[K]) => {
       handler(data);
-      this.off(event, wrappedHandler as any);
+      this.off(event, wrappedHandler);
     };
 
-    return this.on(event, wrappedHandler as any);
+    return this.on(event, wrappedHandler);
   }
 
   /**

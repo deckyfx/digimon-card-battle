@@ -131,6 +131,18 @@ class BattleManager {
   }
 
   /**
+   * Get socket ID by player ID (O(n) - searches through connected players)
+   */
+  getSocketIdByPlayerId(playerId: string): string | null {
+    for (const [socketId, connected] of this.connectedWS.entries()) {
+      if (connected.playerId === playerId) {
+        return socketId;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Connect player to their battle using socket ID
    * Socket ID is used for routing, player ID for game logic
    */

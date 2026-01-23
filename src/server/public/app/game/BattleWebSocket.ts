@@ -27,7 +27,7 @@ export interface BattleWebSocketHandlers {
   onPong?: () => void;
   onOpen?: () => void;
   onClose?: () => void;
-  onConnectionError?: (error: any) => void;
+  onConnectionError?: (error: Error) => void;
 }
 
 /**
@@ -166,7 +166,11 @@ export class BattleWebSocket {
     battle.on("error", (error) => {
       console.error("❌ BattleWebSocket: Error:", error);
       this.isConnected = false;
-      this.handlers.onConnectionError?.(error);
+      // WebSocket error events provide Event objects, convert to Error
+      const err = error instanceof Error
+        ? error
+        : new Error(`WebSocket error: ${error.type || 'Unknown'}`);
+      this.handlers.onConnectionError?.(err);
     });
 
     // Handle connection close

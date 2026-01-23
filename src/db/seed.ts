@@ -56,17 +56,16 @@ async function seed() {
 
     console.log("\n✅ Created players:");
     insertedPlayers.forEach((player) => {
-      console.log(`  - ${player.name} (Player ID: ${player.id}, User ID: ${player.userId})`);
+      console.log(
+        `  - ${player.name} (Player ID: ${player.id}, User ID: ${player.userId})`,
+      );
     });
 
     // Give each player some starter cards
     console.log("\n🎴 Adding starter cards to players...");
 
     // Get some basic cards for starters (first 10 cards)
-    const starterCards = await db
-      .select()
-      .from(masterCards)
-      .limit(10);
+    const starterCards = await db.select().from(masterCards).limit(10);
 
     if (starterCards.length > 0) {
       for (const player of insertedPlayers) {
@@ -77,7 +76,9 @@ async function seed() {
         }));
 
         await db.insert(playerCards).values(playerCardEntries);
-        console.log(`  - Gave ${player.name} ${starterCards.length} starter cards (3 copies each)`);
+        console.log(
+          `  - Gave ${player.name} ${starterCards.length} starter cards (3 copies each)`,
+        );
       }
     }
 

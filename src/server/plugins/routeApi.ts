@@ -61,6 +61,7 @@ import {
   apiCreateRoom,
   apiGetRoom,
   apiGetCurrentBattle,
+  apiGetGameData,
   apiPurgeRooms,
   apiBattleSchemas,
 } from "@api/apiBattle";
@@ -180,6 +181,7 @@ export const apiRoutePlugin = new Elysia({
         app
           .post("/rooms", apiCreateRoom, apiBattleSchemas.createRoom)
           .get("/rooms/:roomId", apiGetRoom, apiBattleSchemas.getRoom)
+          .get("/game-data/:roomId", apiGetGameData, apiBattleSchemas.getGameData)
           .get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle)
           .post("/purge-rooms", apiPurgeRooms, apiBattleSchemas.purgeRooms),
       )
