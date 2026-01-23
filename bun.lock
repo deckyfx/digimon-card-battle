@@ -5,6 +5,7 @@
     "": {
       "name": "digimon-card-battle",
       "dependencies": {
+        "@decky.fx/rmmv-animation-player": "^1.0.0",
         "@elysiajs/eden": "^1.4.6",
         "@elysiajs/jwt": "^1.4.0",
         "@elysiajs/server-timing": "^1.4.0",
@@ -41,6 +42,8 @@
   },
   "packages": {
     "@borewit/text-codec": ["@borewit/text-codec@0.2.1", "", {}, "sha512-k7vvKPbf7J2fZ5klGRD9AeKfUvojuZIQ3BT5u7Jfv+puwXkUBUT5PVyMDfJZpy30CBDXGMgw7fguK/lpOMBvgw=="],
+
+    "@decky.fx/rmmv-animation-player": ["@decky.fx/rmmv-animation-player@1.0.0", "", { "peerDependencies": { "phaser": "^3.60.0" } }, "sha512-cRowsN2DHat/c06LoeKZItuV0OIb5gNaORqNteHJhPXIHjMZOGVvytxLOTpJ7qo9domrnKnqcm0Sk9v3CG2txA=="],
 
     "@drizzle-team/brocli": ["@drizzle-team/brocli@0.10.2", "", {}, "sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w=="],
 

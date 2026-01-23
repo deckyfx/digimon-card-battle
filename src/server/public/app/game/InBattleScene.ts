@@ -1,12 +1,19 @@
 import Phaser from "phaser";
 import type { BattleWebSocket } from "./BattleWebSocket";
+import { SHOW_FPS_COUNTER } from "./config";
+import { FPSCounter } from "./objects/FPSCounter";
+import { BattleBoard } from "./objects/BattleBoard";
+import { CardInfo } from "./objects/CardInfo";
 
 /**
  * InBattleScene
  * Main battle gameplay: card plays, attacks, turns
  */
 export class InBattleScene extends Phaser.Scene {
+  private fpsCounter?: FPSCounter;
   private battleWS: BattleWebSocket | null = null;
+  private battleBoard?: BattleBoard;
+  private cardInfo?: CardInfo;
 
   constructor() {
     super({ key: "InBattleScene" });
@@ -24,61 +31,27 @@ export class InBattleScene extends Phaser.Scene {
     // Fade in from black
     this.cameras.main.fadeIn(500, 0, 0, 0);
 
-    // Background
-    const bg = this.add.rectangle(640, 360, 1280, 720, 0x0f0f1e);
-    bg.setOrigin(0.5, 0.5);
+    // Create CardInfo for card details display
+    this.cardInfo = new CardInfo(this, CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
 
-    // Title
-    const title = this.add.text(640, 50, "Battle Arena", {
-      fontSize: "36px",
-      color: "#ffffff",
-      fontStyle: "bold",
-    });
-    title.setOrigin(0.5, 0.5);
+    // Create BattleBoard
+    this.battleBoard = new BattleBoard(this, 0, 0);
 
-    // Battle field zones
-    this.createBattleField();
+    // Connect CardInfo to BattleBoard for card hover details
+    this.battleBoard.setCardInfo(this.cardInfo);
+
+    // Add FPS counter if enabled
+    if (SHOW_FPS_COUNTER) {
+      this.fpsCounter = new FPSCounter(this);
+    }
+
+    console.log("InBattleScene: Battle UI initialized");
 
     // TODO: Setup WebSocket message handlers for in-battle events
     // The BattleWebSocket class will need methods to update handlers dynamically
     // or we need to handle in-battle messages through the existing handlers
-
-    // TODO: Create game UI
-    // - Player hand
-    // - Opponent hand (card backs)
-    // - Battle field
-    // - HP bars
-    // - Turn indicator
   }
 
-  createBattleField() {
-    // Player area (bottom)
-    const playerArea = this.add.rectangle(640, 600, 1200, 200, 0x1a1a3e, 0.5);
-    playerArea.setStrokeStyle(2, 0x4444ff);
-
-    const playerLabel = this.add.text(640, 520, "Your Field", {
-      fontSize: "20px",
-      color: "#4444ff",
-    });
-    playerLabel.setOrigin(0.5, 0.5);
-
-    // Opponent area (top)
-    const opponentArea = this.add.rectangle(640, 120, 1200, 200, 0x3e1a1a, 0.5);
-    opponentArea.setStrokeStyle(2, 0xff4444);
-
-    const opponentLabel = this.add.text(640, 200, "Opponent Field", {
-      fontSize: "20px",
-      color: "#ff4444",
-    });
-    opponentLabel.setOrigin(0.5, 0.5);
-
-    // Center field
-    const centerText = this.add.text(640, 360, "Battle in Progress", {
-      fontSize: "24px",
-      color: "#888888",
-    });
-    centerText.setOrigin(0.5, 0.5);
-  }
 
   handleServerMessage(message: any) {
     console.log("InBattleScene received:", message);
@@ -129,6 +102,16 @@ export class InBattleScene extends Phaser.Scene {
   }
 
   override update() {
+    // Update FPS counter
+    if (this.fpsCounter) {
+      this.fpsCounter.updateFPS();
+    }
+
+    // Update BattleBoard
+    if (this.battleBoard) {
+      this.battleBoard.updateBoard();
+    }
+
     // Game loop - runs every frame
     // TODO: Update animations, check input, etc.
   }

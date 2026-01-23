@@ -1,11 +1,14 @@
 import Phaser from "phaser";
 import type { BattleWebSocket } from "./BattleWebSocket";
+import { SHOW_FPS_COUNTER } from "./config";
+import { FPSCounter } from "./objects/FPSCounter";
 
 /**
  * PostBattleScene
  * Post-battle phase: show results, rewards, statistics
  */
 export class PostBattleScene extends Phaser.Scene {
+  private fpsCounter?: FPSCounter;
   private battleWS: BattleWebSocket | null = null;
   private result: any = null;
 
@@ -63,10 +66,25 @@ export class PostBattleScene extends Phaser.Scene {
     // Exit button
     this.createExitButton();
 
+    // Add FPS counter if enabled
+    if (SHOW_FPS_COUNTER) {
+      this.fpsCounter = new FPSCounter(this);
+    }
+
     // Close WebSocket after showing results
     this.time.delayedCall(1000, () => {
       this.closeWebSocket();
     });
+  }
+
+  /**
+   * Update loop
+   */
+  override update() {
+    // Update FPS counter
+    if (this.fpsCounter) {
+      this.fpsCounter.updateFPS();
+    }
   }
 
   createExitButton() {

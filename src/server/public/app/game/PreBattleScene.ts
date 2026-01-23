@@ -1,12 +1,15 @@
 import Phaser from "phaser";
 import { BattleWebSocket } from "./BattleWebSocket";
 import { TurnCard } from "./objects/TurnCard";
+import { SHOW_FPS_COUNTER } from "./config";
+import { FPSCounter } from "./objects/FPSCounter";
 
 /**
  * PreBattleScene
  * Pre-battle phase: player connections, turn order selection, deck loading
  */
 export class PreBattleScene extends Phaser.Scene {
+  private fpsCounter?: FPSCounter;
   private battleWS: BattleWebSocket | null = null;
   private statusText: Phaser.GameObjects.Text | null = null;
   private playerId: string | null = null;
@@ -172,6 +175,21 @@ export class PreBattleScene extends Phaser.Scene {
       fontStyle: "bold",
     });
     this.player2Label.setOrigin(0, 0);
+
+    // Add FPS counter if enabled
+    if (SHOW_FPS_COUNTER) {
+      this.fpsCounter = new FPSCounter(this);
+    }
+  }
+
+  /**
+   * Update loop
+   */
+  override update() {
+    // Update FPS counter
+    if (this.fpsCounter) {
+      this.fpsCounter.updateFPS();
+    }
   }
 
   connectWebSocket() {
