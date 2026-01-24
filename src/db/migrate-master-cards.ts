@@ -62,7 +62,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/000.png"
+    img_src: "/assets/cards/000.png"
   },
   {
     number: "001",
@@ -90,7 +90,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/001.png"
+    img_src: "/assets/cards/001.png"
   },
   {
     number: "002",
@@ -118,7 +118,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/002.png"
+    img_src: "/assets/cards/002.png"
   },
   {
     number: "003",
@@ -146,7 +146,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/003.png"
+    img_src: "/assets/cards/003.png"
   },
   {
     number: "004",
@@ -174,7 +174,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/004.png"
+    img_src: "/assets/cards/004.png"
   },
   {
     number: "005",
@@ -202,7 +202,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/005.png"
+    img_src: "/assets/cards/005.png"
   },
   {
     number: "006",
@@ -230,7 +230,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/006.png"
+    img_src: "/assets/cards/006.png"
   },
   {
     number: "007",
@@ -258,7 +258,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/007.png"
+    img_src: "/assets/cards/007.png"
   },
   {
     number: "008",
@@ -286,7 +286,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/008.png"
+    img_src: "/assets/cards/008.png"
   },
   {
     number: "009",
@@ -314,7 +314,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/009.png"
+    img_src: "/assets/cards/009.png"
   },
   {
     number: "010",
@@ -342,7 +342,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/010.png"
+    img_src: "/assets/cards/010.png"
   },
   {
     number: "011",
@@ -370,7 +370,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/011.png"
+    img_src: "/assets/cards/011.png"
   },
   {
     number: "012",
@@ -398,7 +398,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/012.png"
+    img_src: "/assets/cards/012.png"
   },
   {
     number: "013",
@@ -426,7 +426,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/013.png"
+    img_src: "/assets/cards/013.png"
   },
   {
     number: "014",
@@ -454,7 +454,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/014.png"
+    img_src: "/assets/cards/014.png"
   },
   {
     number: "015",
@@ -482,7 +482,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/015.png"
+    img_src: "/assets/cards/015.png"
   },
   {
     number: "016",
@@ -510,7 +510,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/016.png"
+    img_src: "/assets/cards/016.png"
   },
   {
     number: "017",
@@ -538,7 +538,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/017.png"
+    img_src: "/assets/cards/017.png"
   },
   {
     number: "018",
@@ -566,7 +566,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/018.png"
+    img_src: "/assets/cards/018.png"
   },
   {
     number: "019",
@@ -594,7 +594,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/019.png"
+    img_src: "/assets/cards/019.png"
   },
   {
     number: "020",
@@ -622,7 +622,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/020.png"
+    img_src: "/assets/cards/020.png"
   },
   {
     number: "021",
@@ -650,7 +650,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/021.png"
+    img_src: "/assets/cards/021.png"
   },
   {
     number: "022",
@@ -678,7 +678,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/022.png"
+    img_src: "/assets/cards/022.png"
   },
   {
     number: "023",
@@ -706,7 +706,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/023.png"
+    img_src: "/assets/cards/023.png"
   },
   {
     number: "024",
@@ -734,7 +734,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/024.png"
+    img_src: "/assets/cards/024.png"
   },
   {
     number: "025",
@@ -762,7 +762,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/025.png"
+    img_src: "/assets/cards/025.png"
   },
   {
     number: "026",
@@ -790,7 +790,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/026.png"
+    img_src: "/assets/cards/026.png"
   },
   {
     number: "027",
@@ -818,7 +818,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/027.png"
+    img_src: "/assets/cards/027.png"
   },
   {
     number: "028",
@@ -846,7 +846,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/028.png"
+    img_src: "/assets/cards/028.png"
   },
   {
     number: "029",
@@ -874,7 +874,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/029.png"
+    img_src: "/assets/cards/029.png"
   },
   {
     number: "030",
@@ -902,7 +902,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/030.png"
+    img_src: "/assets/cards/030.png"
   },
   {
     number: "031",
@@ -930,7 +930,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/031.png"
+    img_src: "/assets/cards/031.png"
   },
   {
     number: "032",
@@ -958,7 +958,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/032.png"
+    img_src: "/assets/cards/032.png"
   },
   {
     number: "033",
@@ -986,7 +986,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/033.png"
+    img_src: "/assets/cards/033.png"
   },
   {
     number: "034",
@@ -1014,7 +1014,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/034.png"
+    img_src: "/assets/cards/034.png"
   },
   {
     number: "035",
@@ -1042,7 +1042,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/035.png"
+    img_src: "/assets/cards/035.png"
   },
   {
     number: "036",
@@ -1070,7 +1070,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/036.png"
+    img_src: "/assets/cards/036.png"
   },
   {
     number: "037",
@@ -1098,7 +1098,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/037.png"
+    img_src: "/assets/cards/037.png"
   },
   {
     number: "038",
@@ -1126,7 +1126,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/038.png"
+    img_src: "/assets/cards/038.png"
   },
   {
     number: "039",
@@ -1154,7 +1154,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/039.png"
+    img_src: "/assets/cards/039.png"
   },
   {
     number: "040",
@@ -1182,7 +1182,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/040.png"
+    img_src: "/assets/cards/040.png"
   },
   {
     number: "041",
@@ -1210,7 +1210,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/041.png"
+    img_src: "/assets/cards/041.png"
   },
   {
     number: "042",
@@ -1238,7 +1238,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/042.png"
+    img_src: "/assets/cards/042.png"
   },
   {
     number: "043",
@@ -1266,7 +1266,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/043.png"
+    img_src: "/assets/cards/043.png"
   },
   {
     number: "044",
@@ -1294,7 +1294,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/044.png"
+    img_src: "/assets/cards/044.png"
   },
   {
     number: "045",
@@ -1322,7 +1322,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/045.png"
+    img_src: "/assets/cards/045.png"
   },
   {
     number: "046",
@@ -1350,7 +1350,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/046.png"
+    img_src: "/assets/cards/046.png"
   },
   {
     number: "047",
@@ -1378,7 +1378,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/047.png"
+    img_src: "/assets/cards/047.png"
   },
   {
     number: "048",
@@ -1406,7 +1406,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/048.png"
+    img_src: "/assets/cards/048.png"
   },
   {
     number: "049",
@@ -1434,7 +1434,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/049.png"
+    img_src: "/assets/cards/049.png"
   },
   {
     number: "050",
@@ -1462,7 +1462,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/050.png"
+    img_src: "/assets/cards/050.png"
   },
   {
     number: "051",
@@ -1490,7 +1490,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/051.png"
+    img_src: "/assets/cards/051.png"
   },
   {
     number: "052",
@@ -1518,7 +1518,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/052.png"
+    img_src: "/assets/cards/052.png"
   },
   {
     number: "053",
@@ -1546,7 +1546,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/053.png"
+    img_src: "/assets/cards/053.png"
   },
   {
     number: "054",
@@ -1574,7 +1574,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/054.png"
+    img_src: "/assets/cards/054.png"
   },
   {
     number: "055",
@@ -1602,7 +1602,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/055.png"
+    img_src: "/assets/cards/055.png"
   },
   {
     number: "056",
@@ -1630,7 +1630,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/056.png"
+    img_src: "/assets/cards/056.png"
   },
   {
     number: "057",
@@ -1658,7 +1658,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/057.png"
+    img_src: "/assets/cards/057.png"
   },
   {
     number: "058",
@@ -1686,7 +1686,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/058.png"
+    img_src: "/assets/cards/058.png"
   },
   {
     number: "059",
@@ -1714,7 +1714,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/059.png"
+    img_src: "/assets/cards/059.png"
   },
   {
     number: "060",
@@ -1742,7 +1742,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/060.png"
+    img_src: "/assets/cards/060.png"
   },
   {
     number: "061",
@@ -1770,7 +1770,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/061.png"
+    img_src: "/assets/cards/061.png"
   },
   {
     number: "062",
@@ -1798,7 +1798,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/062.png"
+    img_src: "/assets/cards/062.png"
   },
   {
     number: "063",
@@ -1826,7 +1826,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/063.png"
+    img_src: "/assets/cards/063.png"
   },
   {
     number: "064",
@@ -1854,7 +1854,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/064.png"
+    img_src: "/assets/cards/064.png"
   },
   {
     number: "065",
@@ -1882,7 +1882,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/065.png"
+    img_src: "/assets/cards/065.png"
   },
   {
     number: "066",
@@ -1910,7 +1910,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/066.png"
+    img_src: "/assets/cards/066.png"
   },
   {
     number: "067",
@@ -1938,7 +1938,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/067.png"
+    img_src: "/assets/cards/067.png"
   },
   {
     number: "068",
@@ -1966,7 +1966,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/068.png"
+    img_src: "/assets/cards/068.png"
   },
   {
     number: "069",
@@ -1994,7 +1994,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/069.png"
+    img_src: "/assets/cards/069.png"
   },
   {
     number: "070",
@@ -2022,7 +2022,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/070.png"
+    img_src: "/assets/cards/070.png"
   },
   {
     number: "071",
@@ -2050,7 +2050,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/071.png"
+    img_src: "/assets/cards/071.png"
   },
   {
     number: "072",
@@ -2078,7 +2078,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/072.png"
+    img_src: "/assets/cards/072.png"
   },
   {
     number: "073",
@@ -2106,7 +2106,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/073.png"
+    img_src: "/assets/cards/073.png"
   },
   {
     number: "074",
@@ -2134,7 +2134,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/074.png"
+    img_src: "/assets/cards/074.png"
   },
   {
     number: "075",
@@ -2162,7 +2162,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/075.png"
+    img_src: "/assets/cards/075.png"
   },
   {
     number: "076",
@@ -2190,7 +2190,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/076.png"
+    img_src: "/assets/cards/076.png"
   },
   {
     number: "077",
@@ -2218,7 +2218,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/077.png"
+    img_src: "/assets/cards/077.png"
   },
   {
     number: "078",
@@ -2246,7 +2246,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/078.png"
+    img_src: "/assets/cards/078.png"
   },
   {
     number: "079",
@@ -2274,7 +2274,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/079.png"
+    img_src: "/assets/cards/079.png"
   },
   {
     number: "080",
@@ -2302,7 +2302,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/080.png"
+    img_src: "/assets/cards/080.png"
   },
   {
     number: "081",
@@ -2330,7 +2330,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/081.png"
+    img_src: "/assets/cards/081.png"
   },
   {
     number: "082",
@@ -2358,7 +2358,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/082.png"
+    img_src: "/assets/cards/082.png"
   },
   {
     number: "083",
@@ -2386,7 +2386,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/083.png"
+    img_src: "/assets/cards/083.png"
   },
   {
     number: "084",
@@ -2414,7 +2414,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/084.png"
+    img_src: "/assets/cards/084.png"
   },
   {
     number: "085",
@@ -2442,7 +2442,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/085.png"
+    img_src: "/assets/cards/085.png"
   },
   {
     number: "086",
@@ -2470,7 +2470,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/086.png"
+    img_src: "/assets/cards/086.png"
   },
   {
     number: "087",
@@ -2498,7 +2498,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/087.png"
+    img_src: "/assets/cards/087.png"
   },
   {
     number: "088",
@@ -2526,7 +2526,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/088.png"
+    img_src: "/assets/cards/088.png"
   },
   {
     number: "089",
@@ -2554,7 +2554,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/089.png"
+    img_src: "/assets/cards/089.png"
   },
   {
     number: "090",
@@ -2582,7 +2582,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/090.png"
+    img_src: "/assets/cards/090.png"
   },
   {
     number: "091",
@@ -2610,7 +2610,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/091.png"
+    img_src: "/assets/cards/091.png"
   },
   {
     number: "092",
@@ -2638,7 +2638,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/092.png"
+    img_src: "/assets/cards/092.png"
   },
   {
     number: "093",
@@ -2666,7 +2666,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/093.png"
+    img_src: "/assets/cards/093.png"
   },
   {
     number: "094",
@@ -2694,7 +2694,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/094.png"
+    img_src: "/assets/cards/094.png"
   },
   {
     number: "095",
@@ -2722,7 +2722,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/095.png"
+    img_src: "/assets/cards/095.png"
   },
   {
     number: "096",
@@ -2750,7 +2750,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/096.png"
+    img_src: "/assets/cards/096.png"
   },
   {
     number: "097",
@@ -2778,7 +2778,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/097.png"
+    img_src: "/assets/cards/097.png"
   },
   {
     number: "098",
@@ -2806,7 +2806,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/098.png"
+    img_src: "/assets/cards/098.png"
   },
   {
     number: "099",
@@ -2834,7 +2834,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/099.png"
+    img_src: "/assets/cards/099.png"
   },
   {
     number: "100",
@@ -2862,7 +2862,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/100.png"
+    img_src: "/assets/cards/100.png"
   },
   {
     number: "101",
@@ -2890,7 +2890,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/101.png"
+    img_src: "/assets/cards/101.png"
   },
   {
     number: "102",
@@ -2918,7 +2918,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/102.png"
+    img_src: "/assets/cards/102.png"
   },
   {
     number: "103",
@@ -2946,7 +2946,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/103.png"
+    img_src: "/assets/cards/103.png"
   },
   {
     number: "104",
@@ -2974,7 +2974,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/104.png"
+    img_src: "/assets/cards/104.png"
   },
   {
     number: "105",
@@ -3002,7 +3002,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/105.png"
+    img_src: "/assets/cards/105.png"
   },
   {
     number: "106",
@@ -3030,7 +3030,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/106.png"
+    img_src: "/assets/cards/106.png"
   },
   {
     number: "107",
@@ -3058,7 +3058,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/107.png"
+    img_src: "/assets/cards/107.png"
   },
   {
     number: "108",
@@ -3086,7 +3086,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/108.png"
+    img_src: "/assets/cards/108.png"
   },
   {
     number: "109",
@@ -3114,7 +3114,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/109.png"
+    img_src: "/assets/cards/109.png"
   },
   {
     number: "110",
@@ -3142,7 +3142,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/110.png"
+    img_src: "/assets/cards/110.png"
   },
   {
     number: "111",
@@ -3170,7 +3170,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/111.png"
+    img_src: "/assets/cards/111.png"
   },
   {
     number: "112",
@@ -3198,7 +3198,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/112.png"
+    img_src: "/assets/cards/112.png"
   },
   {
     number: "113",
@@ -3226,7 +3226,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/113.png"
+    img_src: "/assets/cards/113.png"
   },
   {
     number: "114",
@@ -3254,7 +3254,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/114.png"
+    img_src: "/assets/cards/114.png"
   },
   {
     number: "115",
@@ -3282,7 +3282,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/115.png"
+    img_src: "/assets/cards/115.png"
   },
   {
     number: "116",
@@ -3310,7 +3310,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/116.png"
+    img_src: "/assets/cards/116.png"
   },
   {
     number: "117",
@@ -3338,7 +3338,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/117.png"
+    img_src: "/assets/cards/117.png"
   },
   {
     number: "118",
@@ -3366,7 +3366,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/118.png"
+    img_src: "/assets/cards/118.png"
   },
   {
     number: "119",
@@ -3394,7 +3394,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/119.png"
+    img_src: "/assets/cards/119.png"
   },
   {
     number: "120",
@@ -3422,7 +3422,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/120.png"
+    img_src: "/assets/cards/120.png"
   },
   {
     number: "121",
@@ -3450,7 +3450,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/121.png"
+    img_src: "/assets/cards/121.png"
   },
   {
     number: "122",
@@ -3478,7 +3478,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/122.png"
+    img_src: "/assets/cards/122.png"
   },
   {
     number: "123",
@@ -3506,7 +3506,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/123.png"
+    img_src: "/assets/cards/123.png"
   },
   {
     number: "124",
@@ -3534,7 +3534,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/124.png"
+    img_src: "/assets/cards/124.png"
   },
   {
     number: "125",
@@ -3562,7 +3562,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/125.png"
+    img_src: "/assets/cards/125.png"
   },
   {
     number: "126",
@@ -3590,7 +3590,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/126.png"
+    img_src: "/assets/cards/126.png"
   },
   {
     number: "127",
@@ -3618,7 +3618,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/127.png"
+    img_src: "/assets/cards/127.png"
   },
   {
     number: "128",
@@ -3646,7 +3646,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/128.png"
+    img_src: "/assets/cards/128.png"
   },
   {
     number: "129",
@@ -3674,7 +3674,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/129.png"
+    img_src: "/assets/cards/129.png"
   },
   {
     number: "130",
@@ -3702,7 +3702,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/130.png"
+    img_src: "/assets/cards/130.png"
   },
   {
     number: "131",
@@ -3730,7 +3730,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/131.png"
+    img_src: "/assets/cards/131.png"
   },
   {
     number: "132",
@@ -3758,7 +3758,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/132.png"
+    img_src: "/assets/cards/132.png"
   },
   {
     number: "133",
@@ -3786,7 +3786,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/133.png"
+    img_src: "/assets/cards/133.png"
   },
   {
     number: "134",
@@ -3814,7 +3814,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/134.png"
+    img_src: "/assets/cards/134.png"
   },
   {
     number: "135",
@@ -3842,7 +3842,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/135.png"
+    img_src: "/assets/cards/135.png"
   },
   {
     number: "136",
@@ -3870,7 +3870,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/136.png"
+    img_src: "/assets/cards/136.png"
   },
   {
     number: "137",
@@ -3898,7 +3898,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/137.png"
+    img_src: "/assets/cards/137.png"
   },
   {
     number: "138",
@@ -3926,7 +3926,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/138.png"
+    img_src: "/assets/cards/138.png"
   },
   {
     number: "139",
@@ -3954,7 +3954,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/139.png"
+    img_src: "/assets/cards/139.png"
   },
   {
     number: "140",
@@ -3982,7 +3982,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/140.png"
+    img_src: "/assets/cards/140.png"
   },
   {
     number: "141",
@@ -4010,7 +4010,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/141.png"
+    img_src: "/assets/cards/141.png"
   },
   {
     number: "142",
@@ -4038,7 +4038,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/142.png"
+    img_src: "/assets/cards/142.png"
   },
   {
     number: "143",
@@ -4066,7 +4066,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/143.png"
+    img_src: "/assets/cards/143.png"
   },
   {
     number: "144",
@@ -4094,7 +4094,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/144.png"
+    img_src: "/assets/cards/144.png"
   },
   {
     number: "145",
@@ -4122,7 +4122,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/145.png"
+    img_src: "/assets/cards/145.png"
   },
   {
     number: "146",
@@ -4150,7 +4150,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/146.png"
+    img_src: "/assets/cards/146.png"
   },
   {
     number: "147",
@@ -4178,7 +4178,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/147.png"
+    img_src: "/assets/cards/147.png"
   },
   {
     number: "148",
@@ -4206,7 +4206,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/148.png"
+    img_src: "/assets/cards/148.png"
   },
   {
     number: "149",
@@ -4234,7 +4234,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/149.png"
+    img_src: "/assets/cards/149.png"
   },
   {
     number: "150",
@@ -4262,7 +4262,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/150.png"
+    img_src: "/assets/cards/150.png"
   },
   {
     number: "151",
@@ -4290,7 +4290,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/151.png"
+    img_src: "/assets/cards/151.png"
   },
   {
     number: "152",
@@ -4318,7 +4318,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/152.png"
+    img_src: "/assets/cards/152.png"
   },
   {
     number: "153",
@@ -4346,7 +4346,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/153.png"
+    img_src: "/assets/cards/153.png"
   },
   {
     number: "154",
@@ -4374,7 +4374,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/154.png"
+    img_src: "/assets/cards/154.png"
   },
   {
     number: "155",
@@ -4402,7 +4402,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/155.png"
+    img_src: "/assets/cards/155.png"
   },
   {
     number: "156",
@@ -4430,7 +4430,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/156.png"
+    img_src: "/assets/cards/156.png"
   },
   {
     number: "157",
@@ -4458,7 +4458,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/157.png"
+    img_src: "/assets/cards/157.png"
   },
   {
     number: "158",
@@ -4486,7 +4486,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/158.png"
+    img_src: "/assets/cards/158.png"
   },
   {
     number: "159",
@@ -4514,7 +4514,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/159.png"
+    img_src: "/assets/cards/159.png"
   },
   {
     number: "160",
@@ -4542,7 +4542,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/160.png"
+    img_src: "/assets/cards/160.png"
   },
   {
     number: "161",
@@ -4570,7 +4570,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/161.png"
+    img_src: "/assets/cards/161.png"
   },
   {
     number: "162",
@@ -4598,7 +4598,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/162.png"
+    img_src: "/assets/cards/162.png"
   },
   {
     number: "163",
@@ -4626,7 +4626,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/163.png"
+    img_src: "/assets/cards/163.png"
   },
   {
     number: "164",
@@ -4654,7 +4654,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/164.png"
+    img_src: "/assets/cards/164.png"
   },
   {
     number: "165",
@@ -4682,7 +4682,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/165.png"
+    img_src: "/assets/cards/165.png"
   },
   {
     number: "166",
@@ -4710,7 +4710,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/166.png"
+    img_src: "/assets/cards/166.png"
   },
   {
     number: "167",
@@ -4738,7 +4738,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/167.png"
+    img_src: "/assets/cards/167.png"
   },
   {
     number: "168",
@@ -4766,7 +4766,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/168.png"
+    img_src: "/assets/cards/168.png"
   },
   {
     number: "169",
@@ -4794,7 +4794,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/169.png"
+    img_src: "/assets/cards/169.png"
   },
   {
     number: "170",
@@ -4822,7 +4822,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/170.png"
+    img_src: "/assets/cards/170.png"
   },
   {
     number: "171",
@@ -4850,7 +4850,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/171.png"
+    img_src: "/assets/cards/171.png"
   },
   {
     number: "172",
@@ -4878,7 +4878,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/172.png"
+    img_src: "/assets/cards/172.png"
   },
   {
     number: "173",
@@ -4906,7 +4906,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/173.png"
+    img_src: "/assets/cards/173.png"
   },
   {
     number: "174",
@@ -4934,7 +4934,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/174.png"
+    img_src: "/assets/cards/174.png"
   },
   {
     number: "175",
@@ -4962,7 +4962,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/175.png"
+    img_src: "/assets/cards/175.png"
   },
   {
     number: "176",
@@ -4990,7 +4990,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/176.png"
+    img_src: "/assets/cards/176.png"
   },
   {
     number: "177",
@@ -5018,7 +5018,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/177.png"
+    img_src: "/assets/cards/177.png"
   },
   {
     number: "178",
@@ -5046,7 +5046,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/178.png"
+    img_src: "/assets/cards/178.png"
   },
   {
     number: "179",
@@ -5074,7 +5074,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/179.png"
+    img_src: "/assets/cards/179.png"
   },
   {
     number: "180",
@@ -5102,7 +5102,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/180.png"
+    img_src: "/assets/cards/180.png"
   },
   {
     number: "181",
@@ -5130,7 +5130,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/181.png"
+    img_src: "/assets/cards/181.png"
   },
   {
     number: "182",
@@ -5158,7 +5158,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/182.png"
+    img_src: "/assets/cards/182.png"
   },
   {
     number: "183",
@@ -5186,7 +5186,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/183.png"
+    img_src: "/assets/cards/183.png"
   },
   {
     number: "184",
@@ -5214,7 +5214,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/184.png"
+    img_src: "/assets/cards/184.png"
   },
   {
     number: "185",
@@ -5242,7 +5242,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/185.png"
+    img_src: "/assets/cards/185.png"
   },
   {
     number: "186",
@@ -5270,7 +5270,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/186.png"
+    img_src: "/assets/cards/186.png"
   },
   {
     number: "187",
@@ -5298,7 +5298,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/187.png"
+    img_src: "/assets/cards/187.png"
   },
   {
     number: "188",
@@ -5326,7 +5326,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/188.png"
+    img_src: "/assets/cards/188.png"
   },
   {
     number: "189",
@@ -5354,7 +5354,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/189.png"
+    img_src: "/assets/cards/189.png"
   },
   {
     number: "190",
@@ -5382,7 +5382,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/190.png"
+    img_src: "/assets/cards/190.png"
   },
   {
     number: "191",
@@ -5410,7 +5410,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/191.png"
+    img_src: "/assets/cards/191.png"
   },
   {
     number: "192",
@@ -5438,7 +5438,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/192.png"
+    img_src: "/assets/cards/192.png"
   },
   {
     number: "193",
@@ -5466,7 +5466,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/193.png"
+    img_src: "/assets/cards/193.png"
   },
   {
     number: "194",
@@ -5494,7 +5494,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/194.png"
+    img_src: "/assets/cards/194.png"
   },
   {
     number: "195",
@@ -5522,7 +5522,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/195.png"
+    img_src: "/assets/cards/195.png"
   },
   {
     number: "196",
@@ -5550,7 +5550,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/196.png"
+    img_src: "/assets/cards/196.png"
   },
   {
     number: "197",
@@ -5578,7 +5578,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/197.png"
+    img_src: "/assets/cards/197.png"
   },
   {
     number: "198",
@@ -5606,7 +5606,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/198.png"
+    img_src: "/assets/cards/198.png"
   },
   {
     number: "199",
@@ -5634,7 +5634,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/199.png"
+    img_src: "/assets/cards/199.png"
   },
   {
     number: "200",
@@ -5662,7 +5662,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/200.png"
+    img_src: "/assets/cards/200.png"
   },
   {
     number: "201",
@@ -5690,7 +5690,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/201.png"
+    img_src: "/assets/cards/201.png"
   },
   {
     number: "202",
@@ -5718,7 +5718,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/202.png"
+    img_src: "/assets/cards/202.png"
   },
   {
     number: "203",
@@ -5746,7 +5746,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/203.png"
+    img_src: "/assets/cards/203.png"
   },
   {
     number: "204",
@@ -5774,7 +5774,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/204.png"
+    img_src: "/assets/cards/204.png"
   },
   {
     number: "205",
@@ -5802,7 +5802,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/205.png"
+    img_src: "/assets/cards/205.png"
   },
   {
     number: "206",
@@ -5830,7 +5830,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/206.png"
+    img_src: "/assets/cards/206.png"
   },
   {
     number: "207",
@@ -5858,7 +5858,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/207.png"
+    img_src: "/assets/cards/207.png"
   },
   {
     number: "208",
@@ -5886,7 +5886,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/208.png"
+    img_src: "/assets/cards/208.png"
   },
   {
     number: "209",
@@ -5914,7 +5914,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/209.png"
+    img_src: "/assets/cards/209.png"
   },
   {
     number: "210",
@@ -5942,7 +5942,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/210.png"
+    img_src: "/assets/cards/210.png"
   },
   {
     number: "211",
@@ -5970,7 +5970,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/211.png"
+    img_src: "/assets/cards/211.png"
   },
   {
     number: "212",
@@ -5998,7 +5998,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/212.png"
+    img_src: "/assets/cards/212.png"
   },
   {
     number: "213",
@@ -6026,7 +6026,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/213.png"
+    img_src: "/assets/cards/213.png"
   },
   {
     number: "214",
@@ -6054,7 +6054,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/214.png"
+    img_src: "/assets/cards/214.png"
   },
   {
     number: "215",
@@ -6082,7 +6082,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/215.png"
+    img_src: "/assets/cards/215.png"
   },
   {
     number: "216",
@@ -6110,7 +6110,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/216.png"
+    img_src: "/assets/cards/216.png"
   },
   {
     number: "217",
@@ -6138,7 +6138,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/217.png"
+    img_src: "/assets/cards/217.png"
   },
   {
     number: "218",
@@ -6166,7 +6166,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/218.png"
+    img_src: "/assets/cards/218.png"
   },
   {
     number: "219",
@@ -6194,7 +6194,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/219.png"
+    img_src: "/assets/cards/219.png"
   },
   {
     number: "220",
@@ -6222,7 +6222,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/220.png"
+    img_src: "/assets/cards/220.png"
   },
   {
     number: "221",
@@ -6250,7 +6250,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/221.png"
+    img_src: "/assets/cards/221.png"
   },
   {
     number: "222",
@@ -6278,7 +6278,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/222.png"
+    img_src: "/assets/cards/222.png"
   },
   {
     number: "223",
@@ -6306,7 +6306,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/223.png"
+    img_src: "/assets/cards/223.png"
   },
   {
     number: "224",
@@ -6334,7 +6334,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/224.png"
+    img_src: "/assets/cards/224.png"
   },
   {
     number: "225",
@@ -6362,7 +6362,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/225.png"
+    img_src: "/assets/cards/225.png"
   },
   {
     number: "226",
@@ -6390,7 +6390,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/226.png"
+    img_src: "/assets/cards/226.png"
   },
   {
     number: "227",
@@ -6418,7 +6418,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/227.png"
+    img_src: "/assets/cards/227.png"
   },
   {
     number: "228",
@@ -6446,7 +6446,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/228.png"
+    img_src: "/assets/cards/228.png"
   },
   {
     number: "229",
@@ -6474,7 +6474,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/229.png"
+    img_src: "/assets/cards/229.png"
   },
   {
     number: "230",
@@ -6502,7 +6502,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/230.png"
+    img_src: "/assets/cards/230.png"
   },
   {
     number: "231",
@@ -6530,7 +6530,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/231.png"
+    img_src: "/assets/cards/231.png"
   },
   {
     number: "232",
@@ -6558,7 +6558,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/232.png"
+    img_src: "/assets/cards/232.png"
   },
   {
     number: "233",
@@ -6586,7 +6586,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/233.png"
+    img_src: "/assets/cards/233.png"
   },
   {
     number: "234",
@@ -6614,7 +6614,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/234.png"
+    img_src: "/assets/cards/234.png"
   },
   {
     number: "235",
@@ -6642,7 +6642,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/235.png"
+    img_src: "/assets/cards/235.png"
   },
   {
     number: "236",
@@ -6670,7 +6670,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/236.png"
+    img_src: "/assets/cards/236.png"
   },
   {
     number: "237",
@@ -6698,7 +6698,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/237.png"
+    img_src: "/assets/cards/237.png"
   },
   {
     number: "238",
@@ -6726,7 +6726,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/238.png"
+    img_src: "/assets/cards/238.png"
   },
   {
     number: "239",
@@ -6754,7 +6754,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/239.png"
+    img_src: "/assets/cards/239.png"
   },
   {
     number: "240",
@@ -6782,7 +6782,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/240.png"
+    img_src: "/assets/cards/240.png"
   },
   {
     number: "241",
@@ -6810,7 +6810,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/241.png"
+    img_src: "/assets/cards/241.png"
   },
   {
     number: "242",
@@ -6838,7 +6838,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/242.png"
+    img_src: "/assets/cards/242.png"
   },
   {
     number: "243",
@@ -6866,7 +6866,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/243.png"
+    img_src: "/assets/cards/243.png"
   },
   {
     number: "244",
@@ -6894,7 +6894,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/244.png"
+    img_src: "/assets/cards/244.png"
   },
   {
     number: "245",
@@ -6922,7 +6922,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/245.png"
+    img_src: "/assets/cards/245.png"
   },
   {
     number: "246",
@@ -6950,7 +6950,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/246.png"
+    img_src: "/assets/cards/246.png"
   },
   {
     number: "247",
@@ -6978,7 +6978,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/247.png"
+    img_src: "/assets/cards/247.png"
   },
   {
     number: "248",
@@ -7006,7 +7006,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/248.png"
+    img_src: "/assets/cards/248.png"
   },
   {
     number: "249",
@@ -7034,7 +7034,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/249.png"
+    img_src: "/assets/cards/249.png"
   },
   {
     number: "250",
@@ -7062,7 +7062,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/250.png"
+    img_src: "/assets/cards/250.png"
   },
   {
     number: "251",
@@ -7090,7 +7090,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/251.png"
+    img_src: "/assets/cards/251.png"
   },
   {
     number: "252",
@@ -7118,7 +7118,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/252.png"
+    img_src: "/assets/cards/252.png"
   },
   {
     number: "253",
@@ -7146,7 +7146,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/253.png"
+    img_src: "/assets/cards/253.png"
   },
   {
     number: "254",
@@ -7174,7 +7174,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/254.png"
+    img_src: "/assets/cards/254.png"
   },
   {
     number: "255",
@@ -7202,7 +7202,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/255.png"
+    img_src: "/assets/cards/255.png"
   },
   {
     number: "256",
@@ -7230,7 +7230,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/256.png"
+    img_src: "/assets/cards/256.png"
   },
   {
     number: "257",
@@ -7258,7 +7258,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/257.png"
+    img_src: "/assets/cards/257.png"
   },
   {
     number: "258",
@@ -7286,7 +7286,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/258.png"
+    img_src: "/assets/cards/258.png"
   },
   {
     number: "259",
@@ -7314,7 +7314,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/259.png"
+    img_src: "/assets/cards/259.png"
   },
   {
     number: "260",
@@ -7342,7 +7342,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/260.png"
+    img_src: "/assets/cards/260.png"
   },
   {
     number: "261",
@@ -7370,7 +7370,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/261.png"
+    img_src: "/assets/cards/261.png"
   },
   {
     number: "262",
@@ -7398,7 +7398,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/262.png"
+    img_src: "/assets/cards/262.png"
   },
   {
     number: "263",
@@ -7426,7 +7426,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/263.png"
+    img_src: "/assets/cards/263.png"
   },
   {
     number: "264",
@@ -7454,7 +7454,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/264.png"
+    img_src: "/assets/cards/264.png"
   },
   {
     number: "265",
@@ -7482,7 +7482,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/265.png"
+    img_src: "/assets/cards/265.png"
   },
   {
     number: "266",
@@ -7510,7 +7510,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/266.png"
+    img_src: "/assets/cards/266.png"
   },
   {
     number: "267",
@@ -7538,7 +7538,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/267.png"
+    img_src: "/assets/cards/267.png"
   },
   {
     number: "268",
@@ -7566,7 +7566,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/268.png"
+    img_src: "/assets/cards/268.png"
   },
   {
     number: "269",
@@ -7594,7 +7594,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/269.png"
+    img_src: "/assets/cards/269.png"
   },
   {
     number: "270",
@@ -7622,7 +7622,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/270.png"
+    img_src: "/assets/cards/270.png"
   },
   {
     number: "271",
@@ -7650,7 +7650,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/271.png"
+    img_src: "/assets/cards/271.png"
   },
   {
     number: "272",
@@ -7678,7 +7678,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/272.png"
+    img_src: "/assets/cards/272.png"
   },
   {
     number: "273",
@@ -7706,7 +7706,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/273.png"
+    img_src: "/assets/cards/273.png"
   },
   {
     number: "274",
@@ -7734,7 +7734,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/274.png"
+    img_src: "/assets/cards/274.png"
   },
   {
     number: "275",
@@ -7762,7 +7762,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/275.png"
+    img_src: "/assets/cards/275.png"
   },
   {
     number: "276",
@@ -7790,7 +7790,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/276.png"
+    img_src: "/assets/cards/276.png"
   },
   {
     number: "277",
@@ -7818,7 +7818,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/277.png"
+    img_src: "/assets/cards/277.png"
   },
   {
     number: "278",
@@ -7846,7 +7846,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/278.png"
+    img_src: "/assets/cards/278.png"
   },
   {
     number: "279",
@@ -7874,7 +7874,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/279.png"
+    img_src: "/assets/cards/279.png"
   },
   {
     number: "280",
@@ -7902,7 +7902,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/280.png"
+    img_src: "/assets/cards/280.png"
   },
   {
     number: "281",
@@ -7930,7 +7930,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/281.png"
+    img_src: "/assets/cards/281.png"
   },
   {
     number: "282",
@@ -7958,7 +7958,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/282.png"
+    img_src: "/assets/cards/282.png"
   },
   {
     number: "283",
@@ -7986,7 +7986,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/283.png"
+    img_src: "/assets/cards/283.png"
   },
   {
     number: "284",
@@ -8014,7 +8014,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/284.png"
+    img_src: "/assets/cards/284.png"
   },
   {
     number: "285",
@@ -8042,7 +8042,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/285.png"
+    img_src: "/assets/cards/285.png"
   },
   {
     number: "286",
@@ -8070,7 +8070,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/286.png"
+    img_src: "/assets/cards/286.png"
   },
   {
     number: "287",
@@ -8098,7 +8098,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/287.png"
+    img_src: "/assets/cards/287.png"
   },
   {
     number: "288",
@@ -8126,7 +8126,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/288.png"
+    img_src: "/assets/cards/288.png"
   },
   {
     number: "289",
@@ -8154,7 +8154,7 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/289.png"
+    img_src: "/assets/cards/289.png"
   },
   {
     number: "290",
@@ -8182,7 +8182,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/290.png"
+    img_src: "/assets/cards/290.png"
   },
   {
     number: "291",
@@ -8210,7 +8210,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/291.png"
+    img_src: "/assets/cards/291.png"
   },
   {
     number: "292",
@@ -8238,7 +8238,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/292.png"
+    img_src: "/assets/cards/292.png"
   },
   {
     number: "293",
@@ -8266,7 +8266,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/293.png"
+    img_src: "/assets/cards/293.png"
   },
   {
     number: "294",
@@ -8294,7 +8294,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/294.png"
+    img_src: "/assets/cards/294.png"
   },
   {
     number: "295",
@@ -8322,7 +8322,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/295.png"
+    img_src: "/assets/cards/295.png"
   },
   {
     number: "296",
@@ -8350,7 +8350,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/296.png"
+    img_src: "/assets/cards/296.png"
   },
   {
     number: "297",
@@ -8378,7 +8378,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/297.png"
+    img_src: "/assets/cards/297.png"
   },
   {
     number: "298",
@@ -8406,7 +8406,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/298.png"
+    img_src: "/assets/cards/298.png"
   },
   {
     number: "299",
@@ -8434,7 +8434,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/299.png"
+    img_src: "/assets/cards/299.png"
   },
   {
     number: "300",
@@ -8462,7 +8462,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/300.png"
+    img_src: "/assets/cards/300.png"
   }
 ];
 

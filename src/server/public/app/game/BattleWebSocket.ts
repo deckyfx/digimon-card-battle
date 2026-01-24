@@ -20,6 +20,14 @@ type CardDiscardedMessage = Extract<
   import("@plugins/websocketBattle").OutgoingMessagePayload,
   { type: "card_discarded" }
 >;
+type SetDigimonMessage = Extract<
+  import("@plugins/websocketBattle").OutgoingMessagePayload,
+  { type: "set_digimon" }
+>;
+type CardMovedMessage = Extract<
+  import("@plugins/websocketBattle").OutgoingMessagePayload,
+  { type: "card_moved" }
+>;
 
 /**
  * Battle WebSocket event handlers
@@ -39,6 +47,10 @@ export interface BattleWebSocketHandlers {
   onCardDrawn?: (data: CardDrawnMessage) => void;
   onMulliganPrompt?: (data: MulliganPromptMessage) => void;
   onCardDiscarded?: (data: CardDiscardedMessage) => void;
+  onSelectActiveDigimon?: (selectableHandSlots: number[]) => void;
+  onOpponentSelectingDigimon?: (opponentName: string) => void;
+  onSetDigimon?: (data: SetDigimonMessage) => void;
+  onCardMoved?: (data: CardMovedMessage) => void;
   onOpponentLeft?: (message: string) => void;
   onError?: (message: string) => void;
   onPong?: () => void;
@@ -158,6 +170,30 @@ export class BattleWebSocket {
         case "card_discarded":
           console.log(`🗑️ Card discarded: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`);
           this.handlers.onCardDiscarded?.(message);
+          break;
+
+        case "select_active_digimon":
+          console.log(`🎯 Select Active Digimon prompt: slots ${message.selectableHandSlots.join(", ")}`);
+          this.handlers.onSelectActiveDigimon?.(message.selectableHandSlots);
+          break;
+
+        case "opponent_selecting_digimon":
+          console.log(`👀 ${message.opponentName} is selecting their active Digimon...`);
+          this.handlers.onOpponentSelectingDigimon?.(message.opponentName);
+          break;
+
+        case "set_digimon":
+          console.log(`📋 Set Digimon: ${message.cardData.name} from hand slot ${message.handPosition}`);
+          console.log(`   Penalty: ${message.penaltyFlag || "none"}`);
+          console.log(`   HP: ${message.cardData.hp}, DPR: ${message.cardData.dpr}, DPB: ${message.cardData.dpb}`);
+          this.handlers.onSetDigimon?.(message);
+          break;
+
+        case "card_moved":
+          console.log(`🔄 Card moved: ${message.playerId}`);
+          console.log(`   Card: ${message.cardUniqueId}`);
+          console.log(`   From: ${message.fromPosition} → To: ${message.toPosition}`);
+          this.handlers.onCardMoved?.(message);
           break;
 
         case "opponent_left":
@@ -299,6 +335,44 @@ export class BattleWebSocket {
       playerId: this.playerId,
       roomId: this.roomId,
       choice: choice,
+    });
+  }
+
+  /**
+   * Send active digimon selection (hand slot 1-4)
+   */
+  sendActiveDigimonSelection(handSlot: number): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error("Cannot send active_digimon_selected: missing socketId, playerId, or roomId");
+      return;
+    }
+
+    console.log(`📤 Sending active_digimon_selected: slot ${handSlot}`);
+    this.send({
+      type: "active_digimon_selected",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      handSlot: handSlot,
+    });
+  }
+
+  /**
+   * Send preparation phase confirmation response
+   */
+  sendPreparationResponse(endPreparation: boolean): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error("Cannot send preparation_response: missing socketId, playerId, or roomId");
+      return;
+    }
+
+    console.log(`📤 Sending preparation_response: ${endPreparation ? "YES" : "NO"}`);
+    this.send({
+      type: "preparation_response",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      endPreparation: endPreparation,
     });
   }
 

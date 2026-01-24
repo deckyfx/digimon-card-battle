@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import { BattleBoardNumberBox } from "./BattleBoardNumberBox";
 import { UI_ZONES } from "./BattleBoardZones";
-import { FONTS } from "../loaders/fontAssets";
 
 /**
  * BattleBoardNumberBoxes
@@ -27,35 +26,23 @@ export class BattleBoardNumberBoxes {
    * @param container - Container to add number boxes to
    */
   constructor(scene: Phaser.Scene, container: Phaser.GameObjects.Container) {
-    // Player deck count (green, center-aligned, warning enabled)
+    // Player deck count (warning enabled)
     const playerDeckBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_DECK_COUNT,
       "player",
-      30, // Initial value (full deck)
-      {
-        fontSize: "24px",
-        fontFamily: FONTS.NUMBERS,
-        align: "center",
-        enableWarning: true, // Enable low-count warnings
-        warningThreshold: 10, // Yellow when <= 10, red at 0
-      },
+      30,
+      { enableWarning: true, warningThreshold: 10 },
     );
     playerDeckBox.setDepth(102);
     container.add(playerDeckBox);
 
-    // Player trash count (green, center-aligned, no warning)
+    // Player trash count
     const playerTrashBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_TRASH_COUNT,
       "player",
-      0, // Initial value (empty trash)
-      {
-        fontSize: "24px",
-        fontFamily: FONTS.NUMBERS,
-        align: "center",
-        enableWarning: false, // No warnings for trash count
-      },
+      0,
     );
     playerTrashBox.setDepth(102);
     container.add(playerTrashBox);
@@ -65,35 +52,23 @@ export class BattleBoardNumberBoxes {
       trash: playerTrashBox,
     };
 
-    // Opponent deck count (red, center-aligned, warning enabled)
+    // Opponent deck count (warning enabled)
     const opponentDeckBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.OPPONENT_DECK_COUNT,
       "opponent",
-      30, // Initial value (full deck)
-      {
-        fontSize: "24px",
-        fontFamily: FONTS.NUMBERS,
-        align: "center",
-        enableWarning: true, // Enable low-count warnings
-        warningThreshold: 10, // Yellow when <= 10, red at 0
-      },
+      30,
+      { enableWarning: true, warningThreshold: 10 },
     );
     opponentDeckBox.setDepth(102);
     container.add(opponentDeckBox);
 
-    // Opponent trash count (red, center-aligned, no warning)
+    // Opponent trash count
     const opponentTrashBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.OPPONENT_TRASH_COUNT,
       "opponent",
-      0, // Initial value (empty trash)
-      {
-        fontSize: "24px",
-        fontFamily: FONTS.NUMBERS,
-        align: "center",
-        enableWarning: false, // No warnings for trash count
-      },
+      0,
     );
     opponentTrashBox.setDepth(102);
     container.add(opponentTrashBox);

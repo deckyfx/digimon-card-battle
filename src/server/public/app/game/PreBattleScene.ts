@@ -3,6 +3,13 @@ import { BattleWebSocket } from "./BattleWebSocket";
 import { TurnCard } from "./objects/TurnCard";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
+import { FONTS } from "./loaders/fontAssets";
+
+/**
+ * Enable/disable randomize of turn selection
+ * If true, first card always 1st turn
+ */
+const DETERMINED_TURN_SELECTION = true;
 
 /**
  * PreBattleScene
@@ -11,6 +18,7 @@ import { FPSCounter } from "./objects/FPSCounter";
 export class PreBattleScene extends Phaser.Scene {
   private fpsCounter?: FPSCounter;
   private battleWS: BattleWebSocket | null = null;
+  private statusIcon: Phaser.GameObjects.Text | null = null;
   private statusText: Phaser.GameObjects.Text | null = null;
   private playerId: string | null = null;
   private battleData: any = null;
@@ -24,7 +32,10 @@ export class PreBattleScene extends Phaser.Scene {
   private turnSelectionContainer: Phaser.GameObjects.Container | null = null;
 
   // Turn order options from server (maps Option A/B to first/second)
-  private turnOrderOptions: Array<{ label: "Option A" | "Option B"; value: "first" | "second" }> = [];
+  private turnOrderOptions: Array<{
+    label: "Option A" | "Option B";
+    value: "first" | "second";
+  }> = [];
 
   // Player labels for updating turn order
   private player1Label: Phaser.GameObjects.Text | null = null;
@@ -48,7 +59,9 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Guard against duplicate initialization
     if (this.isInitialized) {
-      console.warn("⚠️ PreBattleScene.create() called again! Skipping duplicate initialization.");
+      console.warn(
+        "⚠️ PreBattleScene.create() called again! Skipping duplicate initialization.",
+      );
       return;
     }
     this.isInitialized = true;
@@ -66,18 +79,75 @@ export class PreBattleScene extends Phaser.Scene {
     const bg = this.add.rectangle(640, 360, 1280, 720, 0x1a1a2e);
     bg.setOrigin(0.5, 0.5);
 
-    // Status message
-    this.statusText = this.add.text(640, 100, "Connecting to battle server...", {
-      fontSize: "24px",
-      color: "#ffaa00",
-    });
-    this.statusText.setOrigin(0.5, 0.5);
+    // Load Font Awesome before creating status indicator
+    document.fonts
+      .load('32px "FontAwesome"')
+      .then(() => {
+        // Status indicator with icon
+        this.createStatusIndicator();
+      })
+      .catch((error) => {
+        console.error("Failed to load Font Awesome:", error);
+        // Create status indicator anyway (fallback to text-only)
+        this.createStatusIndicator();
+      });
 
     // Render player avatars
     this.renderPlayerAvatars();
 
     // Connect to WebSocket (works for both normal and dev mode)
     this.connectWebSocket();
+  }
+
+  /**
+   * Create status indicator with Font Awesome icon
+   */
+  createStatusIndicator() {
+    // Icon (Font Awesome font)
+    this.statusIcon = this.add.text(570, 100, "\uf110", {
+      color: "#ffaa00",
+      fontFamily: "FontAwesome",
+      fontSize: "32px",
+      fontStyle: "900", // Font weight for solid icons
+    });
+    this.statusIcon.setOrigin(0.5, 0.5);
+
+    // Text
+    this.statusText = this.add.text(640, 100, "CONNECTING...", {
+      fontFamily: FONTS.UI,
+      fontSize: "24px",
+      color: "#ffaa00",
+    });
+    this.statusText.setOrigin(0, 0.5);
+  }
+
+  /**
+   * Update status indicator
+   * @param iconCode - Font Awesome unicode (e.g., "\uf110" for spinner)
+   * @param text - Status text to display
+   * @param color - Text color (hex string)
+   */
+  setStatus(iconCode: string, text: string, color: string) {
+    if (this.statusIcon) {
+      this.statusIcon.setText(iconCode);
+      this.statusIcon.setColor(color);
+    }
+    if (this.statusText) {
+      this.statusText.setText(text);
+      this.statusText.setColor(color);
+    }
+  }
+
+  /**
+   * Hide status indicator
+   */
+  hideStatus() {
+    if (this.statusIcon) {
+      this.statusIcon.setVisible(false);
+    }
+    if (this.statusText) {
+      this.statusText.setVisible(false);
+    }
   }
 
   /**
@@ -138,28 +208,30 @@ export class PreBattleScene extends Phaser.Scene {
       myY,
       avatarSize,
       avatarSize,
-      myColor
+      myColor,
     );
     myAvatar.setStrokeStyle(6, 0x4444ff);
 
-    const myInitials = this.add.text(
-      myX,
-      myY,
-      getInitials(myName),
-      {
-        fontSize: "128px",
-        color: "#ffffff",
-        fontStyle: "bold",
-      }
-    );
+    const myInitials = this.add.text(myX, myY, getInitials(myName), {
+      fontFamily: FONTS.HEADING,
+      fontSize: "128px",
+      color: "#ffffff",
+      fontStyle: "bold",
+    });
     myInitials.setOrigin(0.5, 0.5);
 
     // My name (left side, at bottom edge of avatar)
-    this.player1Label = this.add.text(myX - avatarSize / 2 - 20, myY + avatarSize / 2, myName, {
-      fontSize: "32px",
-      color: "#4444ff",
-      fontStyle: "bold",
-    });
+    this.player1Label = this.add.text(
+      myX - avatarSize / 2 - 20,
+      myY + avatarSize / 2,
+      myName.toUpperCase(),
+      {
+        fontFamily: FONTS.NUMBERS,
+        fontSize: "32px",
+        color: "#4444ff",
+        fontStyle: "bold",
+      },
+    );
     this.player1Label.setOrigin(1, 1);
 
     // OPPONENT Avatar (Top Left) - always red
@@ -172,28 +244,30 @@ export class PreBattleScene extends Phaser.Scene {
       oppY,
       avatarSize,
       avatarSize,
-      oppColor
+      oppColor,
     );
     oppAvatar.setStrokeStyle(6, 0xff4444);
 
-    const oppInitials = this.add.text(
-      oppX,
-      oppY,
-      getInitials(opponentName),
-      {
-        fontSize: "128px",
-        color: "#ffffff",
-        fontStyle: "bold",
-      }
-    );
+    const oppInitials = this.add.text(oppX, oppY, getInitials(opponentName), {
+      fontFamily: FONTS.HEADING,
+      fontSize: "128px",
+      color: "#ffffff",
+      fontStyle: "bold",
+    });
     oppInitials.setOrigin(0.5, 0.5);
 
     // Opponent name (right side, at top edge of avatar)
-    this.player2Label = this.add.text(oppX + avatarSize / 2 + 20, oppY - avatarSize / 2, opponentName, {
-      fontSize: "32px",
-      color: "#ff4444",
-      fontStyle: "bold",
-    });
+    this.player2Label = this.add.text(
+      oppX + avatarSize / 2 + 20,
+      oppY - avatarSize / 2,
+      opponentName.toUpperCase(),
+      {
+        fontFamily: FONTS.NUMBERS,
+        fontSize: "32px",
+        color: "#ff4444",
+        fontStyle: "bold",
+      },
+    );
     this.player2Label.setOrigin(0, 0);
 
     // Add FPS counter if enabled
@@ -215,19 +289,13 @@ export class PreBattleScene extends Phaser.Scene {
   connectWebSocket() {
     if (!this.playerId) {
       console.error("❌ No player ID available!");
-      if (this.statusText) {
-        this.statusText.setText("Error: No player ID");
-        this.statusText.setColor("#ff0000");
-      }
+      this.setStatus("\uf071", "ERROR: NO PLAYER ID", "#ff0000");
       return;
     }
 
     if (!this.battleData?.roomId) {
       console.error("❌ No room ID available!");
-      if (this.statusText) {
-        this.statusText.setText("Error: No room ID");
-        this.statusText.setColor("#ff0000");
-      }
+      this.setStatus("\uf071", "ERROR: NO ROOM ID", "#ff0000");
       return;
     }
 
@@ -237,10 +305,7 @@ export class PreBattleScene extends Phaser.Scene {
       console.log("♻️ Reusing existing WebSocket connection from registry");
       this.battleWS = existingWS;
 
-      if (this.statusText) {
-        this.statusText.setText("Connected! Waiting for battle to start...");
-        this.statusText.setColor("#00ff00");
-      }
+      this.setStatus("\uf00c", "CONNECTED! WAITING FOR BATTLE...", "#00ff00");
       return;
     }
 
@@ -249,25 +314,17 @@ export class PreBattleScene extends Phaser.Scene {
     // Create BattleWebSocket instance with handlers
     this.battleWS = new BattleWebSocket({
       onOpen: () => {
-        if (this.statusText) {
-          this.statusText.setText("Connected! Joining battle...");
-          this.statusText.setColor("#00ff00");
-        }
+        this.setStatus("\uf00c", "CONNECTED! JOINING BATTLE...", "#00ff00");
       },
 
       onConnected: (battleId, message) => {
         console.log(`✅ Connected to battle: ${battleId}`);
-        if (this.statusText) {
-          this.statusText.setText("Successfully joined battle!");
-          this.statusText.setColor("#00ff00");
-        }
+        this.setStatus("\uf00c", "SUCCESSFULLY JOINED BATTLE!", "#00ff00");
       },
 
       onPreBattleData: (data) => {
         console.log("📦 Received pre-battle data:", data);
-        if (this.statusText) {
-          this.statusText.setText("Loading battle data...");
-        }
+        this.setStatus("\uf110", "LOADING BATTLE DATA...", "#ffaa00");
         // TODO: Display player info
       },
 
@@ -278,19 +335,14 @@ export class PreBattleScene extends Phaser.Scene {
         this.turnOrderOptions = data.options;
         console.log("   Options from server:", this.turnOrderOptions);
 
-        if (this.statusText) {
-          this.statusText.setText("Select your turn order!");
-          this.statusText.setColor("#ffaa00");
-        }
+        this.setStatus("\uf522", "SELECT YOUR TURN ORDER!", "#ffaa00");
         // Show turn order selection UI with 8 second timer
         this.showTurnSelection();
       },
 
       onTurnSelectionWaiting: (message) => {
         console.log("⏳ Waiting for opponent:", message);
-        if (this.statusText) {
-          this.statusText.setText(message);
-        }
+        this.setStatus("\uf110", message.toUpperCase(), "#ffaa00");
       },
 
       onTurnOrderResult: (data) => {
@@ -314,10 +366,11 @@ export class PreBattleScene extends Phaser.Scene {
           this.timerEvent = null;
         }
 
-        if (this.statusText) {
-          this.statusText.setText(`Starting battle... ${data.firstPlayer} goes first!`);
-          this.statusText.setColor("#00ff00");
-        }
+        this.setStatus(
+          "\uf04b",
+          `STARTING BATTLE... ${data.firstPlayer.toUpperCase()} GOES FIRST!`,
+          "#00ff00",
+        );
 
         // Update player labels with turn order
         this.updatePlayerTurnLabels(data.firstPlayer);
@@ -332,27 +385,18 @@ export class PreBattleScene extends Phaser.Scene {
 
       onError: (message) => {
         console.error("❌ Server error:", message);
-        if (this.statusText) {
-          this.statusText.setText(`Error: ${message}`);
-          this.statusText.setColor("#ff0000");
-        }
+        this.setStatus("\uf071", `ERROR: ${message.toUpperCase()}`, "#ff0000");
       },
 
       onConnectionError: (error) => {
         console.error("❌ Connection error:", error);
-        if (this.statusText) {
-          this.statusText.setText("Connection error!");
-          this.statusText.setColor("#ff0000");
-        }
+        this.setStatus("\uf071", "CONNECTION ERROR!", "#ff0000");
         this.events.emit("connectionError", error);
       },
 
       onClose: () => {
         console.log("🔌 Connection closed");
-        if (this.statusText) {
-          this.statusText.setText("Connection lost!");
-          this.statusText.setColor("#ff0000");
-        }
+        this.setStatus("\uf1e6", "CONNECTION LOST!", "#ff0000");
         this.events.emit("connectionLost");
       },
 
@@ -362,25 +406,17 @@ export class PreBattleScene extends Phaser.Scene {
 
       onWaitingForOpponent: (message: string) => {
         console.log("⏳ Waiting for opponent:", message);
-        if (this.statusText) {
-          this.statusText.setText(message);
-          this.statusText.setColor("#ffaa00");
-        }
+        this.setStatus("\uf110", message.toUpperCase(), "#ffaa00");
       },
 
       onBothReady: (roomId: string, message: string) => {
         console.log("🎮 Both players ready!", message);
         // Hide/update status text when both players ready
-        if (this.statusText) {
-          this.statusText.setText("Both players connected!");
-          this.statusText.setColor("#00ff00");
-          // Hide it after 1 second
-          this.time.delayedCall(1000, () => {
-            if (this.statusText) {
-              this.statusText.setVisible(false);
-            }
-          });
-        }
+        this.setStatus("\uf560", "BOTH PLAYERS CONNECTED!", "#00ff00");
+        // Hide it after 1 second
+        this.time.delayedCall(1000, () => {
+          this.hideStatus();
+        });
         // Wait for turn selection prompt or battle start from server
       },
     });
@@ -404,7 +440,8 @@ export class PreBattleScene extends Phaser.Scene {
     this.turnSelectionContainer = this.add.container(centerX, centerY);
 
     // Create title
-    const title = this.add.text(0, -150, "Pick a Card", {
+    const title = this.add.text(0, -150, "PICK A CARD", {
+      fontFamily: FONTS.HEADING,
       fontSize: "42px",
       color: "#ffffff",
       fontStyle: "bold",
@@ -413,8 +450,12 @@ export class PreBattleScene extends Phaser.Scene {
     this.turnSelectionContainer.add(title);
 
     // Find which option is first/second from server data
-    const optionA = this.turnOrderOptions.find(opt => opt.label === "Option A");
-    const optionB = this.turnOrderOptions.find(opt => opt.label === "Option B");
+    const optionA = this.turnOrderOptions.find(
+      (opt) => opt.label === "Option A",
+    );
+    const optionB = this.turnOrderOptions.find(
+      (opt) => opt.label === "Option B",
+    );
 
     if (!optionA || !optionB) {
       console.error("❌ Turn order options not received from server!");
@@ -423,13 +464,18 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Determine which option corresponds to first/second turn
     const firstTurnOption = optionA.value === "first" ? "Option A" : "Option B";
-    const secondTurnOption = optionA.value === "second" ? "Option A" : "Option B";
+    const secondTurnOption =
+      optionA.value === "second" ? "Option A" : "Option B";
 
-    console.log(`🎲 Server options: Option A = ${optionA.value}, Option B = ${optionB.value}`);
-    console.log(`   First turn = ${firstTurnOption}, Second turn = ${secondTurnOption}`);
+    console.log(
+      `🎲 Server options: Option A = ${optionA.value}, Option B = ${optionB.value}`,
+    );
+    console.log(
+      `   First turn = ${firstTurnOption}, Second turn = ${secondTurnOption}`,
+    );
 
     // Randomize card positions (50% chance to swap)
-    const randomSwap = Math.random() > 0.5;
+    const randomSwap = DETERMINED_TURN_SELECTION ? 0 : Math.random() > 0.5;
     const leftPosition = -120;
     const rightPosition = 120;
 
@@ -438,12 +484,16 @@ export class PreBattleScene extends Phaser.Scene {
       // 2nd turn on left, 1st turn on right
       this.turnCard1 = new TurnCard(this, rightPosition, 0, "1st");
       this.turnCard2 = new TurnCard(this, leftPosition, 0, "2nd");
-      console.log("🔀 Turn cards randomized: 2nd turn (left), 1st turn (right)");
+      console.log(
+        "🔀 Turn cards randomized: 2nd turn (left), 1st turn (right)",
+      );
     } else {
       // 1st turn on left, 2nd turn on right (default)
       this.turnCard1 = new TurnCard(this, leftPosition, 0, "1st");
       this.turnCard2 = new TurnCard(this, rightPosition, 0, "2nd");
-      console.log("🔀 Turn cards randomized: 1st turn (left), 2nd turn (right)");
+      console.log(
+        "🔀 Turn cards randomized: 1st turn (left), 2nd turn (right)",
+      );
     }
 
     this.turnSelectionContainer.add(this.turnCard1);
@@ -454,7 +504,8 @@ export class PreBattleScene extends Phaser.Scene {
       console.log(`Player selected: ${turnOrder} turn`);
 
       // Map visual turn order to server option using server's mapping
-      const selectedOption = turnOrder === "1st" ? firstTurnOption : secondTurnOption;
+      const selectedOption =
+        turnOrder === "1st" ? firstTurnOption : secondTurnOption;
       console.log(`   Sending to server: ${selectedOption}`);
 
       // Disable both cards
@@ -469,21 +520,25 @@ export class PreBattleScene extends Phaser.Scene {
 
       // Send selection to server
       if (this.battleWS) {
-        this.battleWS.selectTurnOrder(selectedOption as "Option A" | "Option B");
+        this.battleWS.selectTurnOrder(
+          selectedOption as "Option A" | "Option B",
+        );
       }
 
       // Update status
-      if (this.statusText) {
-        this.statusText.setText(`You selected ${turnOrder} turn. Waiting for opponent...`);
-        this.statusText.setColor("#00ffff");
-      }
+      this.setStatus(
+        "\uf110",
+        `YOU SELECTED ${turnOrder.toUpperCase()} TURN. WAITING FOR OPPONENT...`,
+        "#00ffff",
+      );
     };
 
     this.turnCard1.on("flipped", () => handleCardFlip("1st"));
     this.turnCard2.on("flipped", () => handleCardFlip("2nd"));
 
     // Create timer text
-    this.timerText = this.add.text(0, 120, "1000", {
+    this.timerText = this.add.text(0, 120, "8", {
+      fontFamily: FONTS.NUMBERS,
       fontSize: "48px",
       color: "#ffaa00",
       fontStyle: "bold",
@@ -491,11 +546,11 @@ export class PreBattleScene extends Phaser.Scene {
     this.timerText.setOrigin(0.5, 0.5);
     this.turnSelectionContainer.add(this.timerText);
 
-    // Create timer event (1000 seconds client-side for debugging, server has 1002 seconds)
-    let timeLeft = 1000;
+    // Create timer event (8 seconds client-side, server has 10 seconds)
+    let timeLeft = 8;
     this.timerEvent = this.time.addEvent({
       delay: 1000,
-      repeat: 999,
+      repeat: 7,
       callback: () => {
         timeLeft--;
         if (this.timerText) {
@@ -575,7 +630,9 @@ export class PreBattleScene extends Phaser.Scene {
     this.player1Turn = myTurn;
     this.player2Turn = opponentTurn;
 
-    console.log(`🎯 Turn order (perspective): My turn = ${myTurn}, Opponent's turn = ${opponentTurn}`);
+    console.log(
+      `🎯 Turn order (perspective): My turn = ${myTurn}, Opponent's turn = ${opponentTurn}`,
+    );
     console.log(`   I am ${myName}, opponent is ${opponentName}`);
   }
 
@@ -588,14 +645,15 @@ export class PreBattleScene extends Phaser.Scene {
     // Avatar positions (from renderPlayerAvatars)
     const avatarSize = 300;
     const player1X = 1280 - avatarSize / 2 - 40; // 1090
-    const player1Y = 720 - avatarSize / 2 - 40;  // 530
-    const player2X = avatarSize / 2 + 40;         // 190
-    const player2Y = avatarSize / 2 + 40;         // 190
+    const player1Y = 720 - avatarSize / 2 - 40; // 530
+    const player2X = avatarSize / 2 + 40; // 190
+    const player2Y = avatarSize / 2 + 40; // 190
 
     // Create large VS text in center
     const vsText = this.add.text(640, 360, "VS", {
+      fontFamily: FONTS.HEADING,
       fontSize: "256px",
-      color: "#ffffff",
+      color: "#ffff00",
       fontStyle: "bold",
       stroke: "#000000",
       strokeThickness: 12,
@@ -605,32 +663,34 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Create turn order text for Player 2 (upper part - below name)
     const player2TurnText = this.add.text(
-      player2X + avatarSize / 2 + 20,  // Right side of avatar, aligned with name
-      player2Y - avatarSize / 2 + 60,  // Below the name (name is at top edge, +60 to go below it)
-      `${this.player2Turn} Turn`,
+      player2X + avatarSize / 2 + 20, // Right side of avatar, aligned with name
+      player2Y - avatarSize / 2 + 60, // Below the name (name is at top edge, +60 to go below it)
+      `${this.player2Turn?.toUpperCase()} TURN`,
       {
+        fontFamily: FONTS.NUMBERS,
         fontSize: "36px",
         color: "#ff4444",
         fontStyle: "bold",
         stroke: "#000000",
         strokeThickness: 4,
-      }
+      },
     );
     player2TurnText.setOrigin(0, 0); // Same origin as player2Label
     player2TurnText.setAlpha(0);
 
     // Create turn order text for Player 1 (lower part - above name)
     const player1TurnText = this.add.text(
-      player1X - avatarSize / 2 - 20,  // Left side of avatar, aligned with name
-      player1Y + avatarSize / 2 - 60,  // Above the name (name is at bottom edge, -60 to go above it)
-      `${this.player1Turn} Turn`,
+      player1X - avatarSize / 2 - 20, // Left side of avatar, aligned with name
+      player1Y + avatarSize / 2 - 60, // Above the name (name is at bottom edge, -60 to go above it)
+      `${this.player1Turn?.toUpperCase()} TURN`,
       {
+        fontFamily: FONTS.NUMBERS,
         fontSize: "36px",
         color: "#4444ff",
         fontStyle: "bold",
         stroke: "#000000",
         strokeThickness: 4,
-      }
+      },
     );
     player1TurnText.setOrigin(1, 1); // Same origin as player1Label
     player1TurnText.setAlpha(0);

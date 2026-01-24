@@ -26,6 +26,7 @@ export interface TextBoxOptions {
   align?: "left" | "center" | "right"; // Text alignment
   offsetX?: number; // Additional X offset from zone position (e.g., padding)
   offsetY?: number; // Additional Y offset from zone position
+  peekDirection?: "top" | "bottom" | "none"; // Slide-in animation direction
 }
 
 /**
@@ -36,6 +37,9 @@ export interface TextBoxOptions {
 export class BattleBoardTextBox extends Phaser.GameObjects.Text {
   private zone: TextBoxZone;
   private owner: TextBoxOwner;
+  private peekDirection: "top" | "bottom" | "none";
+  private originalY: number;
+  private animationTween?: Phaser.Tweens.Tween;
 
   /**
    * Create a new text box
@@ -59,6 +63,7 @@ export class BattleBoardTextBox extends Phaser.GameObjects.Text {
       align = "center",
       offsetX = 0,
       offsetY = 0,
+      peekDirection = "none",
     } = options;
 
     // Calculate position based on alignment
@@ -93,6 +98,8 @@ export class BattleBoardTextBox extends Phaser.GameObjects.Text {
 
     this.zone = zone;
     this.owner = owner;
+    this.peekDirection = peekDirection;
+    this.originalY = posY;
 
     // Set origin based on alignment
     this.setOrigin(originX, 0.5);
@@ -130,8 +137,66 @@ export class BattleBoardTextBox extends Phaser.GameObjects.Text {
     }
   }
 
-  // Note: Use Phaser's built-in setText() method to update text content
-  // No need for a wrapper since the parent class already provides this
+  /**
+   * Set text with optional peek slide-in animation
+   * @param text - New text to display
+   * @param animated - Whether to animate the text change (default: true if peekDirection is set)
+   */
+  public setTextAnimated(text: string, animated: boolean = true): void {
+    // Check if text actually changed - only animate if different
+    if (this.text === text) {
+      return; // No change, skip animation
+    }
+
+    // Stop any existing animation
+    if (this.animationTween) {
+      this.animationTween.stop();
+      this.animationTween = undefined;
+    }
+
+    // Set the text
+    this.setText(text);
+
+    // Only animate if peek direction is set and animation is enabled
+    if (!animated || this.peekDirection === "none") {
+      return;
+    }
+
+    // Calculate slide distance and starting position
+    const slideDistance = 30; // Pixels to slide
+    let startY: number;
+
+    switch (this.peekDirection) {
+      case "top":
+        // Slide in from above
+        startY = this.originalY - slideDistance;
+        break;
+      case "bottom":
+        // Slide in from below
+        startY = this.originalY + slideDistance;
+        break;
+      default:
+        return;
+    }
+
+    // Set starting position and alpha
+    this.y = startY;
+    this.setAlpha(0);
+
+    // Animate to original position
+    this.animationTween = this.scene.tweens.add({
+      targets: this,
+      y: this.originalY,
+      alpha: 1,
+      duration: 300, // 300ms animation
+      ease: "Cubic.easeOut",
+      onComplete: () => {
+        this.animationTween = undefined;
+      },
+    });
+  }
+
+  // Note: Use Phaser's built-in setText() method for instant text updates without animation
 
   /**
    * Update the font size

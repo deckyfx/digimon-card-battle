@@ -47,6 +47,20 @@ const incomingSchemas = {
     playerId: t.String(),
     roomId: t.String(),
     choice: t.Union([t.Literal("keep"), t.Literal("redraw")]),
+  }),
+  activeDigimonSelected: t.Object({
+    type: t.Literal("active_digimon_selected"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    handSlot: t.Number(), // 1-4 (1-indexed)
+  }),
+  preparationResponse: t.Object({
+    type: t.Literal("preparation_response"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    endPreparation: t.Boolean(), // true = yes (proceed), false = no (retry)
   })
 } as const;
 
@@ -56,7 +70,9 @@ const battleMessageSchema = t.Union([
   incomingSchemas.playerReady,
   incomingSchemas.turnSelection,
   incomingSchemas.inBattleReady,
-  incomingSchemas.mulliganResponse
+  incomingSchemas.mulliganResponse,
+  incomingSchemas.activeDigimonSelected,
+  incomingSchemas.preparationResponse
 ]);
 
 // ============================================
@@ -163,6 +179,28 @@ const outgoingSchemas = {
     cardUniqueId: t.String(),
     handSlot: t.Number(),
   }),
+  selectActiveDigimon: t.Object({
+    type: t.Literal("select_active_digimon"),
+    selectableHandSlots: t.Array(t.Number()), // Array of slots (1-4)
+  }),
+  opponentSelectingDigimon: t.Object({
+    type: t.Literal("opponent_selecting_digimon"),
+    opponentName: t.String(),
+  }),
+  setDigimon: t.Object({
+    type: t.Literal("set_digimon"),
+    handPosition: t.Number(), // Original hand slot (1-4)
+    cardUniqueId: t.String(),
+    cardData: inBattleCardSchema, // Card with penalties applied
+    penaltyFlag: t.Union([t.Literal("half"), t.Literal("quarter"), t.Null()]),
+  }),
+  cardMoved: t.Object({
+    type: t.Literal("card_moved"),
+    playerId: t.String(),
+    cardUniqueId: t.String(),
+    fromPosition: t.String(), // e.g., "hand-0", "active-0"
+    toPosition: t.String(), // e.g., "hand-1", "active-0"
+  }),
   opponentLeft: t.Object({
     type: t.Literal("opponent_left"),
     message: t.String(),
@@ -188,6 +226,10 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.cardDrawn,
   outgoingSchemas.mulliganPrompt,
   outgoingSchemas.cardDiscarded,
+  outgoingSchemas.selectActiveDigimon,
+  outgoingSchemas.opponentSelectingDigimon,
+  outgoingSchemas.setDigimon,
+  outgoingSchemas.cardMoved,
   outgoingSchemas.opponentLeft,
   outgoingSchemas.error
 ]);

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { type Card as CardData } from "../loaders/cardData";
+import { cardData, type Card as CardData } from "../loaders/cardData";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
 import { BattleBoardEvents } from "../utils/EventEmitter";
@@ -237,7 +237,7 @@ export class Card extends Phaser.GameObjects.Container {
       this.cardWidth,
       this.cardHeight,
       0x000000,
-      0 // Fully transparent
+      0, // Fully transparent
     );
     this.interactiveRect.setOrigin(0.5);
     this.add(this.interactiveRect);
@@ -556,7 +556,7 @@ export class Card extends Phaser.GameObjects.Container {
   /**
    * Update HP display visibility based on conditions
    * Only shows when: displayHP=true AND isFaceUp=true AND displayState="normal"
-   * Note: Does not update HP value - use setHP() for that
+   * When hiding, resets HP to 0 so next time it animates from 0 again
    */
   private updateHPDisplay(): void {
     if (!this.hpBar || !this.hpText) return;
@@ -570,7 +570,13 @@ export class Card extends Phaser.GameObjects.Container {
     if (shouldShow) {
       console.log(`✅ HP display shown`);
     } else {
-      console.log(`✅ HP display hidden`);
+      console.log(
+        `✅ HP display hidden - resetting HP to 0 for next animation`,
+      );
+      // Reset HP values so next time setHP() is called, it animates from 0
+      this._HP = 0;
+      this.currentDisplayedHP = 0;
+      this.hpText.setText("HP 0");
     }
   }
 
@@ -594,27 +600,36 @@ export class Card extends Phaser.GameObjects.Container {
 
     // Cancel any existing HP animation
     if (this.hpTween) {
+      console.log(`🛑 [Card] Stopping existing HP tween`);
       this.hpTween.stop();
       this.hpTween.remove();
     }
 
-    // Animate from current displayed value to new value
-    this.hpTween = this.scene.tweens.add({
-      targets: this,
-      currentDisplayedHP: hp,
+    console.log(`🎯 [Card] setHP: Animating from ${this.currentDisplayedHP} to ${hp}`);
+    console.log(`🎯 [Card] HP bar visible: ${this.hpBar?.visible}, HP text visible: ${this.hpText?.visible}`);
+
+    // Animate from current displayed value to new value using addCounter
+    this.hpTween = this.scene.tweens.addCounter({
+      from: this.currentDisplayedHP,
+      to: hp,
       duration: 500,
       ease: "Power2",
-      onUpdate: () => {
-        // Update text with current integer value
+      onUpdate: (tween) => {
+        const value = tween.getValue();
+        this.currentDisplayedHP = value ?? hp;
         const displayValue = Math.floor(this.currentDisplayedHP);
         this.hpText!.setText(`HP ${displayValue}`);
+        console.log(`📈 [Card] HP counting: ${displayValue}`);
       },
       onComplete: () => {
         // Ensure final value is exact
-        this.hpText!.setText(`HP ${this._HP}`);
         this.currentDisplayedHP = this._HP;
+        this.hpText!.setText(`HP ${this._HP}`);
+        console.log(`✅ [Card] setHP complete: HP ${this._HP}`);
       },
     });
+
+    console.log(`🎬 [Card] HP tween created:`, this.hpTween ? 'SUCCESS' : 'FAILED');
   }
 
   /**
@@ -683,7 +698,9 @@ export class Card extends Phaser.GameObjects.Container {
   private updateInteractiveArea(): void {
     if (!this.interactiveRect) return;
 
-    console.log(`🔧 [Card] Updating interactive rect to: ${this.cardWidth}x${this.cardHeight}`);
+    console.log(
+      `🔧 [Card] Updating interactive rect to: ${this.cardWidth}x${this.cardHeight}`,
+    );
 
     // Update size of the interactive rectangle
     this.interactiveRect.setSize(this.cardWidth, this.cardHeight);
@@ -702,6 +719,10 @@ export class Card extends Phaser.GameObjects.Container {
 
     this.interactiveRect.on("pointerout", () => {
       this.emit("pointerout");
+    });
+
+    this.interactiveRect.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
+      this.emit("pointerdown", pointer);
     });
 
     // Highlight on hover
@@ -1123,11 +1144,9 @@ export class Card extends Phaser.GameObjects.Container {
     const state = targetState ?? this.currentDisplayState;
     const faceUp = targetFaceUp ?? this.isFaceUp;
 
-    // Prevent movement if already tweening
-    if (this.scene.tweens.isTweening(this)) {
-      console.log("[Card] moveWithFlip() BLOCKED - card is already tweening");
-      return;
-    }
+    // Kill any existing tweens on this card before starting new transition
+    // This prevents blocking and ensures smooth animations
+    this.scene.tweens.killTweensOf(this);
 
     console.log(
       `🎴 [Card] moveWithFlip: ${this.currentDisplayState} ${
@@ -1314,18 +1333,6 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   /**
-   * @deprecated Use transition() instead - kept for backward compatibility with EventBus
-   */
-  public moveWithFlip(
-    targetPosition?: { x: number; y: number },
-    targetState?: CardDisplayState,
-    targetFaceUp?: boolean,
-    duration: number = 0,
-  ): void {
-    return this.transition(targetPosition, targetState, targetFaceUp, duration);
-  }
-
-  /**
    * Update badge position to stay at visual top of card
    */
   private updateBadgePosition(): void {
@@ -1469,8 +1476,8 @@ export class Card extends Phaser.GameObjects.Container {
           ? "Rp"
           : (cardData.level as CardRank);
 
-    // Set HP from card data
-    this._HP = cardData.hp;
+    // Note: HP is NOT set here - use setHP() method to set HP with animation
+    // This allows HP counting animation to work properly
 
     // Update the face image to show the new card
     this.updateFaceImage();

@@ -108,7 +108,8 @@ export type AnimationEventType =
   | "card_damaged"
   | "card_destroyed"
   | "card_discarded"
-  | "mulligan_prompt";
+  | "mulligan_prompt"
+  | "select_active_digimon";
 
 /**
  * Animation event for queue system
@@ -142,4 +143,11 @@ export interface CardDiscardedData {
 export interface MulliganPromptData {
   question: string;
   buttons: string[];
+}
+
+/**
+ * Select active digimon data
+ */
+export interface SelectActiveDigimonData {
+  selectableHandSlots: number[];
 }

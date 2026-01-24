@@ -25,7 +25,9 @@ export const MOCK_PLAYER_TENDENCY: MOCK_PLAYER_TENDENCY = "active";
  * Chance (0-100) that MockPlayer will choose to redraw cards during mulligan
  * 60 means 60% chance to redraw, 40% chance to keep
  */
-export const RANDOM_ACTION_REDRAW_CARDS_CHANCE = 60;
+export const RANDOM_ACTION_REDRAW_CARDS_CHANCE = 20;
+
+export const RANDOM_ACTION_CANCEL_DIGIMON_CHANCE = 50;
 
 /**
  * Delay in milliseconds before MockPlayer responds to mulligan prompt

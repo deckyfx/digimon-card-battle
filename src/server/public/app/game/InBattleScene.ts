@@ -197,6 +197,34 @@ export class InBattleScene extends Phaser.Scene {
             this.battleBoard.queueCardDiscard(data.playerId, data.cardUniqueId, data.handSlot);
           }
         },
+        onSelectActiveDigimon: (selectableHandSlots) => {
+          console.log(`🎯 Select Active Digimon - selectable slots: ${selectableHandSlots.join(", ")}`);
+          // Queue to BattleBoard to show badge selection after animations complete
+          if (this.battleBoard) {
+            this.battleBoard.queueSelectActiveDigimon(selectableHandSlots);
+          }
+        },
+        onOpponentSelectingDigimon: (opponentName) => {
+          console.log(`👀 ${opponentName} is selecting their active Digimon...`);
+          // Update BattleBoard to show opponent is selecting
+          if (this.battleBoard) {
+            this.battleBoard.handleOpponentSelectingDigimon(opponentName);
+          }
+        },
+        onSetDigimon: (data) => {
+          console.log(`📋 Set Digimon event: ${data.cardData.name} from hand slot ${data.handPosition}`);
+          // Pass to BattleBoard to animate card movement and show confirmation dialog
+          if (this.battleBoard) {
+            this.battleBoard.handleSetDigimon(data);
+          }
+        },
+        onCardMoved: (data) => {
+          console.log(`🔄 Card moved event: ${data.cardUniqueId} from ${data.fromPosition} to ${data.toPosition}`);
+          // Pass to BattleBoard to animate opponent card movement
+          if (this.battleBoard) {
+            this.battleBoard.handleOpponentCardMoved(data);
+          }
+        },
       });
       console.log("✅ InBattleScene: WebSocket handlers registered in init()");
     } else {

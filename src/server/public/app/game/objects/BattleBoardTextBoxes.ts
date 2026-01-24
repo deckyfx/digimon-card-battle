@@ -32,6 +32,7 @@ export class BattleBoardTextBoxes {
    */
   constructor(scene: Phaser.Scene, container: Phaser.GameObjects.Container) {
     // Info areas (neutral, left-aligned, Audiowide heading font)
+    // Top info area - slides in from top (player turn info)
     this.infoTop = new BattleBoardTextBox(
       scene,
       UI_ZONES.INFO_AREA_TOP,
@@ -42,11 +43,13 @@ export class BattleBoardTextBoxes {
         fontFamily: FONTS.HEADING,
         align: "left",
         offsetX: 10,
+        peekDirection: "top",
       },
     );
     this.infoTop.setDepth(102);
     container.add(this.infoTop);
 
+    // Bottom info area - slides in from bottom (phase info)
     this.infoBottom = new BattleBoardTextBox(
       scene,
       UI_ZONES.INFO_AREA_BOTTOM,
@@ -57,6 +60,7 @@ export class BattleBoardTextBoxes {
         fontFamily: FONTS.HEADING,
         align: "left",
         offsetX: 10,
+        peekDirection: "bottom",
       },
     );
     this.infoBottom.setDepth(102);

@@ -1,5 +1,5 @@
 import type { ElysiaWS } from "elysia/ws";
-import type { Player, PlayerDeck, PlayerPartner, MasterCard } from "@db/schema";
+import type { PlayerPartner, MasterCard } from "@db/schema";
 import { DeckStore } from "@dbstore/DeckStore";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
@@ -74,9 +74,9 @@ export interface BattleGameState {
 
 /**
  * Turn selection timeout in seconds
- * Client-side timer is 1000 seconds (debugging), server gives 2 extra seconds
+ * Server timeout: 10 seconds
  */
-const TURN_SELECTION_TIMEOUT = 1002;
+const TURN_SELECTION_TIMEOUT = 10;
 
 /**
  * Player key constants
@@ -129,6 +129,16 @@ export class BattleGame {
   private mulliganPending: boolean = false;
   private mulliganPlayerKey: PlayerKey | null = null;
 
+  // Active Digimon selection state tracking
+  private activeDigimonSelectionPending: boolean = false;
+  private activeDigimonSelectionPlayerKey: PlayerKey | null = null;
+
+  // Preparation phase confirmation state tracking
+  private preparationConfirmationPending: boolean = false;
+  private preparationConfirmationPlayerKey: PlayerKey | null = null;
+  private preparationConfirmationHandSlot: number | null = null;
+  private preparationConfirmationCard: InBattleCard | null = null;
+
   constructor(
     roomId: string,
     challengerId: string,
@@ -140,6 +150,7 @@ export class BattleGame {
     const battleId = `battle_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
     // Randomize turn order options (50/50 which option gets "first")
+
     const firstIsA = Math.random() < 0.5;
     const turnOrderOptions: TurnOrderOption[] = [
       { label: "Option A", value: firstIsA ? "first" : "second" },
@@ -338,7 +349,7 @@ export class BattleGame {
   /**
    * Start turn selection process
    */
-  private startTurnSelection(): void {
+  private async startTurnSelection(): Promise<void> {
     console.log(`🎲 Starting turn selection...`);
 
     // Set deadline for auto-selection
@@ -612,7 +623,10 @@ export class BattleGame {
    * Draw a card from deck to hand at specific slot
    * Returns the card if successfully drew, null if deck is empty
    */
-  private drawCardToHand(playerKey: PlayerKey, slot: number): InBattleCard | null {
+  private drawCardToHand(
+    playerKey: PlayerKey,
+    slot: number,
+  ): InBattleCard | null {
     const gameState = this.getGameState(playerKey);
 
     // Check if deck is empty
@@ -625,7 +639,9 @@ export class BattleGame {
     const card = gameState.deck.pop()!;
     gameState.hand.set(slot, card);
 
-    console.log(`🃏 ${playerKey} drew card to slot ${slot}: ${card.name} (${card.uniqueId})`);
+    console.log(
+      `🃏 ${playerKey} drew card to slot ${slot}: ${card.name} (${card.uniqueId})`,
+    );
     return card;
   }
 
@@ -660,14 +676,6 @@ export class BattleGame {
     }
 
     return false;
-  }
-
-  /**
-   * Check if player has any Digimon (in hand or active)
-   */
-  private hasAnyDigimon(playerKey: PlayerKey): boolean {
-    const gameState = this.getGameState(playerKey);
-    return this.hasDigimonInHand(playerKey) || gameState.active.length > 0;
   }
 
   // =============================================================================
@@ -716,42 +724,49 @@ export class BattleGame {
     }
 
     // Step 2: Check for auto-loss
-    if (!drewAtLeastOne && !this.hasAnyDigimon(turn)) {
+    // Player loses if: can't draw + no active digimon + no digimon in hand
+    const hasActiveDigimon = gameState.active.length > 0;
+    const hasDigimon = this.hasDigimonInHand(turn);
+
+    if (!drewAtLeastOne && !hasActiveDigimon && !hasDigimon) {
       console.log(
-        `💀 ${turnPlayerData.displayName} has no Digimon and cannot draw - AUTO LOSS`,
+        `💀 ${turnPlayerData.displayName} cannot draw, has no active Digimon, and no Digimon in hand - AUTO LOSS`,
       );
       this.declareWinner(idle, turn, "Opponent has no Digimon to fight with!");
       return;
     }
 
-    // Step 3: Check if has any Digimon in hand
-    const hasDigimon = this.hasDigimonInHand(turn);
+    // Step 3: Determine mulligan options based on game state
+    // If no active Digimon AND no Digimon in hand AND still has deck cards → Forced redraw (only "Redraw" option)
+    // If has Digimon in hand → Normal mulligan ("Redraw" and "Keep" options)
 
-    // Step 4: Force redraw if no Digimon
-    if (!hasDigimon) {
+    let mulliganQuestion: string;
+    let mulliganButtons: string[];
+
+    if (!hasDigimon && !hasActiveDigimon && gameState.deck.length > 0) {
+      // Forced redraw: no active, no Digimon in hand, but still has cards to draw
       console.log(
-        `🔄 ${turnPlayerData.displayName} has no Digimon in hand - FORCED REDRAW`,
+        `🔄 ${turnPlayerData.displayName} has no active Digimon and no Digimon in hand - FORCED REDRAW`,
       );
-
-      // Discard all cards from hand
-      const slots = Array.from(gameState.hand.keys());
-      for (const slot of slots) {
-        this.discardCardFromHand(turn, slot);
-      }
-
-      // TODO: Send discard events to both players
-      // (so clients can animate and update their visual state)
-
-      // Recurse to draw again
-      await this.phaseDrawing();
-      return;
+      mulliganQuestion = "You must have a Digimon to play. Redraw your hand?";
+      mulliganButtons = ["Redraw"]; // Only one option
+    } else if (hasDigimon) {
+      // Normal mulligan: has Digimon in hand
+      console.log(
+        `✅ ${turnPlayerData.displayName} has ${gameState.hand.size} cards with at least one Digimon`,
+      );
+      mulliganQuestion = "Are you content with your hand?";
+      mulliganButtons = ["Redraw", "Keep"];
+    } else {
+      // Should not reach here (edge case: has active Digimon but no Digimon in hand)
+      console.warn(
+        `⚠️ Unexpected state: has active Digimon but no Digimon in hand`,
+      );
+      mulliganQuestion = "Are you content with your hand?";
+      mulliganButtons = ["Redraw", "Keep"];
     }
 
-    // Step 5: Ask player to keep or redraw
-    console.log(
-      `✅ ${turnPlayerData.displayName} has ${gameState.hand.size} cards with at least one Digimon`,
-    );
-    console.log(`   Asking player: "Keep" or "Redraw"`);
+    console.log(`   Asking player: ${mulliganButtons.join(" or ")}`);
 
     // Set mulligan pending state
     this.mulliganPending = true;
@@ -765,11 +780,13 @@ export class BattleGame {
     // NOTE: Client should queue this to display AFTER all draw animations complete
     this.sendToPlayer(turnPlayer.playerId, {
       type: "mulligan_prompt",
-      question: "Are you content with your hand?",
-      buttons: ["Redraw", "Keep"],
+      question: mulliganQuestion,
+      buttons: mulliganButtons,
     });
 
-    console.log(`⏳ Waiting for ${turnPlayerData.displayName} to respond to mulligan...`);
+    console.log(
+      `⏳ Waiting for ${turnPlayerData.displayName} to respond to mulligan...`,
+    );
     // Response will be handled by handleMulliganResponse()
   }
 
@@ -779,7 +796,7 @@ export class BattleGame {
    */
   public async handleMulliganResponse(
     playerId: string,
-    choice: "keep" | "redraw"
+    choice: "keep" | "redraw",
   ): Promise<void> {
     // Verify mulligan is pending
     if (!this.mulliganPending || !this.mulliganPlayerKey) {
@@ -791,7 +808,7 @@ export class BattleGame {
     const expectedPlayer = this.getPlayerByKey(this.mulliganPlayerKey);
     if (expectedPlayer.playerId !== playerId) {
       console.warn(
-        `⚠️ Received mulligan response from wrong player: ${playerId}`
+        `⚠️ Received mulligan response from wrong player: ${playerId}`,
       );
       return;
     }
@@ -841,8 +858,329 @@ export class BattleGame {
       // Keep - proceed to next phase
       console.log(`✅ ${turnPlayerData.displayName} chose to keep hand`);
 
-      // TODO: Proceed to Select Digimon Phase (not implemented yet)
-      console.log(`🎯 Drawing Phase complete - next: Select Digimon Phase`);
+      // Proceed to Select Active Digimon Phase
+      await this.phaseSelectActiveDigimon();
+    }
+  }
+
+  /**
+   * Phase 2: Select Active Digimon
+   * - Check if player has active Digimon
+   * - If not, prompt to select from hand
+   * - Send selectable hand slots with penalty indicators
+   */
+  private async phaseSelectActiveDigimon(): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    const gameState = this.getGameState(turn);
+
+    console.log(
+      `🎯 [Phase 2] Select Active Digimon - ${turnPlayerData.displayName}'s turn`,
+    );
+
+    // Check if already has active Digimon
+    if (gameState.active.length > 0) {
+      console.log(
+        `   ${turnPlayerData.displayName} already has active Digimon, skipping selection`,
+      );
+      // TODO: Proceed to next phase (not implemented yet)
+      console.log(`✅ Select Active Digimon Phase complete - next: TBD`);
+      return;
+    }
+
+    // Scan hand for Digimon cards (slots 1-4)
+    const selectableSlots: number[] = [];
+
+    for (const [slot, card] of gameState.hand) {
+      if (slot >= 1 && slot <= 4 && card.type === "digimon") {
+        selectableSlots.push(slot);
+      }
+    }
+
+    // Sort slots in order
+    selectableSlots.sort((a, b) => a - b);
+
+    console.log(
+      `   Found ${selectableSlots.length} Digimon cards in hand: slots ${selectableSlots.join(", ")}`,
+    );
+
+    // Set selection pending state
+    this.activeDigimonSelectionPending = true;
+    this.activeDigimonSelectionPlayerKey = turn;
+
+    // Send selection prompt to current turn player
+    const turnPlayer = this.getPlayerByKey(turn);
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "select_active_digimon",
+      selectableHandSlots: selectableSlots,
+    });
+
+    // Send notification to idle player (opponent)
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "opponent_selecting_digimon",
+      opponentName: turnPlayerData.displayName,
+    });
+
+    console.log(
+      `⏳ Waiting for ${turnPlayerData.displayName} to select active Digimon...`,
+    );
+    console.log(`   ${idlePlayerData.displayName} is watching...`);
+    // Response will be handled by handleActiveDigimonSelection()
+  }
+
+  /**
+   * Handle active Digimon selection response from player
+   * Called from battleHandler when player selects a card
+   */
+  public async handleActiveDigimonSelection(
+    playerId: string,
+    handSlot: number,
+  ): Promise<void> {
+    // Verify selection is pending
+    if (
+      !this.activeDigimonSelectionPending ||
+      !this.activeDigimonSelectionPlayerKey
+    ) {
+      console.warn(
+        `⚠️ Received active Digimon selection but no selection pending`,
+      );
+      return;
+    }
+
+    // Verify correct player is responding
+    const expectedPlayer = this.getPlayerByKey(
+      this.activeDigimonSelectionPlayerKey,
+    );
+    if (expectedPlayer.playerId !== playerId) {
+      console.warn(
+        `⚠️ Received active Digimon selection from wrong player: ${playerId}`,
+      );
+      return;
+    }
+
+    const turn = this.activeDigimonSelectionPlayerKey;
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    const gameState = this.getGameState(turn);
+
+    // Clear selection pending state
+    this.activeDigimonSelectionPending = false;
+    this.activeDigimonSelectionPlayerKey = null;
+
+    // Validate slot number
+    if (handSlot < 1 || handSlot > 4) {
+      console.error(`❌ Invalid hand slot: ${handSlot}`);
+      return;
+    }
+
+    // Get selected card
+    const selectedCard = gameState.hand.get(handSlot);
+    if (!selectedCard) {
+      console.error(`❌ No card in hand slot ${handSlot}`);
+      return;
+    }
+
+    // Verify it's a Digimon card
+    if (selectedCard.type !== "digimon") {
+      console.error(`❌ Selected card is not a Digimon: ${selectedCard.type}`);
+      return;
+    }
+
+    console.log(
+      `✅ ${turnPlayerData.displayName} selected ${selectedCard.name} from slot ${handSlot}`,
+    );
+
+    // Check if active digimon is empty (selecting active vs digivolve)
+    const hasActiveDigimon = gameState.active.length > 0;
+
+    if (hasActiveDigimon) {
+      // TODO: Implement digivolve logic later
+      console.log(`⏳ Digivolve logic not implemented yet`);
+      return;
+    }
+
+    // Selecting active digimon - apply penalties based on level
+    let penaltyFlag: "half" | "quarter" | null = null;
+    let penaltyMultiplier = 1;
+
+    if (selectedCard.level === "C") {
+      penaltyFlag = "half";
+      penaltyMultiplier = 0.5;
+      console.log(`   ⚠️ Level C card - applying HALF penalty`);
+    } else if (selectedCard.level === "U") {
+      penaltyFlag = "quarter";
+      penaltyMultiplier = 0.25;
+      console.log(`   ⚠️ Level U card - applying QUARTER penalty`);
+    } else {
+      console.log(
+        `   ✅ Level ${selectedCard.level || "R"} or Partner - no penalty`,
+      );
+    }
+
+    // Create modified card with penalties applied
+    const modifiedCard: typeof selectedCard = {
+      ...selectedCard,
+      hp: Math.floor(selectedCard.hp * penaltyMultiplier),
+      dpr: Math.floor(selectedCard.dpr * penaltyMultiplier),
+      dpb: Math.floor(selectedCard.dpb * penaltyMultiplier),
+      cPow: Math.floor(selectedCard.cPow * penaltyMultiplier),
+      tPow: Math.floor(selectedCard.tPow * penaltyMultiplier),
+      xPow: Math.floor(selectedCard.xPow * penaltyMultiplier),
+    };
+
+    // Log card data with penalties
+    console.log(`📋 Selected Card Data (with penalties):`, {
+      uniqueId: modifiedCard.uniqueId,
+      number: modifiedCard.number,
+      name: modifiedCard.name,
+      level: modifiedCard.level,
+      penaltyFlag,
+      hp: `${selectedCard.hp} → ${modifiedCard.hp}`,
+      dpr: `${selectedCard.dpr} → ${modifiedCard.dpr}`,
+      dpb: `${selectedCard.dpb} → ${modifiedCard.dpb}`,
+      cPow: `${selectedCard.cPow} → ${modifiedCard.cPow}`,
+      tPow: `${selectedCard.tPow} → ${modifiedCard.tPow}`,
+      xPow: `${selectedCard.xPow} → ${modifiedCard.xPow}`,
+    });
+
+    // Move card from hand to active (tentative - waiting for confirmation)
+    gameState.hand.delete(handSlot);
+    gameState.active.push(modifiedCard);
+
+    // Send set_digimon signal to turn player
+    const turnPlayer = this.getPlayerByKey(turn);
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "set_digimon",
+      handPosition: handSlot,
+      cardUniqueId: modifiedCard.uniqueId,
+      cardData: modifiedCard,
+      penaltyFlag: penaltyFlag,
+    });
+
+    console.log(`📤 Sent set_digimon signal to ${turnPlayerData.displayName}`);
+
+    // Notify opponent about card movement (hand → active)
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "card_moved",
+      playerId: turnPlayer.playerId,
+      cardUniqueId: modifiedCard.uniqueId,
+      fromPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
+      toPosition: "active-0", // Tentative position (will be confirmed or reverted)
+    });
+    console.log(
+      `   📤 Notified ${idlePlayerData.displayName} of opponent card movement`,
+    );
+
+    console.log(`   ⏳ Waiting for preparation phase confirmation...`);
+
+    // Set flag to indicate we're waiting for preparation confirmation
+    // IMPORTANT: Store ORIGINAL card (selectedCard) not modified one
+    // This ensures if player cancels and retries, penalties are calculated from base stats
+    this.preparationConfirmationPending = true;
+    this.preparationConfirmationPlayerKey = turn;
+    this.preparationConfirmationHandSlot = handSlot;
+    this.preparationConfirmationCard = selectedCard; // Store original, not modifiedCard
+  }
+
+  /**
+   * Handle preparation phase confirmation response
+   *
+   * @param playerId - Player ID responding
+   * @param endPreparation - true = yes (proceed), false = no (retry)
+   */
+  public async handlePreparationResponse(
+    playerId: string,
+    endPreparation: boolean,
+  ): Promise<void> {
+    // Verify confirmation is pending
+    if (
+      !this.preparationConfirmationPending ||
+      !this.preparationConfirmationPlayerKey
+    ) {
+      console.warn(
+        `⚠️ Received preparation response but no confirmation pending`,
+      );
+      return;
+    }
+
+    // Verify correct player is responding
+    const expectedPlayer = this.getPlayerByKey(
+      this.preparationConfirmationPlayerKey,
+    );
+    if (expectedPlayer.playerId !== playerId) {
+      console.warn(
+        `⚠️ Received preparation response from wrong player: ${playerId}`,
+      );
+      return;
+    }
+
+    const turn = this.preparationConfirmationPlayerKey;
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    const gameState = this.getGameState(turn);
+    const handSlot = this.preparationConfirmationHandSlot!;
+    const card = this.preparationConfirmationCard!;
+
+    console.log(
+      `📥 ${turnPlayerData.displayName} responded: ${endPreparation ? "YES (end preparation)" : "NO (retry)"}`,
+    );
+
+    if (endPreparation) {
+      // Player confirms - keep card in active, proceed to next phase
+      console.log(`✅ Active Digimon confirmed: ${card.name}`);
+      console.log(`   HP: ${card.hp}, DPR: ${card.dpr}, DPB: ${card.dpb}`);
+
+      // Clear preparation confirmation state
+      this.preparationConfirmationPending = false;
+      this.preparationConfirmationPlayerKey = null;
+      this.preparationConfirmationHandSlot = null;
+      this.preparationConfirmationCard = null;
+
+      // TODO: Proceed to next phase (DigivolvePhase)
+      console.log(`⏳ Digivolve phase not implemented yet`);
+    } else {
+      // Player declines - move card back to hand, retry selection
+      console.log(
+        `🔄 Player declined - moving card back to hand slot ${handSlot}`,
+      );
+
+      // Move card from active back to hand
+      // `card` is the ORIGINAL card (selectedCard) stored in preparationConfirmationCard
+      // This ensures penalties are recalculated from base stats on retry
+      const activeIndex = gameState.active.findIndex(
+        (c) => c.uniqueId === card.uniqueId,
+      );
+      if (activeIndex !== -1) {
+        gameState.active.splice(activeIndex, 1); // Remove penalized card from active
+        gameState.hand.set(handSlot, card); // Put original card back to hand
+      }
+
+      // Notify opponent about card movement (active → hand)
+      const turnPlayer = this.getPlayerByKey(turn);
+      const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+      const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
+      this.sendToPlayer(idlePlayer.playerId, {
+        type: "card_moved",
+        playerId: turnPlayer.playerId,
+        cardUniqueId: card.uniqueId,
+        fromPosition: "active-0",
+        toPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
+      });
+      console.log(
+        `   📤 Notified ${idlePlayerData.displayName} of opponent card movement (back to hand)`,
+      );
+
+      // Clear preparation confirmation state
+      this.preparationConfirmationPending = false;
+      this.preparationConfirmationPlayerKey = null;
+      this.preparationConfirmationHandSlot = null;
+      this.preparationConfirmationCard = null;
+
+      // Retry SelectDigimonPhase (recalculate selectable digimon)
+      console.log(`🔄 Restarting Select Active Digimon phase...`);
+      await this.phaseSelectActiveDigimon();
     }
   }
 

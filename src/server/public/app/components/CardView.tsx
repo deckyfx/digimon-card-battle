@@ -68,7 +68,7 @@ export function CardView({
         onClick={onClick}
       >
         <img
-          src="/assets/images/cards/back.png"
+          src="/assets/cards/back.png"
           alt="Card Back"
           className="w-full h-full object-cover"
         />

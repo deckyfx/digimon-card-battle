@@ -24,19 +24,19 @@ const getRankBadgePath = (card: MasterCard): string | null => {
 
   // Partner cards show "Rp" badge
   if (card.isPartner) {
-    return "/assets/images/icons/badge-rp.svg";
+    return "/assets/icons/badge-rp.svg";
   }
 
   // Regular cards use level as rank
   switch (card.level?.toUpperCase()) {
     case "R":
-      return "/assets/images/icons/badge-r.svg";
+      return "/assets/icons/badge-r.svg";
     case "C":
-      return "/assets/images/icons/badge-c.svg";
+      return "/assets/icons/badge-c.svg";
     case "U":
-      return "/assets/images/icons/badge-u.svg";
+      return "/assets/icons/badge-u.svg";
     case "A":
-      return "/assets/images/icons/badge-a.svg";
+      return "/assets/icons/badge-a.svg";
     default:
       return null;
   }
@@ -60,27 +60,27 @@ const isDigivolveOption = (card: MasterCard): boolean => {
 const getModifierIconPath = (card: MasterCard): string | null => {
   // Check for digivolve option first
   if (isDigivolveOption(card)) {
-    return "/assets/images/icons/icon-digivolve.svg";
+    return "/assets/icons/icon-digivolve.svg";
   }
 
   // Option cards (non-digivolve) show option icon
   if (card.type === "option") {
-    return "/assets/images/icons/icon-option.svg";
+    return "/assets/icons/icon-option.svg";
   }
 
   // Digimon cards use specialty icon
   switch (card.specialty?.toLowerCase()) {
     case "fire":
-      return "/assets/images/icons/icon-fire.svg";
+      return "/assets/icons/icon-fire.svg";
     case "ice":
-      return "/assets/images/icons/icon-ice.svg";
+      return "/assets/icons/icon-ice.svg";
     case "nature":
-      return "/assets/images/icons/icon-nature.svg";
+      return "/assets/icons/icon-nature.svg";
     case "dark":
     case "darkness":
-      return "/assets/images/icons/icon-darkness.svg";
+      return "/assets/icons/icon-darkness.svg";
     case "rare":
-      return "/assets/images/icons/icon-rare.svg";
+      return "/assets/icons/icon-rare.svg";
     default:
       return null;
   }
@@ -121,11 +121,11 @@ export function CardImage({
     <div className={`relative ${className}`}>
       {/* Main card image */}
       <img
-        src={`/assets/images/cards/${card.number.toString().padStart(3, "0")}.png`}
+        src={`/assets/cards/${card.number.toString().padStart(3, "0")}.png`}
         alt={card.name}
         className="w-full h-full object-contain"
         onError={(e) => {
-          e.currentTarget.src = "/assets/images/cards/back.png";
+          e.currentTarget.src = "/assets/cards/back.png";
         }}
       />
 

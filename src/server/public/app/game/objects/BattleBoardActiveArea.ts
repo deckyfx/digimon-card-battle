@@ -3,7 +3,7 @@ import { BattleBoardTextBox } from "./BattleBoardTextBox";
 import { BattleBoardNumberBox } from "./BattleBoardNumberBox";
 import { BattleBoardDPIndicator } from "./BattleBoardDPIndicator";
 import { UI_ZONES } from "./BattleBoardZones";
-import { SLIDE_DISTANCE } from "./BattleBoardConfig";
+import { ACTIVE_STACK_OFFSET, SLIDE_DISTANCE } from "./BattleBoardConfig";
 import { FONTS } from "../loaders/fontAssets";
 import type { CardOwner } from "./BattleBoardTypes";
 
@@ -95,25 +95,21 @@ export class BattleBoardActiveArea {
       dpCountZone,
       this.owner,
       0,
-      {
-        fontSize: "28px",
-        fontFamily: FONTS.NUMBERS,
-        align: "center",
-      },
+      { fontSize: "28px" },
     );
     this.dpTotal.setDepth(102);
     this.container.add(this.dpTotal);
 
-    // Digimon Name (center-aligned text, neutral white color, heading font)
+    // Digimon Name (center-aligned text, neutral, heading font)
     this.digimonName = new BattleBoardTextBox(
       this.scene,
       nameZone,
-      "neutral", // White color for digimon names (both players)
+      this.owner,
       "",
       {
         fontSize: "18px",
         fontFamily: FONTS.HEADING, // Use heading font (Audiowide)
-        align: "center",
+        align: "left",
       },
     );
     this.digimonName.setDepth(102);
@@ -128,7 +124,7 @@ export class BattleBoardActiveArea {
       {
         fontSize: "16px",
         fontFamily: FONTS.UI,
-        align: "center",
+        align: "left",
       },
     );
     this.xEffect.setDepth(102);
@@ -140,11 +136,7 @@ export class BattleBoardActiveArea {
       attackCZone,
       this.owner,
       0,
-      {
-        fontSize: "28px",
-        fontFamily: FONTS.NUMBERS,
-        align: "left",
-      },
+      { align: "left" },
     );
     this.attackC.setDepth(102);
     this.container.add(this.attackC);
@@ -155,11 +147,7 @@ export class BattleBoardActiveArea {
       attackTZone,
       this.owner,
       0,
-      {
-        fontSize: "28px",
-        fontFamily: FONTS.NUMBERS,
-        align: "left",
-      },
+      { align: "left" },
     );
     this.attackT.setDepth(102);
     this.container.add(this.attackT);
@@ -170,11 +158,7 @@ export class BattleBoardActiveArea {
       attackXZone,
       this.owner,
       0,
-      {
-        fontSize: "28px",
-        fontFamily: FONTS.NUMBERS,
-        align: "left",
-      },
+      { align: "left" },
     );
     this.attackX.setDepth(102);
     this.container.add(this.attackX);
@@ -203,15 +187,20 @@ export class BattleBoardActiveArea {
   /**
    * Get active digimon card zone coordinate (adjusted for support visibility)
    */
-  public getActiveCardZone(): ZoneCoordinate {
-    const zone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD
-      : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD;
+  public getActiveCardZone(stack_count: number): ZoneCoordinate {
+    const zone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD
+        : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD;
 
-    const offset = this.getSlideOffset();
+    const support_offset = this.getSlideOffset();
+    const stack_offset =
+      this.owner === "player"
+        ? (3 - stack_count) * ACTIVE_STACK_OFFSET * -1
+        : stack_count * ACTIVE_STACK_OFFSET * -1;
     return {
-      x: zone.x + offset,
-      y: zone.y,
+      x: zone.x + zone.width / 2 + support_offset + stack_offset,
+      y: zone.y + zone.height / 2, // Vertical center
     };
   }
 
@@ -219,14 +208,15 @@ export class BattleBoardActiveArea {
    * Get support slot zone coordinate (adjusted for support visibility)
    */
   public getSupportSlotZone(): ZoneCoordinate {
-    const zone = this.owner === "player"
-      ? UI_ZONES.PLAYER_SUPPORT_SLOT
-      : UI_ZONES.OPPONENT_SUPPORT_SLOT;
+    const zone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_SUPPORT_SLOT
+        : UI_ZONES.OPPONENT_SUPPORT_SLOT;
 
     const offset = this.getSlideOffset();
     return {
-      x: zone.x + offset,
-      y: zone.y,
+      x: zone.x + zone.width / 2 + offset,
+      y: zone.y + zone.height / 2, // Vertical center
     };
   }
 
@@ -234,14 +224,15 @@ export class BattleBoardActiveArea {
    * Get DP pile zone coordinate (adjusted for support visibility)
    */
   public getDPPileZone(): ZoneCoordinate {
-    const zone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_DP_PILE
-      : UI_ZONES.OPPONENT_ACTIVE_DP_PILE;
+    const zone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_DP_PILE
+        : UI_ZONES.OPPONENT_ACTIVE_DP_PILE;
 
     const offset = this.getSlideOffset();
     return {
-      x: zone.x + offset,
-      y: zone.y,
+      x: zone.x + zone.width / 2 + offset,
+      y: zone.y + zone.height / 2, // Vertical center
     };
   }
 
@@ -262,10 +253,7 @@ export class BattleBoardActiveArea {
    * @param visible - Whether support should be visible
    * @param duration - Animation duration in ms (default: 400)
    */
-  public setSupportVisible(
-    visible: boolean,
-    duration: number = 400,
-  ): void {
+  public setSupportVisible(visible: boolean, duration: number = 400): void {
     if (this.supportVisible === visible) {
       return;
     }
@@ -274,9 +262,10 @@ export class BattleBoardActiveArea {
     const offset = this.getSlideOffset();
 
     // Animate DP total (center-aligned)
-    const dpCountZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_DP_COUNT
-      : UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
+    const dpCountZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_DP_COUNT
+        : UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
     this.scene.tweens.add({
       targets: this.dpTotal,
       x: dpCountZone.x + dpCountZone.width / 2 + offset,
@@ -286,9 +275,10 @@ export class BattleBoardActiveArea {
     });
 
     // Animate digimon name (center-aligned)
-    const nameZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME
-      : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
+    const nameZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME
+        : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
     this.scene.tweens.add({
       targets: this.digimonName,
       x: nameZone.x + nameZone.width / 2 + offset,
@@ -298,9 +288,10 @@ export class BattleBoardActiveArea {
     });
 
     // Animate X effect (center-aligned)
-    const xEffectZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_X_EFFECT
-      : UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
+    const xEffectZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_X_EFFECT
+        : UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
     this.scene.tweens.add({
       targets: this.xEffect,
       x: xEffectZone.x + xEffectZone.width / 2 + offset,
@@ -310,9 +301,10 @@ export class BattleBoardActiveArea {
     });
 
     // Animate attack C (left-aligned)
-    const attackCZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_ATTACK_C
-      : UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
+    const attackCZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_ATTACK_C
+        : UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
     this.scene.tweens.add({
       targets: this.attackC,
       x: attackCZone.x + offset,
@@ -322,9 +314,10 @@ export class BattleBoardActiveArea {
     });
 
     // Animate attack T (left-aligned)
-    const attackTZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_ATTACK_T
-      : UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
+    const attackTZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_ATTACK_T
+        : UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
     this.scene.tweens.add({
       targets: this.attackT,
       x: attackTZone.x + offset,
@@ -334,9 +327,10 @@ export class BattleBoardActiveArea {
     });
 
     // Animate attack X (left-aligned)
-    const attackXZone = this.owner === "player"
-      ? UI_ZONES.PLAYER_ACTIVE_ATTACK_X
-      : UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
+    const attackXZone =
+      this.owner === "player"
+        ? UI_ZONES.PLAYER_ACTIVE_ATTACK_X
+        : UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
     this.scene.tweens.add({
       targets: this.attackX,
       x: attackXZone.x + offset,
@@ -366,6 +360,48 @@ export class BattleBoardActiveArea {
     this.dpIndicators.forEach((indicator, index) => {
       indicator.setFilled(index < count);
     });
+  }
+
+  /**
+   * Set active digimon data (name, attack values, and X effect)
+   * Called when a digimon is set as active
+   * @param cardData - Card data with penalties applied
+   */
+  public setActiveDigimon(cardData: {
+    name: string;
+    cPow: number;
+    tPow: number;
+    xPow: number;
+    xEffect: string;
+  }): void {
+    console.log(
+      `📋 [BattleBoardActiveArea] Setting active digimon: ${cardData.name}`,
+    );
+
+    // Update digimon name (no animation)
+    this.digimonName.setTextAnimated(cardData.name.toUpperCase(), false);
+
+    // Update attack values (with animation)
+    this.attackC.updateValue(cardData.cPow, 300);
+    this.attackT.updateValue(cardData.tPow, 300);
+    this.attackX.updateValue(cardData.xPow, 300);
+
+    // Update X effect text (no animation)
+    this.xEffect.setTextAnimated(cardData.xEffect, false);
+  }
+
+  /**
+   * Clear active digimon data
+   * Called when active digimon is removed
+   */
+  public clearActiveDigimon(): void {
+    console.log(`🗑️ [BattleBoardActiveArea] Clearing active digimon`);
+
+    this.digimonName.setTextAnimated("", false);
+    this.attackC.updateValue(0, 300);
+    this.attackT.updateValue(0, 300);
+    this.attackX.updateValue(0, 300);
+    this.xEffect.setTextAnimated("", false);
   }
 
   /**

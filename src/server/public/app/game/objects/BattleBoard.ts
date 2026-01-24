@@ -15,10 +15,10 @@ import type {
   CardDrawnData,
   CardDiscardedData,
   MulliganPromptData,
+  SelectActiveDigimonData,
 } from "./BattleBoardTypes";
 import { UI_ZONES, getZoneKeyForPosition } from "./BattleBoardZones";
 import { BattleBoardPlayersCards } from "./BattleBoardPlayersCards";
-import { SLIDE_DISTANCE, ACTIVE_STACK_OFFSET } from "./BattleBoardConfig";
 import { BattleBoardTextBoxes } from "./BattleBoardTextBoxes";
 import { BattleBoardNumberBoxes } from "./BattleBoardNumberBoxes";
 import { BattleBoardBackground } from "./BattleBoardBackground";
@@ -228,6 +228,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         "⚠️ [BattleBoard] No turn information available yet (pre-game)",
       );
     }
+
+    // Update turn info with animation
+    this.updateTurnInfo();
 
     console.log("✅ [BattleBoard] Game data set successfully");
   }
@@ -476,6 +479,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       return;
     }
 
+    // Update phase info
+    this.updatePhaseInfo("Drawing Cards");
+
     // Determine if this is player or opponent based on playerId
     const isPlayer = this.gameData.me.id === playerId;
     const owner: CardOwner = isPlayer ? "player" : "opponent";
@@ -510,6 +516,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       console.warn("Cannot animate card discard: game data not initialized");
       return;
     }
+
+    // Update phase info
+    this.updatePhaseInfo("Discarding Cards");
 
     // Determine if this is player or opponent based on playerId
     const isPlayer = this.gameData.me.id === playerId;
@@ -861,9 +870,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.scene.time.delayedCall(450, () => {
       // Add card to trash group
       const trashGroup =
-        owner === "player"
-          ? this.playerTrashGroup
-          : this.opponentTrashGroup;
+        owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
       if (trashGroup) {
         trashGroup.add(cardObj);
       }
@@ -871,9 +878,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Refresh remaining DP card depths to ensure correct stacking order
       this.refreshDPCardDepths(owner);
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to trash`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
     });
   }
 
@@ -936,9 +941,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Animation complete - set normal depth
       cardObj.setDepth(50);
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to deck`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to deck`);
     });
   }
 
@@ -1007,16 +1010,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.scene.time.delayedCall(450, () => {
       // Add card to trash group
       const trashGroup =
-        owner === "player"
-          ? this.playerTrashGroup
-          : this.opponentTrashGroup;
+        owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
       if (trashGroup) {
         trashGroup.add(cardObj);
       }
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to trash`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
     });
   }
 
@@ -1217,9 +1216,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Wait for animation to complete
     this.scene.time.delayedCall(450, () => {
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to support`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to support`);
     });
   }
 
@@ -1305,9 +1302,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Wait for animation to complete
     this.scene.time.delayedCall(450, () => {
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to support`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to support`);
     });
   }
 
@@ -1369,16 +1364,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.scene.time.delayedCall(450, () => {
       // Add card to trash group
       const trashGroup =
-        owner === "player"
-          ? this.playerTrashGroup
-          : this.opponentTrashGroup;
+        owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
       if (trashGroup) {
         trashGroup.add(cardObj);
       }
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to trash`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
     });
   }
 
@@ -1539,9 +1530,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         deckGroup.add(cardObj);
       }
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to deck`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to deck`);
     });
   }
 
@@ -1601,13 +1590,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       handGroup.remove(cardObj);
     }
 
-    // Get active zone position
-    const newPos = this.playersCards.getCardCoordinateByPosition(
-      emptyActiveSlot,
-      owner,
-      this.playerSupportVisible,
-      this.opponentSupportVisible,
-    );
+    // Calculate stack offset for multiple active cards
+    const activeCards = this.playersCards.getActiveCards(owner);
+
+    // Get active card zone position (handles support slide offset and vertical centering)
+    const activeArea =
+      owner === "player" ? this.activeAreas!.me : this.activeAreas!.opponent;
+    const activeZone = activeArea.getActiveCardZone(activeCards.length);
+
+    const newPos = {
+      x: activeZone.x, // Base zone x + stack offset
+      y: activeZone.y, // Zone already includes vertical centering
+    };
 
     // Update position immediately
     handCard.position = emptyActiveSlot;
@@ -1619,6 +1613,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles movement
+    // (transition() will automatically kill any existing tweens)
     // Active cards stay in normal state and keep their current face state
     cardObj.transition(
       { x: newPos.x, y: newPos.y },
@@ -1631,15 +1626,104 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.scene.time.delayedCall(450, () => {
       // Add card to active group
       const activeGroup =
-        owner === "player"
-          ? this.playerActiveGroup
-          : this.opponentActiveGroup;
+        owner === "player" ? this.playerActiveGroup : this.opponentActiveGroup;
       if (activeGroup) {
         activeGroup.add(cardObj);
       }
 
       console.log(
         `✅ [BattleBoard] Card moved from ${oldPosition} to ${emptyActiveSlot}`,
+      );
+    });
+  }
+
+  /**
+   * Move active card back to hand
+   * Removes card from active slot and places it back in specified hand position
+   * Updates card state and groups
+   * @param owner - "player" or "opponent"
+   * @param activePosition - Source active position (active-0, active-1, or active-2)
+   * @param handPosition - Target hand position (hand-0 through hand-3)
+   */
+  private moveActiveToHand(
+    owner: CardOwner,
+    activePosition: CardPosition,
+    handPosition: CardPosition,
+  ): void {
+    console.log(`🔄 [BattleBoard] Moving ${owner} active card back to hand...`);
+
+    // Find card at source active position
+    const activeCard = this.playersCards.getCard(owner, activePosition);
+
+    if (!activeCard) {
+      console.log(
+        `[BattleBoard] ${owner} ${activePosition} is empty, cannot move`,
+      );
+      return;
+    }
+
+    if (!activeCard.cardObject) {
+      console.log(
+        `[BattleBoard] Card at ${owner} ${activePosition} has no visual object`,
+      );
+      return;
+    }
+
+    console.log(
+      `[BattleBoard] Moving ${activeCard.cardData.name} from ${activePosition} to ${handPosition}`,
+    );
+
+    const cardObj = activeCard.cardObject;
+    const oldPosition = activeCard.position;
+
+    // Remove card from active group
+    const activeGroup =
+      owner === "player" ? this.playerActiveGroup : this.opponentActiveGroup;
+    if (activeGroup) {
+      activeGroup.remove(cardObj);
+    }
+
+    // Get hand zone position (center-based)
+    const newPos = this.playersCards.getCardCoordinateByPosition(
+      handPosition,
+      owner,
+      this.playerSupportVisible,
+      this.opponentSupportVisible,
+    );
+
+    // Update position immediately
+    activeCard.position = handPosition;
+
+    // Hide HP before moving (card is no longer in active position)
+    cardObj.setDisplayHP(false);
+
+    // Update active digimon info display immediately (text updates before animation)
+    this.updateActiveDigimonInfo(owner);
+
+    // Bring card to top during animation
+    this.bringToTop(cardObj);
+
+    // Use Card's transition() method - handles movement
+    // (transition() will automatically kill any existing tweens)
+    // Hand cards stay in normal state and keep their current face state
+    cardObj.transition(
+      { x: newPos.x, y: newPos.y },
+      "normal", // Hand cards use normal state
+      undefined, // Keep current face state
+      400, // duration
+    );
+
+    // Wait for animation to complete
+    this.scene.time.delayedCall(450, () => {
+      // Add card to hand group
+      const handGroup =
+        owner === "player" ? this.playerHandGroup : this.opponentHandGroup;
+      if (handGroup) {
+        handGroup.add(cardObj);
+      }
+
+      console.log(
+        `✅ [BattleBoard] Card moved from ${oldPosition} to ${handPosition}`,
       );
     });
   }
@@ -1721,16 +1805,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.scene.time.delayedCall(450, () => {
       // Add card to trash group
       const trashGroup =
-        owner === "player"
-          ? this.playerTrashGroup
-          : this.opponentTrashGroup;
+        owner === "player" ? this.playerTrashGroup : this.opponentTrashGroup;
       if (trashGroup) {
         trashGroup.add(cardObj);
       }
 
-      console.log(
-        `✅ [BattleBoard] Card moved from ${oldPosition} to trash`,
-      );
+      console.log(`✅ [BattleBoard] Card moved from ${oldPosition} to trash`);
     });
   }
 
@@ -1803,6 +1883,42 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Update turn information in the top info box with animation
+   * Shows whose turn it is: "{Player Name}'s Turn"
+   */
+  public updateTurnInfo(): void {
+    if (!this.gameData || !this.textBoxes) {
+      return;
+    }
+
+    const currentPlayer = this.gameData.me.isTurn
+      ? this.gameData.me.name
+      : this.gameData.opponent.name;
+
+    const turnText = `${currentPlayer}'s Turn`;
+    this.infoTop = turnText;
+    this.textBoxes.infoTop.setTextAnimated(turnText);
+
+    console.log(`🎯 [BattleBoard] Turn updated: ${turnText}`);
+  }
+
+  /**
+   * Update phase information in the bottom info box with animation
+   * Shows current game phase: "Drawing Cards", "Mulligan", etc.
+   * @param phase - Current game phase
+   */
+  public updatePhaseInfo(phase: string): void {
+    if (!this.textBoxes) {
+      return;
+    }
+
+    this.infoBottom = phase;
+    this.textBoxes.infoBottom.setTextAnimated(phase);
+
+    console.log(`📋 [BattleBoard] Phase updated: ${phase}`);
+  }
+
+  /**
    * Update active digimon name and X effect based on top active card
    * Shows info from active-2 → active-1 → active-0 (top card priority)
    * Also manages HP display: only topmost card shows HP
@@ -1847,6 +1963,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Show HP for topmost active card only
       if (topActiveCard.cardObject) {
         // Enable display first (makes it visible), then set HP (animates counting)
+        console.log(
+          `🔍 [BattleBoard] Setting HP for ${topActiveCard.cardData.name}:`,
+          `cardData.hp=${topActiveCard.cardData.hp}`,
+          `Card._HP=${topActiveCard.cardObject.getHP()}`,
+        );
         topActiveCard.cardObject.setDisplayHP(true);
         topActiveCard.cardObject.setHP(topActiveCard.cardData.hp);
         console.log(
@@ -2037,7 +2158,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     duration: number = 400,
   ): void {
     const currentVisible =
-      owner === "player" ? this.playerSupportVisible : this.opponentSupportVisible;
+      owner === "player"
+        ? this.playerSupportVisible
+        : this.opponentSupportVisible;
 
     if (currentVisible === visible) {
       return;
@@ -2178,6 +2301,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       return;
     }
 
+    // Update game data turn state
+    if (this.gameData) {
+      this.gameData.me.isTurn = turn === "player";
+      this.gameData.opponent.isTurn = turn === "opponent";
+
+      // Update turn info text with animation
+      this.updateTurnInfo();
+    }
+
     // Get target zone based on turn
     const targetZone =
       turn === "player"
@@ -2266,6 +2398,37 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Queue select active digimon prompt
+   * @param selectableHandSlots - Array of selectable hand slot numbers (1-4)
+   */
+  public queueSelectActiveDigimon(selectableHandSlots: number[]): void {
+    const event: AnimationEvent = {
+      type: "select_active_digimon",
+      data: { selectableHandSlots } as SelectActiveDigimonData,
+    };
+    this.animationQueue.push(event);
+    console.log(
+      `📋 Queued select_active_digimon (queue size: ${this.animationQueue.length})`,
+    );
+  }
+
+  /**
+   * Handle select active digimon from queue (after animations complete)
+   * Adds 500ms delay to ensure tweens are fully finished and transform matrix settled
+   * @param data - Select active digimon data
+   */
+  private async handleSelectActiveDigimonQueued(
+    data: SelectActiveDigimonData,
+  ): Promise<void> {
+    console.log(
+      `🎯 Processing queued select_active_digimon: ${data.selectableHandSlots}`,
+    );
+    // Wait 500ms for tweens to fully complete and transform matrix to settle
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    this.handleSelectActiveDigimon(data.selectableHandSlots);
+  }
+
+  /**
    * Process the next animation in the queue
    * Called automatically by updateBoard() when queue is not empty
    */
@@ -2313,6 +2476,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           await this.showMulliganPrompt(event.data as MulliganPromptData);
           break;
 
+        case "select_active_digimon":
+          await this.handleSelectActiveDigimonQueued(
+            event.data as SelectActiveDigimonData,
+          );
+          break;
+
         default:
           console.warn(`Unknown animation type: ${(event as any).type}`);
       }
@@ -2332,6 +2501,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    */
   private async showMulliganPrompt(data: MulliganPromptData): Promise<void> {
     const { question, buttons } = data;
+
+    // Update phase info
+    this.updatePhaseInfo("Mulligan");
 
     console.log(`❓ Showing mulligan prompt: ${question}`);
     console.log(`   Buttons: ${buttons.join(", ")}`);
@@ -2391,6 +2563,278 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
       dialog.show();
     });
+  }
+
+  /**
+   * Handle Select Active Digimon phase
+   * Shows badges on selectable hand cards and makes them clickable
+   *
+   * @param selectableHandSlots - Array of selectable hand slots (1-4, 1-indexed)
+   */
+  public handleSelectActiveDigimon(selectableHandSlots: number[]): void {
+    console.log(
+      `🎯 [BattleBoard] Select Active Digimon - selectable slots:`,
+      selectableHandSlots,
+    );
+
+    // Update phase info
+    this.updatePhaseInfo("Select Digimon");
+
+    // Get battleWS from registry to send selection
+    const battleWS = this.scene.registry.get("battleWS");
+    if (!battleWS) {
+      console.error(
+        "Cannot select active digimon: battleWS not found in registry",
+      );
+      return;
+    }
+
+    // Show badges on selectable cards
+    selectableHandSlots.forEach((handSlot) => {
+      // Convert from 1-indexed (server) to 0-indexed (client)
+      const handIndex = handSlot - 1;
+      const handPosition: CardPosition = `hand-${handIndex}` as CardPosition;
+
+      // Get the card at this position
+      const card = this.playersCards.getCard("player", handPosition);
+      if (!card || !card.cardObject) {
+        console.warn(`[BattleBoard] No card found at ${handPosition}`);
+        return;
+      }
+
+      console.log(
+        `   Card at ${handPosition}: ${card.cardData.name} (level: ${card.cardData.level})`,
+      );
+
+      // Determine badge type based on card level
+      let badgeType: "ok" | "half" | "quarter";
+      if (card.cardData.level === "R" || card.cardData.isPartner) {
+        badgeType = "ok"; // Rookie or Partner - no penalty
+      } else if (card.cardData.level === "C") {
+        badgeType = "half"; // Champion - 50% penalty
+      } else if (card.cardData.level === "U") {
+        badgeType = "quarter"; // Ultimate - 25% penalty
+      } else {
+        // Armor (A) - treat as Rookie (no penalty)
+        badgeType = "ok";
+      }
+
+      console.log(`   Setting ${badgeType} badge on ${card.cardData.name}`);
+
+      // Show badge
+      card.cardObject.setBadge(badgeType);
+
+      // Add click handler - Card is already interactive via its internal interactiveRect
+      const clickHandler = () => {
+        console.log(
+          `🖱️ [BattleBoard] Player clicked ${card.cardData.name} at slot ${handSlot}`,
+        );
+
+        // Clear all badges and remove click handlers
+        selectableHandSlots.forEach((slot) => {
+          const idx = slot - 1;
+          const pos: CardPosition = `hand-${idx}` as CardPosition;
+          const c = this.playersCards.getCard("player", pos);
+          if (c?.cardObject) {
+            c.cardObject.setBadge(null);
+            c.cardObject.off("pointerdown");
+          }
+        });
+
+        // Send selection to server
+        battleWS.sendActiveDigimonSelection(handSlot);
+        console.log(`📤 Sent active digimon selection: slot ${handSlot}`);
+      };
+
+      // Card already has interactive setup, just add listener
+      card.cardObject.once("pointerdown", clickHandler);
+    });
+  }
+
+  /**
+   * Handle opponent selecting their active Digimon
+   * Shows status message but does NOT make cards clickable
+   *
+   * @param opponentName - Name of the opponent who is selecting
+   */
+  public handleOpponentSelectingDigimon(opponentName: string): void {
+    console.log(
+      `👀 [BattleBoard] ${opponentName} is selecting their active Digimon`,
+    );
+
+    // Update phase info to show opponent is selecting
+    this.updatePhaseInfo(`${opponentName} Selecting`);
+  }
+
+  /**
+   * Handle Set Digimon signal from server
+   * Animates moving card from hand to active and shows confirmation dialog
+   * Server sends penalized card data - client just displays it
+   *
+   * @param data - Set digimon message data with penalized stats from server
+   */
+  public async handleSetDigimon(data: {
+    handPosition: number;
+    cardUniqueId: string;
+    cardData: import("@db/schema").MasterCard & { uniqueId: string };
+    penaltyFlag: "half" | "quarter" | null;
+  }): Promise<void> {
+    console.log(
+      `📋 [BattleBoard] Set Digimon: ${data.cardData.name} from hand slot ${data.handPosition}`,
+    );
+    console.log(`   Penalty: ${data.penaltyFlag || "none"}`);
+    console.log(
+      `   Server cardData HP: ${data.cardData.hp}, DPR: ${data.cardData.dpr}, DPB: ${data.cardData.dpb}`,
+    );
+
+    // Get the card from hand position
+    const handIndex = data.handPosition - 1; // Convert 1-indexed to 0-indexed
+    const handPosition: CardPosition = `hand-${handIndex}` as CardPosition;
+    const card = this.playersCards.getCard("player", handPosition);
+
+    if (!card || !card.cardObject) {
+      console.error(
+        `❌ Card or card object not found in hand position ${data.handPosition}`,
+      );
+      return;
+    }
+
+    // Update card data with server's calculated values (includes penalties if any)
+    // Note: Server calculates penalties, client just displays
+    card.cardData = {
+      ...data.cardData,
+      isDigimon: data.cardData.type !== "option",
+      isOption: data.cardData.type === "option",
+    };
+
+    console.log(
+      `🔍 [BattleBoard] After updating card.cardData: HP=${card.cardData.hp}`,
+    );
+
+    // Update Card object's internal data (including _HP for display)
+    card.cardObject.setCardData(card.cardData);
+
+    console.log(
+      `🔍 [BattleBoard] After setCardData: Card._HP=${card.cardObject.getHP()}`,
+    );
+
+    // Move card from hand to active using existing method
+    // This will automatically:
+    // - Find first available active slot
+    // - Update position
+    // - Call updateActiveDigimonInfo() which handles HP display
+    // - Use transition() for smooth animation
+    this.moveHandToActive("player", handPosition);
+
+    // Show confirmation dialog after 1s delay to let animation and HP counting complete
+    this.scene.time.delayedCall(1000, () => {
+      const battleWS = this.scene.registry.get("battleWS");
+
+      const dialogOptions: DialogOption[] = [
+        {
+          text: "Yes",
+          callback: () => {
+            console.log(
+              `✅ Player confirmed - keeping ${data.cardData.name} as active`,
+            );
+            // Send confirmation to server
+            battleWS.sendPreparationResponse(true);
+          },
+        },
+        {
+          text: "No",
+          callback: () => {
+            console.log(
+              `🔄 Player declined - moving ${data.cardData.name} back to hand`,
+            );
+
+            // Find which active slot the card ended up in
+            const activePositions: CardPosition[] = [
+              "active-0",
+              "active-1",
+              "active-2",
+            ];
+            const currentActivePosition = activePositions.find(
+              (pos) => this.playersCards.getCard("player", pos) === card,
+            );
+
+            if (currentActivePosition) {
+              // Move card back to hand using existing method
+              // This will automatically:
+              // - Update position
+              // - Call updateActiveDigimonInfo() which clears HP display
+              // - Use transition() for smooth animation
+              this.moveActiveToHand(
+                "player",
+                currentActivePosition,
+                handPosition,
+              );
+            } else {
+              console.error(`❌ Could not find card in active slots`);
+            }
+
+            // Send decline response to server
+            // Server will retry phase with fresh (unpenalized) data
+            battleWS.sendPreparationResponse(false);
+          },
+        },
+      ];
+
+      // Display Dialog9Patch with buttons
+      const dialog = new Dialog9Patch(
+        this.scene,
+        this.scene.scale.width / 2, // Center X
+        this.scene.scale.height / 2, // Center Y
+        ["End Preparation phase?"], // Text lines
+        dialogOptions, // Buttons
+        {
+          fontSize: "24px",
+          fontFamily: FONTS.UI,
+          color: "#ffffff",
+        },
+        30, // Padding
+        undefined, // No onDismiss callback (buttons handle resolution)
+        false, // Don't allow click to dismiss (must choose an option)
+        0, // No auto-dismiss (must choose an option)
+      );
+
+      dialog.show();
+    });
+  }
+
+  /**
+   * Handle opponent card movement notification
+   * Called when server notifies us that opponent moved a card
+   * @param data - Card movement data from server
+   */
+  public handleOpponentCardMoved(data: {
+    playerId: string;
+    cardUniqueId: string;
+    fromPosition: string;
+    toPosition: string;
+  }): void {
+    console.log(
+      `🔄 [BattleBoard] Opponent card moved: ${data.cardUniqueId} from ${data.fromPosition} to ${data.toPosition}`,
+    );
+
+    const owner: CardOwner = "opponent";
+
+    // Parse positions
+    const from = data.fromPosition as CardPosition;
+    const to = data.toPosition as CardPosition;
+
+    // Determine movement type and execute appropriate animation
+    if (from.startsWith("hand-") && to.startsWith("active-")) {
+      // Hand → Active
+      console.log(`   ▶️ Opponent moving card from hand to active`);
+      this.moveHandToActive(owner, from);
+    } else if (from.startsWith("active-") && to.startsWith("hand-")) {
+      // Active → Hand (canceled)
+      console.log(`   ◀️ Opponent moving card back to hand (canceled)`);
+      this.moveActiveToHand(owner, from, to);
+    } else {
+      console.warn(`   ⚠️ Unknown card movement: ${from} → ${to}`);
+    }
   }
 
   /**

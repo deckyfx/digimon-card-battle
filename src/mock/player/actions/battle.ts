@@ -9,6 +9,7 @@ import type { treaty } from "@elysiajs/eden";
 import type { App } from "@src/server/index";
 import {
   RANDOM_ACTION_REDRAW_CARDS_CHANCE,
+  RANDOM_ACTION_CANCEL_DIGIMON_CHANCE,
   MULLIGAN_RESPONSE_DELAY_MS,
 } from "../parameter";
 
@@ -156,17 +157,27 @@ export function createBattleConnectWorkflow(
               console.log(`   ❓ Mulligan prompt: ${message.question}`);
               console.log(`   Buttons: ${message.buttons.join(", ")}`);
 
-              // Mock player logic: Weighted random decision
-              // RANDOM_ACTION_REDRAW_CARDS_CHANCE% chance to redraw, (100 - RANDOM_ACTION_REDRAW_CARDS_CHANCE)% chance to keep
-              const randomValue = Math.random() * 100;
-              const choice: "keep" | "redraw" =
-                randomValue < RANDOM_ACTION_REDRAW_CARDS_CHANCE
-                  ? "redraw"
-                  : "keep";
+              // Check if forced redraw (only 1 button)
+              let choice: "keep" | "redraw";
+              if (message.buttons.length === 1) {
+                // Forced redraw - only one option
+                choice = "redraw";
+                console.log(
+                  `   🤖 Mock player forced to redraw (only 1 option)`,
+                );
+              } else {
+                // Normal mulligan: Weighted random decision
+                // RANDOM_ACTION_REDRAW_CARDS_CHANCE% chance to redraw, (100 - RANDOM_ACTION_REDRAW_CARDS_CHANCE)% chance to keep
+                const randomValue = Math.random() * 100;
+                choice =
+                  randomValue < RANDOM_ACTION_REDRAW_CARDS_CHANCE
+                    ? "redraw"
+                    : "keep";
 
-              console.log(
-                `   🤖 Mock player chooses to ${choice} hand (${randomValue.toFixed(1)}% < ${RANDOM_ACTION_REDRAW_CARDS_CHANCE}% = ${choice === "redraw"})`,
-              );
+                console.log(
+                  `   🤖 Mock player chooses to ${choice} hand (${randomValue.toFixed(1)}% < ${RANDOM_ACTION_REDRAW_CARDS_CHANCE}% = ${choice === "redraw"})`,
+                );
+              }
 
               // Increment mulligan count
               ctx.mulliganCount++;
@@ -190,6 +201,84 @@ export function createBattleConnectWorkflow(
               console.log(
                 `   🗑️ Card discarded: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`,
               );
+              break;
+
+            case "select_active_digimon":
+              console.log(
+                `   🎯 Select Active Digimon prompt received`,
+              );
+              console.log(
+                `   Selectable slots: ${message.selectableHandSlots.join(", ")}`,
+              );
+
+              // Pick randomly from offered positions
+              const randomIndex = Math.floor(
+                Math.random() * message.selectableHandSlots.length,
+              );
+              const selectedSlot = message.selectableHandSlots[randomIndex]!;
+
+              console.log(
+                `   🤖 Mock player randomly selects slot ${selectedSlot} (index ${randomIndex}/${message.selectableHandSlots.length - 1})`,
+              );
+
+              // Auto-respond after a short delay
+              setTimeout(() => {
+                if (ctx.battleSocketId) {
+                  battle.send({
+                    type: "active_digimon_selected",
+                    socketId: ctx.battleSocketId,
+                    playerId: ctx.playerId!,
+                    roomId: ctx.roomId!,
+                    handSlot: selectedSlot,
+                  });
+                  console.log(
+                    `   📤 Sent active_digimon_selected: slot ${selectedSlot}`,
+                  );
+                }
+              }, MULLIGAN_RESPONSE_DELAY_MS);
+              break;
+
+            case "opponent_selecting_digimon":
+              console.log(
+                `   👀 ${message.opponentName} is selecting their active Digimon...`,
+              );
+              console.log(`   🤖 Mock player is idle, just watching`);
+              break;
+
+            case "set_digimon":
+              console.log(
+                `   📋 Set Digimon confirmation prompt received`,
+              );
+              console.log(
+                `   Card: ${message.cardData.name} (${message.cardData.number})`,
+              );
+              console.log(
+                `   Penalty: ${message.penaltyFlag || "none"}`,
+              );
+
+              // Weighted random decision using RANDOM_ACTION_CANCEL_DIGIMON_CHANCE
+              const randomValue = Math.random() * 100;
+              const endPreparation = randomValue >= RANDOM_ACTION_CANCEL_DIGIMON_CHANCE;
+
+              console.log(
+                `   🤖 Mock player chooses to ${endPreparation ? "CONFIRM" : "CANCEL"} (${randomValue.toFixed(1)}% >= ${RANDOM_ACTION_CANCEL_DIGIMON_CHANCE}% = ${endPreparation})`,
+              );
+
+              // Auto-respond after a short delay
+              setTimeout(() => {
+                if (ctx.battleSocketId) {
+                  battle.send({
+                    type: "preparation_response",
+                    socketId: ctx.battleSocketId,
+                    playerId: ctx.playerId!,
+                    roomId: ctx.roomId!,
+                    endPreparation: endPreparation,
+                  });
+                  console.log(
+                    `   📤 Sent preparation_response: ${endPreparation ? "YES" : "NO"}`,
+                  );
+                }
+              }, MULLIGAN_RESPONSE_DELAY_MS);
               break;
 
             case "opponent_left":

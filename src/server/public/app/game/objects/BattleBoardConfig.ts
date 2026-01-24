@@ -18,4 +18,4 @@ export const SLIDE_DISTANCE = 160;
  * Horizontal offset for stacked active cards
  * Increments right for player, left for opponent
  */
-export const ACTIVE_STACK_OFFSET = 10;
+export const ACTIVE_STACK_OFFSET = 5;

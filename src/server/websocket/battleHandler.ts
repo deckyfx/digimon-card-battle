@@ -169,6 +169,50 @@ export async function handleBattleMessage(
         break;
       }
 
+      case "active_digimon_selected": {
+        // Handle active Digimon selection from player
+        const { roomId, playerId, handSlot } = message;
+        console.log(`📥 Received active_digimon_selected from player ${playerId} in room ${roomId}: slot ${handSlot}`);
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        console.log("✅ Battle found, handling active Digimon selection");
+        battle.handleActiveDigimonSelection(playerId, handSlot);
+        break;
+      }
+
+      case "preparation_response": {
+        // Handle preparation phase confirmation response from player
+        const { roomId, playerId, endPreparation } = message;
+        console.log(`📥 Received preparation_response from player ${playerId} in room ${roomId}: ${endPreparation ? "YES" : "NO"}`);
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        console.log("✅ Battle found, handling preparation response");
+        battle.handlePreparationResponse(playerId, endPreparation);
+        break;
+      }
+
       default: {
         console.warn("Unknown battle message type:", message);
         ws.send({

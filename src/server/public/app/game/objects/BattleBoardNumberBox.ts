@@ -75,13 +75,13 @@ export class BattleBoardNumberBox extends Phaser.GameObjects.Text {
     // Destructure options with defaults
     const {
       fontSize = "24px",
-      fontFamily = FONTS.NUMBERS, // Use Rajdhani for numbers by default
-      align = "center",
+      fontFamily = FONTS.NUMBERS, // Default: Rajdhani for numbers
+      align = "center", // Default: center-aligned
       offsetX = 0,
       offsetY = 0,
-      enableWarning = false,
+      enableWarning = false, // Default: no warning colors
       warningThreshold = 10,
-      normalColor = "#ffffff",
+      normalColor = "#ffffff", // Default: white text
       warningColor = "#ffff00",
       criticalColor = "#ff0000",
     } = options;
@@ -108,7 +108,7 @@ export class BattleBoardNumberBox extends Phaser.GameObjects.Text {
 
     const posY = zone.y + zone.height / 2 + offsetY;
 
-    // Determine initial color (warning system overrides owner color if enabled)
+    // Determine initial color
     const initialColor = enableWarning
       ? BattleBoardNumberBox.getWarningColorStatic(
           initialValue,
@@ -117,7 +117,7 @@ export class BattleBoardNumberBox extends Phaser.GameObjects.Text {
           warningColor,
           criticalColor,
         )
-      : BattleBoardNumberBox.getColorForOwner(owner);
+      : normalColor;
 
     // Create text at calculated position (must call super before accessing this)
     super(scene, posX, posY, initialValue.toString(), {
@@ -204,24 +204,6 @@ export class BattleBoardNumberBox extends Phaser.GameObjects.Text {
     if (this.enableWarning) {
       const color = this.getWarningColor(Math.floor(this.displayValue));
       this.setColor(color);
-    }
-  }
-
-  /**
-   * Get text color based on owner
-   * @param owner - Number box owner
-   * @returns Color hex string
-   */
-  private static getColorForOwner(owner: TextBoxOwner): string {
-    switch (owner) {
-      case "player":
-        return "#00ff00"; // Green for player
-      case "opponent":
-        return "#ff6666"; // Red for opponent
-      case "neutral":
-        return "#ffffff"; // White for neutral
-      default:
-        return "#ffffff";
     }
   }
 
