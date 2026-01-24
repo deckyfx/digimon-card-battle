@@ -125,6 +125,10 @@ export class BattleGame {
   private p1GameState: PlayerGameState | null = null;
   private p2GameState: PlayerGameState | null = null;
 
+  // Mulligan state tracking
+  private mulliganPending: boolean = false;
+  private mulliganPlayerKey: PlayerKey | null = null;
+
   constructor(
     roomId: string,
     challengerId: string,
@@ -744,15 +748,102 @@ export class BattleGame {
     }
 
     // Step 5: Ask player to keep or redraw
-    // TODO: Implement WebSocket prompt system
-    // For now, just log and proceed
     console.log(
       `✅ ${turnPlayerData.displayName} has ${gameState.hand.size} cards with at least one Digimon`,
     );
-    console.log(`   TODO: Ask player "Keep" or "Redraw"`);
+    console.log(`   Asking player: "Keep" or "Redraw"`);
 
-    // TODO: Proceed to Select Digimon Phase (not implemented yet)
-    console.log(`🎯 Drawing Phase complete - next: Select Digimon Phase`);
+    // Set mulligan pending state
+    this.mulliganPending = true;
+    this.mulliganPlayerKey = turn;
+
+    // Wait a bit to ensure card_drawn events are processed first
+    // This allows the client to queue draw animations before showing the prompt
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // Send mulligan prompt to current turn player
+    // NOTE: Client should queue this to display AFTER all draw animations complete
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "mulligan_prompt",
+      question: "Are you content with your hand?",
+      buttons: ["Redraw", "Keep"],
+    });
+
+    console.log(`⏳ Waiting for ${turnPlayerData.displayName} to respond to mulligan...`);
+    // Response will be handled by handleMulliganResponse()
+  }
+
+  /**
+   * Handle mulligan response from player
+   * Called from battleHandler when player responds to mulligan prompt
+   */
+  public async handleMulliganResponse(
+    playerId: string,
+    choice: "keep" | "redraw"
+  ): Promise<void> {
+    // Verify mulligan is pending
+    if (!this.mulliganPending || !this.mulliganPlayerKey) {
+      console.warn(`⚠️ Received mulligan response but no mulligan pending`);
+      return;
+    }
+
+    // Verify correct player is responding
+    const expectedPlayer = this.getPlayerByKey(this.mulliganPlayerKey);
+    if (expectedPlayer.playerId !== playerId) {
+      console.warn(
+        `⚠️ Received mulligan response from wrong player: ${playerId}`
+      );
+      return;
+    }
+
+    const turn = this.mulliganPlayerKey;
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    const gameState = this.getGameState(turn);
+
+    // Clear mulligan pending state
+    this.mulliganPending = false;
+    this.mulliganPlayerKey = null;
+
+    if (choice === "redraw") {
+      // Redraw - discard hand to trash and draw new cards
+      console.log(`🔄 ${turnPlayerData.displayName} chose to redraw`);
+
+      // Discard all hand cards to trash one by one
+      const slots = Array.from(gameState.hand.keys());
+      for (const slot of slots) {
+        const card = gameState.hand.get(slot);
+        if (card) {
+          // Send discard event to both players BEFORE actually discarding
+          // This allows clients to queue animations
+          const discardMessage = {
+            type: "card_discarded" as const,
+            playerId: expectedPlayer.playerId,
+            cardUniqueId: card.uniqueId,
+            handSlot: slot,
+          };
+          this.sendToPlayer(this.state.player1.playerId, discardMessage);
+          this.sendToPlayer(this.state.player2.playerId, discardMessage);
+
+          // Small delay between discards for animation sequencing
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        // Now actually discard the card
+        this.discardCardFromHand(turn, slot);
+      }
+
+      // Wait for discard animations to complete before drawing
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // Recurse to draw again
+      await this.phaseDrawing();
+    } else {
+      // Keep - proceed to next phase
+      console.log(`✅ ${turnPlayerData.displayName} chose to keep hand`);
+
+      // TODO: Proceed to Select Digimon Phase (not implemented yet)
+      console.log(`🎯 Drawing Phase complete - next: Select Digimon Phase`);
+    }
   }
 
   /**

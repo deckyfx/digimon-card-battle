@@ -11,6 +11,16 @@ import type {
   CardDrawnMessage,
 } from "@plugins/websocketBattle";
 
+// Import mulligan prompt and card discarded message types
+type MulliganPromptMessage = Extract<
+  import("@plugins/websocketBattle").OutgoingMessagePayload,
+  { type: "mulligan_prompt" }
+>;
+type CardDiscardedMessage = Extract<
+  import("@plugins/websocketBattle").OutgoingMessagePayload,
+  { type: "card_discarded" }
+>;
+
 /**
  * Battle WebSocket event handlers
  * Uses inferred types from server-side schemas (single source of truth!)
@@ -27,6 +37,8 @@ export interface BattleWebSocketHandlers {
   onInBattleWaiting?: (message: string) => void;
   onGameStateInit?: (data: GameStateInitMessage) => void;
   onCardDrawn?: (data: CardDrawnMessage) => void;
+  onMulliganPrompt?: (data: MulliganPromptMessage) => void;
+  onCardDiscarded?: (data: CardDiscardedMessage) => void;
   onOpponentLeft?: (message: string) => void;
   onError?: (message: string) => void;
   onPong?: () => void;
@@ -136,6 +148,16 @@ export class BattleWebSocket {
         case "card_drawn":
           console.log(`🃏 Card drawn: Player ${message.playerId}, Slot ${message.handSlot}`);
           this.handlers.onCardDrawn?.(message);
+          break;
+
+        case "mulligan_prompt":
+          console.log(`❓ Mulligan prompt: ${message.question}`);
+          this.handlers.onMulliganPrompt?.(message);
+          break;
+
+        case "card_discarded":
+          console.log(`🗑️ Card discarded: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`);
+          this.handlers.onCardDiscarded?.(message);
           break;
 
         case "opponent_left":
@@ -258,6 +280,25 @@ export class BattleWebSocket {
       socketId: this.socketId,
       playerId: this.playerId,
       roomId: this.roomId,
+    });
+  }
+
+  /**
+   * Send mulligan response (keep or redraw)
+   */
+  sendMulliganResponse(choice: "keep" | "redraw"): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error("Cannot send mulligan_response: missing socketId, playerId, or roomId");
+      return;
+    }
+
+    console.log(`📤 Sending mulligan_response: ${choice}`);
+    this.send({
+      type: "mulligan_response",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      choice: choice,
     });
   }
 

@@ -40,6 +40,13 @@ const incomingSchemas = {
     socketId: t.String(),
     playerId: t.String(),
     roomId: t.String(),
+  }),
+  mulliganResponse: t.Object({
+    type: t.Literal("mulligan_response"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    choice: t.Union([t.Literal("keep"), t.Literal("redraw")]),
   })
 } as const;
 
@@ -48,7 +55,8 @@ const battleMessageSchema = t.Union([
   incomingSchemas.connect,
   incomingSchemas.playerReady,
   incomingSchemas.turnSelection,
-  incomingSchemas.inBattleReady
+  incomingSchemas.inBattleReady,
+  incomingSchemas.mulliganResponse
 ]);
 
 // ============================================
@@ -144,6 +152,17 @@ const outgoingSchemas = {
     cardUniqueId: t.String(),
     handSlot: t.Number(),
   }),
+  mulliganPrompt: t.Object({
+    type: t.Literal("mulligan_prompt"),
+    question: t.String(),
+    buttons: t.Array(t.String()), // ["Redraw", "Keep"]
+  }),
+  cardDiscarded: t.Object({
+    type: t.Literal("card_discarded"),
+    playerId: t.String(),
+    cardUniqueId: t.String(),
+    handSlot: t.Number(),
+  }),
   opponentLeft: t.Object({
     type: t.Literal("opponent_left"),
     message: t.String(),
@@ -167,6 +186,8 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.inBattleWaiting,
   outgoingSchemas.gameStateInit,
   outgoingSchemas.cardDrawn,
+  outgoingSchemas.mulliganPrompt,
+  outgoingSchemas.cardDiscarded,
   outgoingSchemas.opponentLeft,
   outgoingSchemas.error
 ]);

@@ -147,6 +147,28 @@ export async function handleBattleMessage(
         break;
       }
 
+      case "mulligan_response": {
+        // Handle mulligan response from player
+        const { roomId, playerId, choice } = message;
+        console.log(`📥 Received mulligan_response from player ${playerId} in room ${roomId}: ${choice}`);
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        console.log("✅ Battle found, handling mulligan response");
+        battle.handleMulliganResponse(playerId, choice);
+        break;
+      }
+
       default: {
         console.warn("Unknown battle message type:", message);
         ws.send({

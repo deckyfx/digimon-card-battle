@@ -39,7 +39,7 @@ export interface Card extends MasterCard {
  * Card Data Manager
  * Singleton class that manages card data loading and lookup
  */
-class CardData {
+export class CardData {
   private cards: Map<string, Card> = new Map();
   private loaded: boolean = false;
   private loadPromise: Promise<void> | null = null;
@@ -229,6 +229,46 @@ class CardData {
     this.loadPromise = null;
     this.cards.clear();
     return this.load();
+  }
+
+  /**
+   * Create blank card data for face-down cards
+   * @param isSupport - Whether this is a support card (shows mystery text)
+   * @returns Blank Card object
+   */
+  static createBlank(isSupport: boolean): Card {
+    return {
+      type: "digimon",
+      name: "???",
+      number: "???",
+      level: "???",
+      specialty: "Fire",
+      hp: 0,
+      dpr: 0,
+      dpb: 0,
+      cAttack: "",
+      cPow: 0,
+      tAttack: "",
+      tPow: 0,
+      xAttack: "",
+      xPow: 0,
+      xEffect: "",
+      xEffectSpeed: 0,
+      xEffectScript: "",
+      xEffectIsJamming: false,
+      xEffectChangesAttack: false,
+      support: isSupport
+        ? "All Or Nothing! This card effect is mystery until it revealed."
+        : "",
+      supportSpeed: 0,
+      supportScript: "",
+      supportEffectIsJamming: false,
+      supportEffectChangesAttack: false,
+      isPartner: false,
+      imgSrc: "",
+      isDigimon: true,
+      isOption: false,
+    };
   }
 }
 

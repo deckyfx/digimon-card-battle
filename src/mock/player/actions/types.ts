@@ -38,4 +38,6 @@ export interface MockPlayerContext {
   roomId?: string;
   battleSocketId?: string; // Battle socket ID from server
   battleWs?: BattleWSPayload;
+  firstPlayer?: string; // ID of the player who goes first
+  mulliganCount: number; // How many mulligan prompts have been answered (default 0)
 }

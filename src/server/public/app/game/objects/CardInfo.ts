@@ -231,11 +231,19 @@ export class CardInfo extends Phaser.GameObjects.Container {
 
   /**
    * Set card data and render it in zones
+   * @param cardData - Card data to display
+   * @param position - Optional display position (hidden, top, bottom)
    */
-  public setCardData(cardData: Card): void {
+  public setCardData(cardData: Card, position?: "hidden" | "top" | "bottom"): void {
     this.currentCardData = cardData;
     this.renderCardData();
-    console.log(`📋 [CardInfo] Card data set: ${cardData.name}`);
+
+    // Set display position if provided
+    if (position !== undefined) {
+      this.setDisplayMode(position);
+    }
+
+    console.log(`📋 [CardInfo] Card data set: ${cardData.name}${position ? ` at ${position}` : ""}`);
   }
 
   /**

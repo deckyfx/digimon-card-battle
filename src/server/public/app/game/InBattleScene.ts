@@ -2,11 +2,8 @@ import Phaser from "phaser";
 import type { BattleWebSocket } from "./BattleWebSocket";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
-import {
-  BattleBoard,
-  type GameDataFromAPI,
-  type GameData,
-} from "./objects/BattleBoard";
+import { BattleBoard } from "./objects/BattleBoard";
+import type { GameDataFromAPI, GameData } from "./objects/BattleBoardTypes";
 import { CardInfo } from "./objects/CardInfo";
 import { cardData, type Card } from "./loaders/cardData";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
@@ -150,6 +147,10 @@ export class InBattleScene extends Phaser.Scene {
     this.battleWS = data.battleWS;
     console.log("InBattleScene: Received BattleWebSocket from PreBattleScene");
 
+    // Store battleWS in registry so BattleBoard can send messages
+    this.registry.set("battleWS", this.battleWS);
+    console.log("InBattleScene: Stored battleWS in registry");
+
     // Store battle start data in registry for BattleBoard to use
     if (data.battleStartData) {
       this.registry.set("battleStartData", data.battleStartData);
@@ -180,6 +181,20 @@ export class InBattleScene extends Phaser.Scene {
           // Pass to BattleBoard for animation
           if (this.battleBoard) {
             this.battleBoard.queueCardDraw(data.playerId, data.cardUniqueId, data.handSlot);
+          }
+        },
+        onMulliganPrompt: (data) => {
+          console.log(`❓ Mulligan prompt received: ${data.question}`);
+          // Pass to BattleBoard to queue prompt after draw animations
+          if (this.battleBoard) {
+            this.battleBoard.queueMulliganPrompt(data.question, data.buttons);
+          }
+        },
+        onCardDiscarded: (data) => {
+          console.log(`🗑️ Card discarded event: Player ${data.playerId}, Card ${data.cardUniqueId}, Slot ${data.handSlot}`);
+          // Pass to BattleBoard for discard animation
+          if (this.battleBoard) {
+            this.battleBoard.queueCardDiscard(data.playerId, data.cardUniqueId, data.handSlot);
           }
         },
       });

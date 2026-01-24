@@ -476,7 +476,11 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
       });
 
       buttonBg.on("pointerdown", () => {
+        console.log(`🔥 Dialog button clicked: ${option.text}`);
+        console.log(`🔥 Callback type:`, typeof option.callback);
+        console.log(`🔥 Calling callback...`);
         option.callback();
+        console.log(`🔥 Callback completed, dismissing dialog...`);
         this.dismiss();
       });
 

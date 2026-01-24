@@ -7,6 +7,10 @@ import { flow, type ActionFlow } from "../ActionFlow";
 import type { MockPlayerContext } from "./types";
 import type { treaty } from "@elysiajs/eden";
 import type { App } from "@src/server/index";
+import {
+  RANDOM_ACTION_REDRAW_CARDS_CHANCE,
+  MULLIGAN_RESPONSE_DELAY_MS,
+} from "../parameter";
 
 /**
  * Create battle connection workflow
@@ -116,6 +120,9 @@ export function createBattleConnectWorkflow(
               );
               console.log(`   First player: ${message.firstPlayer}`);
 
+              // Store who goes first for mulligan decision
+              ctx.firstPlayer = message.firstPlayer;
+
               if (ctx.battleSocketId) {
                 battle.send({
                   type: "in_battle_ready",
@@ -140,7 +147,49 @@ export function createBattleConnectWorkflow(
               break;
 
             case "card_drawn":
-              console.log(`   🃏 Card drawn: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`);
+              console.log(
+                `   🃏 Card drawn: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`,
+              );
+              break;
+
+            case "mulligan_prompt":
+              console.log(`   ❓ Mulligan prompt: ${message.question}`);
+              console.log(`   Buttons: ${message.buttons.join(", ")}`);
+
+              // Mock player logic: Weighted random decision
+              // RANDOM_ACTION_REDRAW_CARDS_CHANCE% chance to redraw, (100 - RANDOM_ACTION_REDRAW_CARDS_CHANCE)% chance to keep
+              const randomValue = Math.random() * 100;
+              const choice: "keep" | "redraw" =
+                randomValue < RANDOM_ACTION_REDRAW_CARDS_CHANCE
+                  ? "redraw"
+                  : "keep";
+
+              console.log(
+                `   🤖 Mock player chooses to ${choice} hand (${randomValue.toFixed(1)}% < ${RANDOM_ACTION_REDRAW_CARDS_CHANCE}% = ${choice === "redraw"})`,
+              );
+
+              // Increment mulligan count
+              ctx.mulliganCount++;
+
+              // Auto-respond after a short delay
+              setTimeout(() => {
+                if (ctx.battleSocketId) {
+                  battle.send({
+                    type: "mulligan_response",
+                    socketId: ctx.battleSocketId,
+                    playerId: ctx.playerId!,
+                    roomId: ctx.roomId!,
+                    choice: choice,
+                  });
+                  console.log(`   📤 Sent mulligan_response: ${choice}`);
+                }
+              }, MULLIGAN_RESPONSE_DELAY_MS);
+              break;
+
+            case "card_discarded":
+              console.log(
+                `   🗑️ Card discarded: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`,
+              );
               break;
 
             case "opponent_left":

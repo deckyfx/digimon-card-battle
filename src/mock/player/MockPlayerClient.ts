@@ -38,6 +38,7 @@ export class MockPlayerClient implements MockPlayerContext {
   displayName?: string;
 
   // Lobby state (public to match interface)
+  socketId?: string; // Socket ID from server for routing
   lobbyWs?: ReturnType<typeof this.eden.ws.lobby.subscribe>;
   lobbyConnected: boolean = false;
   playersInLobby: Array<{ playerId: string; displayName: string }> = [];
@@ -46,10 +47,14 @@ export class MockPlayerClient implements MockPlayerContext {
   challenged: boolean = false;
   challengerId?: string;
   challengerName?: string;
+  challengerSocketId?: string; // Challenger's socket ID for response routing
 
   // Battle state (public to match interface)
   roomId?: string;
+  battleSocketId?: string; // Battle socket ID from server
   battleWs?: ReturnType<typeof this.eden.ws.battle.subscribe>;
+  firstPlayer?: string; // ID of the player who goes first
+  mulliganCount: number = 0; // How many mulligan prompts have been answered
 
   // Internal properties (private)
   private eden: ReturnType<typeof treaty<App>>;
