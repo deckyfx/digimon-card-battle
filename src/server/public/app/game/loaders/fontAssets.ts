@@ -64,8 +64,6 @@ export function loadCustomFonts(scene: Phaser.Scene): void {
       document.body.removeChild(testText);
     }, 100);
   });
-
-  console.log("🔤 [FontLoader] Custom fonts loaded: Exo2-Light, Rajdhani-Medium, Audiowide-Regular");
 }
 
 /**
@@ -78,7 +76,6 @@ export async function waitForFonts(): Promise<void> {
   if ("fonts" in document) {
     try {
       await (document as any).fonts.ready;
-      console.log("✅ [FontLoader] All fonts ready");
     } catch (error) {
       console.warn("⚠️ [FontLoader] Font loading error:", error);
     }

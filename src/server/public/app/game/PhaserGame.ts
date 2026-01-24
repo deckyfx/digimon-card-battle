@@ -39,10 +39,6 @@ export function createPhaserGame(parent: string): Phaser.Game {
   };
 
   const game = new Phaser.Game(config);
-  console.log("Phaser game created with 4 scenes:", game);
-  if (DISABLE_AUDIO_CONTEXT) {
-    console.log("⚠️ Audio disabled (DISABLE_AUDIO_CONTEXT = true)");
-  }
 
   return game;
 }

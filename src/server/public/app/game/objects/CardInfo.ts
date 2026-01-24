@@ -164,10 +164,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
 
     // Start hidden by default
     this.setVisible(false);
-
-    console.log(
-      `📄 [CardInfo] Created at (${x}, ${y}) with size ${this.cardInfoWidth}x${this.cardInfoHeight} (hidden by default)`
-    );
   }
 
   /**
@@ -215,8 +211,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
         );
       }
     }
-
-    console.log(`📍 [CardInfo] Display mode: ${mode}`);
   }
 
   /**
@@ -242,8 +236,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
     if (position !== undefined) {
       this.setDisplayMode(position);
     }
-
-    console.log(`📋 [CardInfo] Card data set: ${cardData.name}${position ? ` at ${position}` : ""}`);
   }
 
   /**
@@ -259,11 +251,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
 
     // Render card image
     const imageKey = `assets/cards/${card.number}.png`;
-    console.log(
-      `🖼️ [CardInfo] Trying to load card image with key: ${imageKey}, exists: ${this.scene.textures.exists(
-        imageKey
-      )}`
-    );
     if (this.scene.textures.exists(imageKey)) {
       const zone = CARDINFO_ZONES.CARD_IMAGE;
       this.cardImage = this.scene.add.image(zone.x, zone.y, imageKey);
@@ -300,9 +287,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
       : card.specialty.toLowerCase();
 
     const iconKey = `assets/icons/icon-${cardIcon}.svg`;
-    console.log(
-      `🔷 [CardInfo] Trying to load card icon: ${iconKey}, type: ${card.type}, specialty: ${card.specialty}`
-    );
 
     if (this.scene.textures.exists(iconKey)) {
       const typeIcon = this.scene.add.image(
@@ -339,13 +323,8 @@ export class CardInfo extends Phaser.GameObjects.Container {
         ? "rp"
         : card.level.toLowerCase();
 
-    console.log(
-      `⭐ [CardInfo] Card rank: ${cardRank}, type: ${card.type}, isPartner: ${card.isPartner}, level: ${card.level}`
-    );
-
     if (cardRank !== "none") {
       const levelIconKey = `assets/icons/badge-${cardRank}.svg`;
-      console.log(`⭐ [CardInfo] Trying to load level badge: ${levelIconKey}`);
 
       if (this.scene.textures.exists(levelIconKey)) {
         const levelIcon = this.scene.add.image(
@@ -370,9 +349,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
         this.cardDataTexts.set("level", levelText);
         this.add(levelText);
       }
-    } else {
-      // For option cards, don't render anything in the level zone
-      console.log(`⭐ [CardInfo] Skipping level badge for option card`);
     }
 
     // Render card icon (specialty)
@@ -505,8 +481,6 @@ export class CardInfo extends Phaser.GameObjects.Container {
     );
     this.cardDataTexts.set("support", supportText);
     this.add(supportText);
-
-    console.log(`📋 [CardInfo] Card data rendered for: ${card.name}`);
   }
 
   /**

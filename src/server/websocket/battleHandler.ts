@@ -7,7 +7,6 @@ import type { BattleMessagePayload } from "@plugins/websocketBattle";
  * Handle WebSocket connection open
  */
 export function handleBattleOpen(ws: ElysiaWS): void {
-  console.log("🔌 Battle WebSocket connection opened");
 }
 
 /**
@@ -30,7 +29,6 @@ export async function handleBattleMessage(
         if (!battle) {
           // Battle doesn't exist yet - need to fetch room data and create it
           // For now, just send error - battle should be created when both players are ready
-          console.log(`⏳ Battle not created yet for room ${roomId}, waiting for player_ready`);
         } else {
           // Battle exists - connect player's WebSocket to battle using socket ID
           battleManager.connectPlayer(socketId, playerId, roomId, ws);
@@ -72,8 +70,6 @@ export async function handleBattleMessage(
             room.player2Id,
             room.player2.displayName
           );
-
-          console.log(`✅ Battle instance created for room ${roomId}`);
         }
 
         // Connect this player's WebSocket to the battle if not already connected
@@ -89,9 +85,7 @@ export async function handleBattleMessage(
         const bothReady = battleManager.setPlayerReady(roomId, playerId);
 
         if (bothReady) {
-          console.log(`🎮 Both players ready in room ${roomId}`);
           // both_ready notification is sent from checkBothPlayersConnected() in BattleGame
-
           // TODO: Update room status to "in_progress" in database
         } else {
           // Only one player ready - send waiting message
@@ -106,7 +100,6 @@ export async function handleBattleMessage(
       case "turn_selection": {
         // Handle turn selection from challenged player
         const { roomId, playerId, selectedOption } = message;
-        console.log(`📥 Received turn_selection from player ${playerId} in room ${roomId}: ${selectedOption}`);
 
         // Look up battle by roomId (more reliable than WebSocket reference)
         const battle = battleManager.getBattle(roomId);
@@ -120,7 +113,6 @@ export async function handleBattleMessage(
           return;
         }
 
-        console.log("✅ Battle found, handling turn selection");
         battle.handleTurnSelection(selectedOption);
         break;
       }
@@ -128,7 +120,6 @@ export async function handleBattleMessage(
       case "in_battle_ready": {
         // Handle in-battle ready signal from player
         const { roomId, playerId } = message;
-        console.log(`📥 Received in_battle_ready from player ${playerId} in room ${roomId}`);
 
         // Look up battle by roomId
         const battle = battleManager.getBattle(roomId);
@@ -142,7 +133,6 @@ export async function handleBattleMessage(
           return;
         }
 
-        console.log("✅ Battle found, marking player as in-battle ready");
         battle.setPlayerInBattleReady(playerId);
         break;
       }
@@ -150,7 +140,6 @@ export async function handleBattleMessage(
       case "mulligan_response": {
         // Handle mulligan response from player
         const { roomId, playerId, choice } = message;
-        console.log(`📥 Received mulligan_response from player ${playerId} in room ${roomId}: ${choice}`);
 
         // Look up battle by roomId
         const battle = battleManager.getBattle(roomId);
@@ -164,7 +153,6 @@ export async function handleBattleMessage(
           return;
         }
 
-        console.log("✅ Battle found, handling mulligan response");
         battle.handleMulliganResponse(playerId, choice);
         break;
       }
@@ -172,7 +160,6 @@ export async function handleBattleMessage(
       case "active_digimon_selected": {
         // Handle active Digimon selection from player
         const { roomId, playerId, handSlot } = message;
-        console.log(`📥 Received active_digimon_selected from player ${playerId} in room ${roomId}: slot ${handSlot}`);
 
         // Look up battle by roomId
         const battle = battleManager.getBattle(roomId);
@@ -186,7 +173,6 @@ export async function handleBattleMessage(
           return;
         }
 
-        console.log("✅ Battle found, handling active Digimon selection");
         battle.handleActiveDigimonSelection(playerId, handSlot);
         break;
       }
@@ -194,7 +180,6 @@ export async function handleBattleMessage(
       case "preparation_response": {
         // Handle preparation phase confirmation response from player
         const { roomId, playerId, endPreparation } = message;
-        console.log(`📥 Received preparation_response from player ${playerId} in room ${roomId}: ${endPreparation ? "YES" : "NO"}`);
 
         // Look up battle by roomId
         const battle = battleManager.getBattle(roomId);
@@ -208,7 +193,6 @@ export async function handleBattleMessage(
           return;
         }
 
-        console.log("✅ Battle found, handling preparation response");
         battle.handlePreparationResponse(playerId, endPreparation);
         break;
       }
@@ -234,6 +218,5 @@ export async function handleBattleMessage(
  * Handle WebSocket disconnection
  */
 export async function handleBattleDisconnect(ws: ElysiaWS): Promise<void> {
-  console.log("🔌 Battle WebSocket connection closed");
   await battleManager.handleDisconnect(ws.id); // Use socket ID for disconnect
 }

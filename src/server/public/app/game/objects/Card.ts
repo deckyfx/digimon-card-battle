@@ -260,9 +260,6 @@ export class Card extends Phaser.GameObjects.Container {
     // Dimensions: 145x110 (width x height)
     // Position: adjustable via CARD_IMAGE_X and CARD_IMAGE_Y constants
     const facePath = `assets/cards/${this._cardId}.png`;
-    console.log(
-      `🎴 [Card] Creating face image: ${facePath}, size: ${this.CARD_IMAGE_WIDTH}x${this.CARD_IMAGE_HEIGHT}, pos: (${this.CARD_IMAGE_X}, ${this.CARD_IMAGE_Y})`,
-    );
     this.faceUpImage = this.scene.add.image(
       this.CARD_IMAGE_X,
       this.CARD_IMAGE_Y,
@@ -272,9 +269,6 @@ export class Card extends Phaser.GameObjects.Container {
     this.faceUpImage.setDisplaySize(
       this.CARD_IMAGE_WIDTH,
       this.CARD_IMAGE_HEIGHT,
-    );
-    console.log(
-      `🎴 [Card] Face image created, visible: ${this.faceUpImage.visible}, alpha: ${this.faceUpImage.alpha}`,
     );
 
     // Rank icon (top left) - positioned based on current display state
@@ -459,9 +453,6 @@ export class Card extends Phaser.GameObjects.Container {
     const framePath = this.getFramePath();
     if (this.frameImage && this.scene.textures.exists(framePath)) {
       this.frameImage.setTexture(framePath);
-      console.log(`✅ Updated card frame to: ${framePath}`);
-    } else {
-      console.error(`❌ Frame texture not found: ${framePath}`);
     }
   }
 
@@ -476,15 +467,9 @@ export class Card extends Phaser.GameObjects.Container {
     if (iconPath && this.scene.textures.exists(iconPath)) {
       this.modifierIcon.setTexture(iconPath);
       this.modifierIcon.setAlpha(shouldShow ? 1 : 0);
-      console.log(
-        `✅ Updated modifier icon to: ${iconPath}, visible: ${shouldShow}`,
-      );
     } else if (iconPath === null) {
       // None type - hide modifier icon
       this.modifierIcon.setAlpha(0);
-      console.log(`✅ Modifier icon hidden for None type`);
-    } else {
-      console.error(`❌ Icon texture not found: ${iconPath}`);
     }
   }
 
@@ -516,15 +501,9 @@ export class Card extends Phaser.GameObjects.Container {
     if (rankPath && this.scene.textures.exists(rankPath)) {
       this.rankIcon.setTexture(rankPath);
       this.rankIcon.setAlpha(shouldShow ? 1 : 0);
-      console.log(
-        `✅ Updated rank icon to: ${rankPath}, visible: ${shouldShow}`,
-      );
     } else if (rankPath === null) {
       // None rank - hide rank icon
       this.rankIcon.setAlpha(0);
-      console.log(`✅ Rank icon hidden for None rank`);
-    } else {
-      console.error(`❌ Rank texture not found: ${rankPath}`);
     }
   }
 
@@ -533,23 +512,10 @@ export class Card extends Phaser.GameObjects.Container {
    */
   private updateFaceImage(): void {
     const facePath = `assets/cards/${this._cardId}.png`;
-    console.log(`🔵 [Card] updateFaceImage called, path: ${facePath}`);
-    console.log(`🔵 [Card] faceUpImage exists:`, !!this.faceUpImage);
-    console.log(
-      `🔵 [Card] Texture exists:`,
-      this.scene.textures.exists(facePath),
-    );
-    console.log(
-      `🔵 [Card] Available textures:`,
-      this.scene.textures.getTextureKeys().filter((k) => k.includes("cards")),
-    );
 
     // Check if texture exists before setting
     if (this.scene.textures.exists(facePath)) {
       this.faceUpImage.setTexture(facePath);
-      console.log(`✅ Updated card face to: ${facePath}`);
-    } else {
-      console.error(`❌ Texture not found: ${facePath}`);
     }
   }
 
@@ -567,12 +533,7 @@ export class Card extends Phaser.GameObjects.Container {
     this.hpBar.setVisible(shouldShow);
     this.hpText.setVisible(shouldShow);
 
-    if (shouldShow) {
-      console.log(`✅ HP display shown`);
-    } else {
-      console.log(
-        `✅ HP display hidden - resetting HP to 0 for next animation`,
-      );
+    if (!shouldShow) {
       // Reset HP values so next time setHP() is called, it animates from 0
       this._HP = 0;
       this.currentDisplayedHP = 0;
@@ -600,13 +561,9 @@ export class Card extends Phaser.GameObjects.Container {
 
     // Cancel any existing HP animation
     if (this.hpTween) {
-      console.log(`🛑 [Card] Stopping existing HP tween`);
       this.hpTween.stop();
       this.hpTween.remove();
     }
-
-    console.log(`🎯 [Card] setHP: Animating from ${this.currentDisplayedHP} to ${hp}`);
-    console.log(`🎯 [Card] HP bar visible: ${this.hpBar?.visible}, HP text visible: ${this.hpText?.visible}`);
 
     // Animate from current displayed value to new value using addCounter
     this.hpTween = this.scene.tweens.addCounter({
@@ -619,17 +576,13 @@ export class Card extends Phaser.GameObjects.Container {
         this.currentDisplayedHP = value ?? hp;
         const displayValue = Math.floor(this.currentDisplayedHP);
         this.hpText!.setText(`HP ${displayValue}`);
-        console.log(`📈 [Card] HP counting: ${displayValue}`);
       },
       onComplete: () => {
         // Ensure final value is exact
         this.currentDisplayedHP = this._HP;
         this.hpText!.setText(`HP ${this._HP}`);
-        console.log(`✅ [Card] setHP complete: HP ${this._HP}`);
       },
     });
-
-    console.log(`🎬 [Card] HP tween created:`, this.hpTween ? 'SUCCESS' : 'FAILED');
   }
 
   /**
@@ -698,10 +651,6 @@ export class Card extends Phaser.GameObjects.Container {
   private updateInteractiveArea(): void {
     if (!this.interactiveRect) return;
 
-    console.log(
-      `🔧 [Card] Updating interactive rect to: ${this.cardWidth}x${this.cardHeight}`,
-    );
-
     // Update size of the interactive rectangle
     this.interactiveRect.setSize(this.cardWidth, this.cardHeight);
   }
@@ -754,13 +703,8 @@ export class Card extends Phaser.GameObjects.Container {
    * Handles rotated states correctly by choosing appropriate scale axis
    */
   public flip(): void {
-    console.log(
-      `[Card] flip() called, isTweening: ${this.scene.tweens.isTweening(this)}`,
-    );
-
     // Prevent multiple flips at once
     if (this.scene.tweens.isTweening(this)) {
-      console.log(`[Card] flip() BLOCKED - card is already tweening`);
       return;
     }
 
@@ -769,29 +713,13 @@ export class Card extends Phaser.GameObjects.Container {
     // For pilled cards (-90°): scaleX creates top-bottom flip (because X axis is rotated vertical)
     const scaleAxis = "scaleX";
 
-    console.log(
-      `🔄 [Card] Flipping card in ${this.currentDisplayState} state, rotation: ${this.angle}°, using ${scaleAxis}`,
-    );
-    console.log(
-      `🔄 [Card] Current scale before flip: scaleX=${this.scaleX}, scaleY=${this.scaleY}`,
-    );
-
     // Flip animation using appropriate scale axis
     this.scene.tweens.add({
       targets: this,
       [scaleAxis]: 0,
       duration: 300, // Slower for visibility
       ease: "Power2",
-      onStart: () => {
-        console.log(`🔄 [Card] Shrink animation STARTED`);
-      },
       onComplete: () => {
-        console.log(
-          `🔄 [Card] Shrink COMPLETE, toggling face from ${
-            this.isFaceUp ? "up" : "down"
-          } to ${!this.isFaceUp ? "up" : "down"}`,
-        );
-
         // Toggle face
         this.isFaceUp = !this.isFaceUp;
 
@@ -807,12 +735,6 @@ export class Card extends Phaser.GameObjects.Container {
           [scaleAxis]: 1,
           duration: 300, // Slower for visibility
           ease: "Power2",
-          onStart: () => {
-            console.log(`🔄 [Card] Expand animation STARTED`);
-          },
-          onComplete: () => {
-            console.log(`🔄 [Card] Flip animation COMPLETE!`);
-          },
         });
       },
     });
@@ -867,7 +789,6 @@ export class Card extends Phaser.GameObjects.Container {
     // Turn off HP display flag when flipping face down
     if (this._displayHP) {
       this._displayHP = false;
-      console.log(`✅ HP display flag turned off due to flip to face down`);
     }
 
     // Update HP display (will hide when face down)
@@ -915,16 +836,9 @@ export class Card extends Phaser.GameObjects.Container {
       return; // Already in this state
     }
 
-    console.log(
-      `🎴 [Card] Changing display state: ${this.currentDisplayState} → ${state}`,
-    );
-
     // Turn off HP display flag if changing to non-normal state
     if (state !== "normal" && this._displayHP) {
       this._displayHP = false;
-      console.log(
-        `✅ HP display flag turned off due to state change to ${state}`,
-      );
     }
 
     const dimensions = CardDimensions[state];
@@ -1035,13 +949,7 @@ export class Card extends Phaser.GameObjects.Container {
 
       // Update highlight glow dimensions
       if (this.highlightGlow) {
-        console.log(
-          `🔍 [Card] BEFORE setSize - highlightGlow: width=${this.highlightGlow.width}, height=${this.highlightGlow.height}`,
-        );
         this.highlightGlow.setSize(newWidth + 10, newHeight + 10);
-        console.log(
-          `🔍 [Card] AFTER setSize - highlightGlow: width=${this.highlightGlow.width}, height=${this.highlightGlow.height}`,
-        );
       }
 
       // Update icon positions, sizes, and visibility
@@ -1063,21 +971,10 @@ export class Card extends Phaser.GameObjects.Container {
     this.currentDisplayState = state;
 
     // Update interactive area to match new dimensions
-    console.log(
-      `🔍 [Card] Updating interactive area to: ${newWidth}x${newHeight}`,
-    );
     this.updateInteractiveArea();
 
     // Update HP display (will hide if not in "normal" state)
     this.updateHPDisplay();
-
-    console.log(
-      `✅ [Card] Display state updated to ${state} (${newWidth}x${newHeight}, ${newRotation}°), card image: ${newCardImageWidth}x${newCardImageHeight}, icons: ${newIconSize}px at (${rankIconX}, ${badgeY}), (${modifierIconX}, ${badgeY})`,
-    );
-
-    console.log(
-      `🔍 [Card] Final state - cardWidth=${this.cardWidth}, cardHeight=${this.cardHeight}, highlightGlow: ${this.highlightGlow ? `${this.highlightGlow.width}x${this.highlightGlow.height}` : "null"}, interactive: ${this.input?.hitArea ? `${this.input.hitArea.width}x${this.input.hitArea.height}` : "none"}`,
-    );
   }
 
   /**
@@ -1147,12 +1044,6 @@ export class Card extends Phaser.GameObjects.Container {
     // Kill any existing tweens on this card before starting new transition
     // This prevents blocking and ensures smooth animations
     this.scene.tweens.killTweensOf(this);
-
-    console.log(
-      `🎴 [Card] moveWithFlip: ${this.currentDisplayState} ${
-        this.isFaceUp ? "faceUp" : "faceDown"
-      } → ${state} ${faceUp ? "faceUp" : "faceDown"}`,
-    );
 
     // Get target dimensions for the new state
     const targetDimensions = CardDimensions[state];
@@ -1250,19 +1141,11 @@ export class Card extends Phaser.GameObjects.Container {
             onUpdate: () => {
               this.updateBadgePosition();
             },
-            onComplete: () => {
-              console.log(
-                `🎴 [Card] moveWithFlip complete: ${this.currentDisplayState} ${
-                  this.isFaceUp ? "faceUp" : "faceDown"
-                }`,
-              );
-            },
           });
         },
       });
     } else {
       // NO FLIP: Just move and change state without flip animation
-      console.log(`🎴 [Card] No flip needed, just moving and changing state`);
 
       // Update dimensions immediately
       this.currentDisplayState = state;
@@ -1321,13 +1204,6 @@ export class Card extends Phaser.GameObjects.Container {
         onUpdate: () => {
           this.updateBadgePosition();
         },
-        onComplete: () => {
-          console.log(
-            `🎴 [Card] transition complete: ${this.currentDisplayState} ${
-              this.isFaceUp ? "faceUp" : "faceDown"
-            }`,
-          );
-        },
       });
     }
   }
@@ -1384,10 +1260,6 @@ export class Card extends Phaser.GameObjects.Container {
     if (!this.highlightGlow) return;
 
     if (show) {
-      console.log(
-        `🔍 [Card] setHighlight(true) - current state: ${this.currentDisplayState}, cardWidth=${this.cardWidth}, cardHeight=${this.cardHeight}, highlightGlow: ${this.highlightGlow.width}x${this.highlightGlow.height}`,
-      );
-
       // Show and start pulsing animation
       this.highlightGlow.setVisible(true);
 

@@ -97,9 +97,6 @@ class EventBusClass {
         }
       });
     }
-
-    // Log event for debugging (can be removed in production)
-    console.log(`📡 EventBus: ${String(event)}`, data);
   }
 
   /**

@@ -31,7 +31,7 @@ export interface DroppableConfig<T = any> {
  * const { isDragging, dragProps } = useDraggable({
  *   data: { id: '123', name: 'Card' },
  *   type: 'card',
- *   onDragStart: (data) => console.log('Started dragging', data),
+ *   onDragStart: (data) => {},
  * });
  *
  * <div {...dragProps} className={isDragging ? 'opacity-50' : ''}>
@@ -77,7 +77,7 @@ export function useDraggable<T = any>({
  * @example
  * const { isOver, dropProps } = useDroppable({
  *   accept: 'card',
- *   onDrop: (data) => console.log('Dropped', data),
+ *   onDrop: (data) => {},
  *   canDrop: (data) => data.id !== 'forbidden',
  * });
  *

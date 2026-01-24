@@ -83,7 +83,6 @@ function PlayerTools() {
 
     if (data) {
       setSuccess(data.message);
-      console.log("Gift all cards result:", data);
     }
   };
 

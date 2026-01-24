@@ -23,8 +23,6 @@ function SignUp() {
       return;
     }
 
-    console.log("Signup response:", data);
-
     if (data.success) {
       // Redirect to signin after successful signup using React Router
       navigate("/signin", { replace: true });

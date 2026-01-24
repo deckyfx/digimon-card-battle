@@ -51,7 +51,6 @@ export class BattleBoardPlayersCards {
     }));
 
     this.setCards(owner, cards);
-    console.log(`✅ [BattleBoardPlayersCards] Initialized ${cards.length} ${owner} cards`);
   }
 
   /**

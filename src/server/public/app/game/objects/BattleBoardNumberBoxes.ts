@@ -77,8 +77,6 @@ export class BattleBoardNumberBoxes {
       deck: opponentDeckBox,
       trash: opponentTrashBox,
     };
-
-    console.log("✅ [BattleBoardNumberBoxes] All number boxes initialized");
   }
 
   /**

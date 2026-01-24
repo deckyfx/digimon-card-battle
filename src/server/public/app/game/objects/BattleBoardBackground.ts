@@ -71,7 +71,6 @@ export class BattleBoardBackground {
     this.layer0.setDisplaySize(BOARD_WIDTH, BOARD_HEIGHT);
     this.layer0.setDepth(0);
     this.container.add(this.layer0);
-    console.log("📦 [BattleBoardBackground] Layer 0 (Base) loaded");
 
     // Layer 1: Mask for P1 area (visible in normal state)
     this.layer1 = this.scene.add.image(0, 0, "board-layer-1");
@@ -80,7 +79,6 @@ export class BattleBoardBackground {
     this.layer1.setDepth(1);
     this.layer1.setAlpha(1); // Start visible (supports collapsed)
     this.container.add(this.layer1);
-    console.log("📦 [BattleBoardBackground] Layer 1 (Mask P1) loaded");
 
     // Layer 2: Mask for P2 area (visible in normal state)
     this.layer2 = this.scene.add.image(0, 0, "board-layer-2");
@@ -89,7 +87,6 @@ export class BattleBoardBackground {
     this.layer2.setDepth(2);
     this.layer2.setAlpha(1); // Start visible (supports collapsed)
     this.container.add(this.layer2);
-    console.log("📦 [BattleBoardBackground] Layer 2 (Mask P2) loaded");
 
     // Layer 3: P1 active area (centered in normal state)
     this.layer3 = this.scene.add.image(0, 0, "board-layer-3");
@@ -97,7 +94,6 @@ export class BattleBoardBackground {
     this.layer3.setDisplaySize(BOARD_WIDTH, BOARD_HEIGHT);
     this.layer3.setDepth(3);
     this.container.add(this.layer3);
-    console.log("📦 [BattleBoardBackground] Layer 3 (P1 Active) loaded");
 
     // Layer 4: P2 active area (centered in normal state)
     this.layer4 = this.scene.add.image(0, 0, "board-layer-4");
@@ -105,11 +101,6 @@ export class BattleBoardBackground {
     this.layer4.setDisplaySize(BOARD_WIDTH, BOARD_HEIGHT);
     this.layer4.setDepth(4);
     this.container.add(this.layer4);
-    console.log("📦 [BattleBoardBackground] Layer 4 (P2 Active) loaded");
-
-    console.log(
-      "✨ [BattleBoardBackground] All 5 layers rendered in normal state (supports collapsed)",
-    );
   }
 
   /**
@@ -126,9 +117,6 @@ export class BattleBoardBackground {
     );
     this.boardGraphics.fillRect(0, 0, BOARD_WIDTH, BOARD_HEIGHT);
     this.container.add(this.boardGraphics);
-    console.log(
-      "⚠️ [BattleBoardBackground] Board layers not found, using gradient fallback",
-    );
   }
 
   /**

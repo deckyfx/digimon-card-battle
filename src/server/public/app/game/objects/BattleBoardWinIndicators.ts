@@ -28,8 +28,6 @@ export class BattleBoardWinIndicators {
     this.container = container;
 
     this.createIndicators();
-
-    console.log("✅ [BattleBoardWinIndicators] Win indicators initialized");
   }
 
   /**

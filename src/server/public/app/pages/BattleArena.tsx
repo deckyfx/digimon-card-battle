@@ -39,8 +39,6 @@ export async function battleArenaLoader({
     throw redirect("/lobby");
   }
 
-  console.log(`🔍 Fetching battle room data: ${roomId}`);
-
   // Fetch room data from /api/battle/rooms/:roomId
   const [roomResponse, error] = await tryEdenApi(() =>
     Eden.api.battle.rooms({ roomId }).get()
@@ -53,13 +51,6 @@ export async function battleArenaLoader({
   }
 
   const roomData = roomResponse.data;
-
-  console.log("✅ Battle room loaded:", {
-    roomId: roomData.roomId,
-    status: roomData.status,
-    player1Id: roomData.player1Id,
-    player2Id: roomData.player2Id,
-  });
 
   // Fetch player data for both players
   const [player1Response, player1Error] = await tryEdenApi(() =>
@@ -121,14 +112,6 @@ function BattleArena() {
   useEffect(() => {
     if (!containerRef.current || gameRef.current) return;
 
-    console.log("🎮 Initializing Phaser game...");
-    console.log("🎮 BattleData received:", {
-      roomId: battleData.roomId,
-      player1Id: battleData.matchData.player1Id,
-      player2Id: battleData.matchData.player2Id,
-    });
-    console.log("🎮 Current player from store:", player?.id);
-
     // Create Phaser game instance
     const game = createPhaserGame("phaser-container");
     gameRef.current = game;
@@ -139,19 +122,13 @@ function BattleArena() {
     // Determine which player we are using actual player ID from store
     const currentPlayerId = String(player?.id);
 
-    console.log("🎮 Current player ID:", currentPlayerId);
-
     game.registry.set("playerId", currentPlayerId);
-    console.log("🎮 Player ID passed to Phaser:", currentPlayerId);
 
     setIsGameReady(true);
-
-    console.log("✅ Phaser game initialized with battle data");
 
     // Cleanup on unmount
     return () => {
       if (gameRef.current) {
-        console.log("🧹 Destroying Phaser game...");
         gameRef.current.destroy(true);
         gameRef.current = null;
       }
@@ -175,14 +152,11 @@ function BattleArena() {
 
   // Listen for battle events from Phaser (via EventBus)
   useEffect(() => {
-    console.log("📡 BattleArena: Setting up EventBus listeners");
-
     /**
      * Helper function to gracefully destroy Phaser and navigate
      */
     const destroyGameAndNavigate = (path: string) => {
       if (gameRef.current) {
-        console.log("🧹 Gracefully destroying Phaser game before navigation...");
         try {
           gameRef.current.destroy(true);
           gameRef.current = null;
@@ -199,7 +173,6 @@ function BattleArena() {
 
     // Handle opponent disconnect
     const unsubscribeOpponentLeft = EventBus.on('battle:opponent-left', (data) => {
-      console.log("📡 BattleArena: Received opponent-left event", data);
       alert(`Opponent has disconnected: ${data.message}\n\nReturning to lobby...`);
       destroyGameAndNavigate('/lobby');
     });
@@ -213,14 +186,12 @@ function BattleArena() {
 
     // Handle battle ended
     const unsubscribeBattleEnded = EventBus.on('battle:ended', (data) => {
-      console.log("📡 BattleArena: Battle ended", data);
       alert(`Battle ended: ${data.reason}`);
       destroyGameAndNavigate('/lobby');
     });
 
     // Cleanup subscriptions on unmount
     return () => {
-      console.log("📡 BattleArena: Cleaning up EventBus listeners");
       unsubscribeOpponentLeft();
       unsubscribeError();
       unsubscribeBattleEnded();

@@ -28,8 +28,6 @@ export class FPSCounter extends Phaser.GameObjects.Text {
 
     // Add to scene
     scene.add.existing(this);
-
-    console.log("📊 [FPSCounter] Created");
   }
 
   /**
@@ -45,7 +43,6 @@ export class FPSCounter extends Phaser.GameObjects.Text {
    * Cleanup
    */
   public override destroy(fromScene?: boolean): void {
-    console.log("📊 [FPSCounter] Destroyed");
     super.destroy(fromScene);
   }
 }

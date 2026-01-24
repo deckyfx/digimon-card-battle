@@ -145,19 +145,13 @@ export class InBattleScene extends Phaser.Scene {
   init(data: { battleWS: BattleWebSocket; battleStartData?: any }) {
     // Receive WebSocket and battle start data from PreBattleScene
     this.battleWS = data.battleWS;
-    console.log("InBattleScene: Received BattleWebSocket from PreBattleScene");
 
     // Store battleWS in registry so BattleBoard can send messages
     this.registry.set("battleWS", this.battleWS);
-    console.log("InBattleScene: Stored battleWS in registry");
 
     // Store battle start data in registry for BattleBoard to use
     if (data.battleStartData) {
       this.registry.set("battleStartData", data.battleStartData);
-      console.log(
-        "InBattleScene: Stored battleStartData in registry:",
-        data.battleStartData,
-      );
     }
 
     // Register WebSocket message handler for in-battle events IMMEDIATELY
@@ -165,7 +159,6 @@ export class InBattleScene extends Phaser.Scene {
     if (this.battleWS) {
       this.battleWS.updateHandlers({
         onGameStateInit: (data) => {
-          console.log("🎴 Game state initialized - received shuffled decks");
           this.handleGameStateInit(
             data.player1Id,
             data.player1Deck,
@@ -174,67 +167,57 @@ export class InBattleScene extends Phaser.Scene {
           );
         },
         onInBattleWaiting: (message) => {
-          console.log("⏳ Waiting for opponent:", message);
+          // Waiting for opponent
         },
         onCardDrawn: (data) => {
-          console.log(`🃏 Card drawn event: Player ${data.playerId}, Card ${data.cardUniqueId}, Slot ${data.handSlot}`);
           // Pass to BattleBoard for animation
           if (this.battleBoard) {
             this.battleBoard.queueCardDraw(data.playerId, data.cardUniqueId, data.handSlot);
           }
         },
         onMulliganPrompt: (data) => {
-          console.log(`❓ Mulligan prompt received: ${data.question}`);
           // Pass to BattleBoard to queue prompt after draw animations
           if (this.battleBoard) {
             this.battleBoard.queueMulliganPrompt(data.question, data.buttons);
           }
         },
         onCardDiscarded: (data) => {
-          console.log(`🗑️ Card discarded event: Player ${data.playerId}, Card ${data.cardUniqueId}, Slot ${data.handSlot}`);
           // Pass to BattleBoard for discard animation
           if (this.battleBoard) {
             this.battleBoard.queueCardDiscard(data.playerId, data.cardUniqueId, data.handSlot);
           }
         },
         onSelectActiveDigimon: (selectableHandSlots) => {
-          console.log(`🎯 Select Active Digimon - selectable slots: ${selectableHandSlots.join(", ")}`);
           // Queue to BattleBoard to show badge selection after animations complete
           if (this.battleBoard) {
             this.battleBoard.queueSelectActiveDigimon(selectableHandSlots);
           }
         },
         onOpponentSelectingDigimon: (opponentName) => {
-          console.log(`👀 ${opponentName} is selecting their active Digimon...`);
           // Update BattleBoard to show opponent is selecting
           if (this.battleBoard) {
             this.battleBoard.handleOpponentSelectingDigimon(opponentName);
           }
         },
         onSetDigimon: (data) => {
-          console.log(`📋 Set Digimon event: ${data.cardData.name} from hand slot ${data.handPosition}`);
           // Pass to BattleBoard to animate card movement and show confirmation dialog
           if (this.battleBoard) {
             this.battleBoard.handleSetDigimon(data);
           }
         },
         onCardMoved: (data) => {
-          console.log(`🔄 Card moved event: ${data.cardUniqueId} from ${data.fromPosition} to ${data.toPosition}`);
           // Pass to BattleBoard to animate opponent card movement
           if (this.battleBoard) {
             this.battleBoard.handleOpponentCardMoved(data);
           }
         },
       });
-      console.log("✅ InBattleScene: WebSocket handlers registered in init()");
     } else {
       console.warn("⚠️ InBattleScene: No BattleWebSocket available");
     }
   }
 
   create() {
-    console.log("InBattleScene: Starting main battle...");
-
     // Fade in from black
     this.cameras.main.fadeIn(500, 0, 0, 0);
 
@@ -265,9 +248,6 @@ export class InBattleScene extends Phaser.Scene {
           gameDataFromAPI.opponent.deck,
         );
       } else {
-        console.log(
-          "InBattleScene: Deck data not available yet - will be loaded by BattleGame",
-        );
         // Set game data without deck (BattleGame will send deck via WebSocket)
         const gameDataWithoutDeck: GameData = {
           roomId: gameDataFromAPI.roomId,
@@ -291,9 +271,6 @@ export class InBattleScene extends Phaser.Scene {
       this.fpsCounter = new FPSCounter(this);
     }
 
-    console.log("InBattleScene: Battle UI initialized");
-
-    // Send Ready here
     // Send in-battle ready signal to server
     setTimeout(() => {
       this.battleWS?.sendInBattleReady();
@@ -313,19 +290,6 @@ export class InBattleScene extends Phaser.Scene {
     playerDeckCardIds: string[],
     opponentDeckCardIds: string[],
   ): void {
-    console.log(
-      "InBattleScene: Transforming game data (card IDs -> full CardData with partner corrections)",
-    );
-    console.log(
-      `[InBattleScene] Player deck from API: ${playerDeckCardIds.length} card IDs`,
-      playerDeckCardIds,
-    );
-    console.log(
-      `[InBattleScene] Opponent deck from API: ${opponentDeckCardIds.length} card IDs`,
-      opponentDeckCardIds,
-    );
-    console.log(`[InBattleScene] cardData has ${cardData.count} cards loaded`);
-
     // Transform card IDs to full CardData objects with partner corrections applied
     // Add temporary uniqueId for backward compatibility (will be replaced by game_state_init)
     const myDeckWithTempIds = transformDeckWithPartnerCorrections(
@@ -350,38 +314,12 @@ export class InBattleScene extends Phaser.Scene {
       },
     };
 
-    console.log("InBattleScene: Setting transformed game data on BattleBoard");
-    console.log(`   Player deck: ${transformedGameData.me.deck.length} cards`);
-    console.log(
-      `   Opponent deck: ${transformedGameData.opponent.deck.length} cards`,
-    );
-
-    // Log partner corrections applied
-    const playerPartnerIds = gameDataFromAPI.me.partners.map((p) => p.cardId);
-    const playerPartnerCount = transformedGameData.me.deck.filter((card) =>
-      playerPartnerIds.includes(card.number),
-    ).length;
-    console.log(`   Player partners with corrections: ${playerPartnerCount}`);
-
-    const opponentPartnerIds = gameDataFromAPI.opponent.partners.map(
-      (p) => p.cardId,
-    );
-    const opponentPartnerCount = transformedGameData.opponent.deck.filter(
-      (card) => opponentPartnerIds.includes(card.number),
-    ).length;
-    console.log(
-      `   Opponent partners with corrections: ${opponentPartnerCount}`,
-    );
-
     this.battleBoard!.setGameData(transformedGameData);
   }
 
   handleServerMessage(message: any) {
-    console.log("InBattleScene received:", message);
-
     switch (message.type) {
       case "game_state_init":
-        console.log("🎴 Game state initialized - received shuffled decks");
         this.handleGameStateInit(
           message.player1Id,
           message.player1Deck,
@@ -391,27 +329,22 @@ export class InBattleScene extends Phaser.Scene {
         break;
 
       case "turn_start":
-        console.log("🎮 Turn started");
         // TODO: Update UI, enable/disable actions
         break;
 
       case "card_played":
-        console.log("🃏 Card played");
         // TODO: Animate card play
         break;
 
       case "attack":
-        console.log("⚔️ Attack");
         // TODO: Animate attack
         break;
 
       case "damage":
-        console.log("💥 Damage dealt");
         // TODO: Update HP, animate damage
         break;
 
       case "battle_end":
-        console.log("🏁 Battle ended");
         // Transition to PostBattleScene
         this.time.delayedCall(2000, () => {
           this.transitionToPostBattle(message.data);
@@ -439,10 +372,6 @@ export class InBattleScene extends Phaser.Scene {
     player2Id: string,
     player2Deck: InBattleCard[],
   ): void {
-    console.log("InBattleScene: Handling game_state_init");
-    console.log(`   Player 1 (${player1Id}): ${player1Deck.length} cards`);
-    console.log(`   Player 2 (${player2Id}): ${player2Deck.length} cards`);
-
     // Get game data from registry
     const gameDataFromAPI = this.registry.get("gameData") as
       | GameDataFromAPI
@@ -454,7 +383,6 @@ export class InBattleScene extends Phaser.Scene {
 
     // Determine which player is "me" by comparing IDs
     const iAmPlayer1 = gameDataFromAPI.me.id === player1Id;
-    console.log(`   I am ${iAmPlayer1 ? "Player 1" : "Player 2"}`);
 
     // Assign decks and partners correctly
     const myDeck = iAmPlayer1 ? player1Deck : player2Deck;
@@ -485,23 +413,11 @@ export class InBattleScene extends Phaser.Scene {
       },
     };
 
-    console.log("InBattleScene: Setting game data with corrected decks");
-    console.log(
-      `   My deck: ${gameData.me.deck.length} cards (with uniqueId + partner corrections)`,
-    );
-    console.log(
-      `   Opponent deck: ${gameData.opponent.deck.length} cards (with uniqueId + partner corrections)`,
-    );
-
     // Set game data on BattleBoard
     this.battleBoard!.setGameData(gameData);
-
-    console.log("✅ Game state initialized on client");
   }
 
   transitionToPostBattle(battleResult: any) {
-    console.log("InBattleScene: Transitioning to PostBattleScene...");
-
     // Transfer WebSocket and battle result to next scene
     this.scene.start("PostBattleScene", {
       battleWS: this.battleWS,
@@ -526,6 +442,5 @@ export class InBattleScene extends Phaser.Scene {
 
   shutdown() {
     // Don't close WebSocket - pass it to next scene
-    console.log("InBattleScene: Shutting down...");
   }
 }

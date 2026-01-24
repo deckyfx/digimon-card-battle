@@ -87,8 +87,6 @@ export class BattleWebSocket {
     this.playerId = playerId;
     this.roomId = roomId;
 
-    console.log("🔌 BattleWebSocket: Connecting...", { playerId, roomId });
-
     // Connect using Eden Treaty WebSocket (fully typed!)
     const battle = Eden.ws.battle.subscribe({});
     this.ws = battle;
@@ -98,13 +96,10 @@ export class BattleWebSocket {
       // Extract data from MessageEvent wrapper
       const { data: message } = msg;
 
-      console.log("BattleWebSocket received:", message);
-
       switch (message.type) {
         case "connected":
           this.isConnected = true;
           this.socketId = message.socketId; // Store socket ID from server
-          console.log("✅ Socket ID assigned:", message.socketId);
 
           // Now that we have socket ID, send player_ready
           if (this.playerId && this.roomId && this.socketId) {
@@ -114,7 +109,6 @@ export class BattleWebSocket {
               playerId: this.playerId,
               roomId: this.roomId,
             });
-            console.log("📤 Sent player_ready message");
           }
 
           this.handlers.onConnected?.(message.battleId, message.message);
@@ -153,46 +147,34 @@ export class BattleWebSocket {
           break;
 
         case "game_state_init":
-          console.log("🎴 Received game_state_init with shuffled decks");
           this.handlers.onGameStateInit?.(message);
           break;
 
         case "card_drawn":
-          console.log(`🃏 Card drawn: Player ${message.playerId}, Slot ${message.handSlot}`);
           this.handlers.onCardDrawn?.(message);
           break;
 
         case "mulligan_prompt":
-          console.log(`❓ Mulligan prompt: ${message.question}`);
           this.handlers.onMulliganPrompt?.(message);
           break;
 
         case "card_discarded":
-          console.log(`🗑️ Card discarded: Player ${message.playerId}, Card ${message.cardUniqueId}, Slot ${message.handSlot}`);
           this.handlers.onCardDiscarded?.(message);
           break;
 
         case "select_active_digimon":
-          console.log(`🎯 Select Active Digimon prompt: slots ${message.selectableHandSlots.join(", ")}`);
           this.handlers.onSelectActiveDigimon?.(message.selectableHandSlots);
           break;
 
         case "opponent_selecting_digimon":
-          console.log(`👀 ${message.opponentName} is selecting their active Digimon...`);
           this.handlers.onOpponentSelectingDigimon?.(message.opponentName);
           break;
 
         case "set_digimon":
-          console.log(`📋 Set Digimon: ${message.cardData.name} from hand slot ${message.handPosition}`);
-          console.log(`   Penalty: ${message.penaltyFlag || "none"}`);
-          console.log(`   HP: ${message.cardData.hp}, DPR: ${message.cardData.dpr}, DPB: ${message.cardData.dpb}`);
           this.handlers.onSetDigimon?.(message);
           break;
 
         case "card_moved":
-          console.log(`🔄 Card moved: ${message.playerId}`);
-          console.log(`   Card: ${message.cardUniqueId}`);
-          console.log(`   From: ${message.fromPosition} → To: ${message.toPosition}`);
           this.handlers.onCardMoved?.(message);
           break;
 
@@ -215,7 +197,6 @@ export class BattleWebSocket {
 
     // Handle connection open
     battle.on("open", () => {
-      console.log("✅ BattleWebSocket: Connected");
       this.handlers.onOpen?.();
 
       // Send connect message with player ID and room ID
@@ -225,8 +206,6 @@ export class BattleWebSocket {
           playerId: this.playerId,
           roomId: this.roomId,
         });
-
-        console.log("📤 Sent connect message, waiting for socket ID...");
       }
     });
 
@@ -243,7 +222,6 @@ export class BattleWebSocket {
 
     // Handle connection close
     battle.on("close", () => {
-      console.log("🔌 BattleWebSocket: Disconnected");
       this.isConnected = false;
       this.handlers.onClose?.();
     });
@@ -258,7 +236,6 @@ export class BattleWebSocket {
       return;
     }
 
-    console.log("BattleWebSocket sending:", message);
     this.ws.send(message);
   }
 
@@ -310,7 +287,6 @@ export class BattleWebSocket {
       return;
     }
 
-    console.log("📤 Sending in_battle_ready signal to server");
     this.send({
       type: "in_battle_ready",
       socketId: this.socketId,
@@ -328,7 +304,6 @@ export class BattleWebSocket {
       return;
     }
 
-    console.log(`📤 Sending mulligan_response: ${choice}`);
     this.send({
       type: "mulligan_response",
       socketId: this.socketId,
@@ -347,7 +322,6 @@ export class BattleWebSocket {
       return;
     }
 
-    console.log(`📤 Sending active_digimon_selected: slot ${handSlot}`);
     this.send({
       type: "active_digimon_selected",
       socketId: this.socketId,
@@ -366,7 +340,6 @@ export class BattleWebSocket {
       return;
     }
 
-    console.log(`📤 Sending preparation_response: ${endPreparation ? "YES" : "NO"}`);
     this.send({
       type: "preparation_response",
       socketId: this.socketId,
@@ -381,7 +354,6 @@ export class BattleWebSocket {
    */
   disconnect(): void {
     if (this.ws) {
-      console.log("🔌 BattleWebSocket: Disconnecting...");
       this.ws.close();
       this.ws = null;
       this.isConnected = false;

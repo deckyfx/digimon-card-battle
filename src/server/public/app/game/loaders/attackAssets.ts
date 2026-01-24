@@ -24,6 +24,4 @@ export function loadAttackAssets(scene: Phaser.Scene): void {
   Object.entries(ATTACK_ASSETS).forEach(([key, path]) => {
     scene.load.image(key, path);
   });
-
-  console.log("📦 [AttackAssets] Queued 3 attack images for loading");
 }

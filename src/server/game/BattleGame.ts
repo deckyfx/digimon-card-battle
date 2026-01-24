@@ -198,11 +198,6 @@ export class BattleGame {
       startedAt: null,
       endedAt: null,
     };
-
-    console.log(`🎮 BattleGame created: ${battleId}`);
-    console.log(
-      `   Challenger (P1): ${challengerName} | Challenged (P2): ${challengedName}`,
-    );
   }
 
   /**
@@ -233,7 +228,6 @@ export class BattleGame {
     if (this.state.player1.playerId === playerId) {
       this.state.player1.ws = ws;
       this.state.player1.connected = true;
-      console.log(`🔌 Player 1 (${playerId}) connected`);
       this.checkBothPlayersConnected();
       return true;
     }
@@ -241,12 +235,10 @@ export class BattleGame {
     if (this.state.player2.playerId === playerId) {
       this.state.player2.ws = ws;
       this.state.player2.connected = true;
-      console.log(`🔌 Player 2 (${playerId}) connected`);
       this.checkBothPlayersConnected();
       return true;
     }
 
-    console.warn(`⚠️ Player ${playerId} not found in this battle`);
     return false;
   }
 
@@ -257,13 +249,11 @@ export class BattleGame {
     if (this.state.player1.playerId === playerId) {
       this.state.player1.ws = null;
       this.state.player1.connected = false;
-      console.log(`🔌 Player 1 (${playerId}) disconnected`);
     }
 
     if (this.state.player2.playerId === playerId) {
       this.state.player2.ws = null;
       this.state.player2.connected = false;
-      console.log(`🔌 Player 2 (${playerId}) disconnected`);
     }
   }
 
@@ -277,12 +267,10 @@ export class BattleGame {
 
     // Guard: Only notify once
     if (this.preBattleStarted) {
-      console.log(`⏭️ Both players connected, but already notified - skipping`);
       return;
     }
 
     this.preBattleStarted = true;
-    console.log(`✅ Both players connected to battle ${this.state.battleId}`);
 
     // Notify both players they're connected and ready
     this.sendToPlayer(this.state.player1.playerId, {
@@ -310,16 +298,10 @@ export class BattleGame {
   async startPreBattle(): Promise<void> {
     // Guard: Only start pre-battle once
     if (this.preBattleStarted) {
-      console.log(
-        `⏭️ Pre-battle already started for ${this.state.battleId} - skipping duplicate call`,
-      );
       return;
     }
 
     this.preBattleStarted = true;
-    console.log(
-      `🔄 Starting pre-battle sequence for ${this.state.battleId}...`,
-    );
 
     // Send pre-battle data to both players
     this.broadcastPreBattleData();
@@ -350,8 +332,6 @@ export class BattleGame {
    * Start turn selection process
    */
   private async startTurnSelection(): Promise<void> {
-    console.log(`🎲 Starting turn selection...`);
-
     // Set deadline for auto-selection
     this.state.turnSelectionDeadline =
       Date.now() + TURN_SELECTION_TIMEOUT * 1000;
@@ -372,7 +352,6 @@ export class BattleGame {
 
     // Start auto-select timer
     this.turnSelectionTimer = setTimeout(() => {
-      console.log(`⏰ Turn selection timed out, auto-selecting...`);
       this.handleTurnSelection("Option A"); // Default to Option A
     }, TURN_SELECTION_TIMEOUT * 1000);
   }
@@ -408,18 +387,8 @@ export class BattleGame {
       this.state.player1.turnOrder = "first";
     }
 
-    console.log(`✅ Turn order determined:`);
-    console.log(
-      `   ${this.player1Data.displayName}: ${this.state.player1.turnOrder}`,
-    );
-    console.log(
-      `   ${this.player2Data.displayName}: ${this.state.player2.turnOrder}`,
-    );
-
     // Broadcast turn order result
     this.broadcastTurnOrderResult();
-
-    console.log(`🎮 Pre-battle complete! Battle started.`);
 
     // Start the battle (await async initialization)
     await this.startBattle();
@@ -432,14 +401,10 @@ export class BattleGame {
   private async startBattle(): Promise<void> {
     // Guard: prevent double start
     if (this.battleStarted) {
-      console.log(
-        `⏭️ Battle already started for room ${this.state.roomId} - skipping duplicate call`,
-      );
       return;
     }
 
     this.battleStarted = true;
-    console.log(`🎮 Battle Started for room: ${this.state.roomId}`);
 
     // Load player data from database
     await this.loadPlayerData();
@@ -448,21 +413,10 @@ export class BattleGame {
     this.initializeGameState();
 
     // DON'T broadcast game state yet - wait for clients to send in_battle_ready
-    console.log(
-      `⏳ Waiting for both players to send in_battle_ready signal...`,
-    );
 
     // Set current turn and idle turn
     this.currentTurn = this.state.player1.turnOrder === "first" ? P1 : P2;
     this.idleTurn = this.state.player1.turnOrder === "first" ? P2 : P1;
-
-    // Get display data for logging
-    const firstPlayerData = this.getPlayerDisplayData(this.currentTurn);
-    const secondPlayerData = this.getPlayerDisplayData(this.idleTurn);
-
-    console.log(`📋 Turn order:`);
-    console.log(`   1st: ${firstPlayerData.displayName} (${this.currentTurn})`);
-    console.log(`   2nd: ${secondPlayerData.displayName} (${this.idleTurn})`);
   }
 
   /**
@@ -470,8 +424,6 @@ export class BattleGame {
    * Loads decks and partners from database
    */
   private async loadPlayerData(): Promise<void> {
-    console.log(`📦 Loading player data...`);
-
     // Get room data to access player info
     const room = await BattleRoomStore.getRoomById(this.state.roomId);
 
@@ -480,7 +432,6 @@ export class BattleGame {
     }
 
     // Load Player 1 data
-    console.log(`   Loading P1 (${room.player1.displayName})...`);
     if (room.player1.activeDeckId) {
       const p1DeckCardIds = await DeckStore.getDeckCards(
         room.player1.activeDeckId,
@@ -499,11 +450,6 @@ export class BattleGame {
       const p1InBattleDeck = createInBattleDeck(p1DeckCards, P1);
 
       this.state.player1.deck = p1InBattleDeck;
-      console.log(
-        `      Deck: ${p1InBattleDeck.length} cards (with uniqueId assigned)`,
-      );
-    } else {
-      console.warn(`      ⚠️ P1 has no active deck!`);
     }
 
     const p1Partners = await PlayerPartnerStore.getPlayerPartners(
@@ -511,11 +457,9 @@ export class BattleGame {
     );
     if (p1Partners.length > 0) {
       this.state.player1.partner = p1Partners[0]!; // Use first partner for now
-      console.log(`      Partner: Level ${p1Partners[0]!.level}`);
     }
 
     // Load Player 2 data
-    console.log(`   Loading P2 (${room.player2.displayName})...`);
     if (room.player2.activeDeckId) {
       const p2DeckCardIds = await DeckStore.getDeckCards(
         room.player2.activeDeckId,
@@ -534,11 +478,6 @@ export class BattleGame {
       const p2InBattleDeck = createInBattleDeck(p2DeckCards, P2);
 
       this.state.player2.deck = p2InBattleDeck;
-      console.log(
-        `      Deck: ${p2InBattleDeck.length} cards (with uniqueId assigned)`,
-      );
-    } else {
-      console.warn(`      ⚠️ P2 has no active deck!`);
     }
 
     const p2Partners = await PlayerPartnerStore.getPlayerPartners(
@@ -546,10 +485,7 @@ export class BattleGame {
     );
     if (p2Partners.length > 0) {
       this.state.player2.partner = p2Partners[0]!; // Use first partner for now
-      console.log(`      Partner: Level ${p2Partners[0]!.level}`);
     }
-
-    console.log(`✅ Player data loaded`);
   }
 
   /**
@@ -557,8 +493,6 @@ export class BattleGame {
    * Sets up decks, hands, and battle stats
    */
   private initializeGameState(): void {
-    console.log(`🎴 Initializing game state...`);
-
     // Clone decks (don't modify original deck data)
     const p1Deck = [...this.state.player1.deck];
     const p2Deck = [...this.state.player2.deck];
@@ -590,10 +524,6 @@ export class BattleGame {
       selectedAttack: null,
       supportCard: null,
     };
-
-    console.log(`✅ Game state initialized`);
-    console.log(`   P1 deck: ${p1Deck.length} cards`);
-    console.log(`   P2 deck: ${p2Deck.length} cards`);
   }
 
   /**
@@ -631,7 +561,6 @@ export class BattleGame {
 
     // Check if deck is empty
     if (gameState.deck.length === 0) {
-      console.log(`❌ Cannot draw - ${playerKey} deck is empty`);
       return null;
     }
 
@@ -639,9 +568,6 @@ export class BattleGame {
     const card = gameState.deck.pop()!;
     gameState.hand.set(slot, card);
 
-    console.log(
-      `🃏 ${playerKey} drew card to slot ${slot}: ${card.name} (${card.uniqueId})`,
-    );
     return card;
   }
 
@@ -653,14 +579,11 @@ export class BattleGame {
 
     const card = gameState.hand.get(slot);
     if (!card) {
-      console.warn(`⚠️ No card in slot ${slot} to discard`);
       return;
     }
 
     gameState.hand.delete(slot);
     gameState.trash.push(card);
-
-    console.log(`🗑️ ${playerKey} discarded ${card.name} from slot ${slot}`);
   }
 
   /**
@@ -695,10 +618,6 @@ export class BattleGame {
     const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
 
-    console.log(
-      `🎴 [Phase 1] Drawing Phase - ${turnPlayerData.displayName}'s turn`,
-    );
-
     // Step 1: Draw cards to fill hand (slots 1-4)
     let drewAtLeastOne = false;
     const turnPlayer = this.getPlayerByKey(turn);
@@ -729,9 +648,6 @@ export class BattleGame {
     const hasDigimon = this.hasDigimonInHand(turn);
 
     if (!drewAtLeastOne && !hasActiveDigimon && !hasDigimon) {
-      console.log(
-        `💀 ${turnPlayerData.displayName} cannot draw, has no active Digimon, and no Digimon in hand - AUTO LOSS`,
-      );
       this.declareWinner(idle, turn, "Opponent has no Digimon to fight with!");
       return;
     }
@@ -745,28 +661,17 @@ export class BattleGame {
 
     if (!hasDigimon && !hasActiveDigimon && gameState.deck.length > 0) {
       // Forced redraw: no active, no Digimon in hand, but still has cards to draw
-      console.log(
-        `🔄 ${turnPlayerData.displayName} has no active Digimon and no Digimon in hand - FORCED REDRAW`,
-      );
       mulliganQuestion = "You must have a Digimon to play. Redraw your hand?";
       mulliganButtons = ["Redraw"]; // Only one option
     } else if (hasDigimon) {
       // Normal mulligan: has Digimon in hand
-      console.log(
-        `✅ ${turnPlayerData.displayName} has ${gameState.hand.size} cards with at least one Digimon`,
-      );
       mulliganQuestion = "Are you content with your hand?";
       mulliganButtons = ["Redraw", "Keep"];
     } else {
       // Should not reach here (edge case: has active Digimon but no Digimon in hand)
-      console.warn(
-        `⚠️ Unexpected state: has active Digimon but no Digimon in hand`,
-      );
       mulliganQuestion = "Are you content with your hand?";
       mulliganButtons = ["Redraw", "Keep"];
     }
-
-    console.log(`   Asking player: ${mulliganButtons.join(" or ")}`);
 
     // Set mulligan pending state
     this.mulliganPending = true;
@@ -784,9 +689,6 @@ export class BattleGame {
       buttons: mulliganButtons,
     });
 
-    console.log(
-      `⏳ Waiting for ${turnPlayerData.displayName} to respond to mulligan...`,
-    );
     // Response will be handled by handleMulliganResponse()
   }
 
@@ -800,16 +702,12 @@ export class BattleGame {
   ): Promise<void> {
     // Verify mulligan is pending
     if (!this.mulliganPending || !this.mulliganPlayerKey) {
-      console.warn(`⚠️ Received mulligan response but no mulligan pending`);
       return;
     }
 
     // Verify correct player is responding
     const expectedPlayer = this.getPlayerByKey(this.mulliganPlayerKey);
     if (expectedPlayer.playerId !== playerId) {
-      console.warn(
-        `⚠️ Received mulligan response from wrong player: ${playerId}`,
-      );
       return;
     }
 
@@ -823,7 +721,6 @@ export class BattleGame {
 
     if (choice === "redraw") {
       // Redraw - discard hand to trash and draw new cards
-      console.log(`🔄 ${turnPlayerData.displayName} chose to redraw`);
 
       // Discard all hand cards to trash one by one
       const slots = Array.from(gameState.hand.keys());
@@ -856,7 +753,6 @@ export class BattleGame {
       await this.phaseDrawing();
     } else {
       // Keep - proceed to next phase
-      console.log(`✅ ${turnPlayerData.displayName} chose to keep hand`);
 
       // Proceed to Select Active Digimon Phase
       await this.phaseSelectActiveDigimon();
@@ -874,17 +770,9 @@ export class BattleGame {
     const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
 
-    console.log(
-      `🎯 [Phase 2] Select Active Digimon - ${turnPlayerData.displayName}'s turn`,
-    );
-
     // Check if already has active Digimon
     if (gameState.active.length > 0) {
-      console.log(
-        `   ${turnPlayerData.displayName} already has active Digimon, skipping selection`,
-      );
       // TODO: Proceed to next phase (not implemented yet)
-      console.log(`✅ Select Active Digimon Phase complete - next: TBD`);
       return;
     }
 
@@ -899,10 +787,6 @@ export class BattleGame {
 
     // Sort slots in order
     selectableSlots.sort((a, b) => a - b);
-
-    console.log(
-      `   Found ${selectableSlots.length} Digimon cards in hand: slots ${selectableSlots.join(", ")}`,
-    );
 
     // Set selection pending state
     this.activeDigimonSelectionPending = true;
@@ -923,10 +807,6 @@ export class BattleGame {
       opponentName: turnPlayerData.displayName,
     });
 
-    console.log(
-      `⏳ Waiting for ${turnPlayerData.displayName} to select active Digimon...`,
-    );
-    console.log(`   ${idlePlayerData.displayName} is watching...`);
     // Response will be handled by handleActiveDigimonSelection()
   }
 
@@ -943,9 +823,6 @@ export class BattleGame {
       !this.activeDigimonSelectionPending ||
       !this.activeDigimonSelectionPlayerKey
     ) {
-      console.warn(
-        `⚠️ Received active Digimon selection but no selection pending`,
-      );
       return;
     }
 
@@ -954,9 +831,6 @@ export class BattleGame {
       this.activeDigimonSelectionPlayerKey,
     );
     if (expectedPlayer.playerId !== playerId) {
-      console.warn(
-        `⚠️ Received active Digimon selection from wrong player: ${playerId}`,
-      );
       return;
     }
 
@@ -987,16 +861,11 @@ export class BattleGame {
       return;
     }
 
-    console.log(
-      `✅ ${turnPlayerData.displayName} selected ${selectedCard.name} from slot ${handSlot}`,
-    );
-
     // Check if active digimon is empty (selecting active vs digivolve)
     const hasActiveDigimon = gameState.active.length > 0;
 
     if (hasActiveDigimon) {
       // TODO: Implement digivolve logic later
-      console.log(`⏳ Digivolve logic not implemented yet`);
       return;
     }
 
@@ -1007,15 +876,9 @@ export class BattleGame {
     if (selectedCard.level === "C") {
       penaltyFlag = "half";
       penaltyMultiplier = 0.5;
-      console.log(`   ⚠️ Level C card - applying HALF penalty`);
     } else if (selectedCard.level === "U") {
       penaltyFlag = "quarter";
       penaltyMultiplier = 0.25;
-      console.log(`   ⚠️ Level U card - applying QUARTER penalty`);
-    } else {
-      console.log(
-        `   ✅ Level ${selectedCard.level || "R"} or Partner - no penalty`,
-      );
     }
 
     // Create modified card with penalties applied
@@ -1028,21 +891,6 @@ export class BattleGame {
       tPow: Math.floor(selectedCard.tPow * penaltyMultiplier),
       xPow: Math.floor(selectedCard.xPow * penaltyMultiplier),
     };
-
-    // Log card data with penalties
-    console.log(`📋 Selected Card Data (with penalties):`, {
-      uniqueId: modifiedCard.uniqueId,
-      number: modifiedCard.number,
-      name: modifiedCard.name,
-      level: modifiedCard.level,
-      penaltyFlag,
-      hp: `${selectedCard.hp} → ${modifiedCard.hp}`,
-      dpr: `${selectedCard.dpr} → ${modifiedCard.dpr}`,
-      dpb: `${selectedCard.dpb} → ${modifiedCard.dpb}`,
-      cPow: `${selectedCard.cPow} → ${modifiedCard.cPow}`,
-      tPow: `${selectedCard.tPow} → ${modifiedCard.tPow}`,
-      xPow: `${selectedCard.xPow} → ${modifiedCard.xPow}`,
-    });
 
     // Move card from hand to active (tentative - waiting for confirmation)
     gameState.hand.delete(handSlot);
@@ -1058,8 +906,6 @@ export class BattleGame {
       penaltyFlag: penaltyFlag,
     });
 
-    console.log(`📤 Sent set_digimon signal to ${turnPlayerData.displayName}`);
-
     // Notify opponent about card movement (hand → active)
     const idlePlayer = this.getPlayerByKey(this.idleTurn!);
     const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
@@ -1070,11 +916,6 @@ export class BattleGame {
       fromPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
       toPosition: "active-0", // Tentative position (will be confirmed or reverted)
     });
-    console.log(
-      `   📤 Notified ${idlePlayerData.displayName} of opponent card movement`,
-    );
-
-    console.log(`   ⏳ Waiting for preparation phase confirmation...`);
 
     // Set flag to indicate we're waiting for preparation confirmation
     // IMPORTANT: Store ORIGINAL card (selectedCard) not modified one
@@ -1100,9 +941,6 @@ export class BattleGame {
       !this.preparationConfirmationPending ||
       !this.preparationConfirmationPlayerKey
     ) {
-      console.warn(
-        `⚠️ Received preparation response but no confirmation pending`,
-      );
       return;
     }
 
@@ -1111,9 +949,6 @@ export class BattleGame {
       this.preparationConfirmationPlayerKey,
     );
     if (expectedPlayer.playerId !== playerId) {
-      console.warn(
-        `⚠️ Received preparation response from wrong player: ${playerId}`,
-      );
       return;
     }
 
@@ -1123,14 +958,8 @@ export class BattleGame {
     const handSlot = this.preparationConfirmationHandSlot!;
     const card = this.preparationConfirmationCard!;
 
-    console.log(
-      `📥 ${turnPlayerData.displayName} responded: ${endPreparation ? "YES (end preparation)" : "NO (retry)"}`,
-    );
-
     if (endPreparation) {
       // Player confirms - keep card in active, proceed to next phase
-      console.log(`✅ Active Digimon confirmed: ${card.name}`);
-      console.log(`   HP: ${card.hp}, DPR: ${card.dpr}, DPB: ${card.dpb}`);
 
       // Clear preparation confirmation state
       this.preparationConfirmationPending = false;
@@ -1139,12 +968,8 @@ export class BattleGame {
       this.preparationConfirmationCard = null;
 
       // TODO: Proceed to next phase (DigivolvePhase)
-      console.log(`⏳ Digivolve phase not implemented yet`);
     } else {
       // Player declines - move card back to hand, retry selection
-      console.log(
-        `🔄 Player declined - moving card back to hand slot ${handSlot}`,
-      );
 
       // Move card from active back to hand
       // `card` is the ORIGINAL card (selectedCard) stored in preparationConfirmationCard
@@ -1168,9 +993,6 @@ export class BattleGame {
         fromPosition: "active-0",
         toPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
       });
-      console.log(
-        `   📤 Notified ${idlePlayerData.displayName} of opponent card movement (back to hand)`,
-      );
 
       // Clear preparation confirmation state
       this.preparationConfirmationPending = false;
@@ -1179,7 +1001,6 @@ export class BattleGame {
       this.preparationConfirmationCard = null;
 
       // Retry SelectDigimonPhase (recalculate selectable digimon)
-      console.log(`🔄 Restarting Select Active Digimon phase...`);
       await this.phaseSelectActiveDigimon();
     }
   }
@@ -1209,9 +1030,6 @@ export class BattleGame {
     const winnerData = this.getPlayerDisplayData(winner);
     const loserData = this.getPlayerDisplayData(loser);
 
-    console.log(`🏆 WINNER: ${winnerData.displayName}`);
-    console.log(`   Reason: ${reason}`);
-
     // TODO: Send battle end message to both players
     // TODO: Update battle history in database
     // TODO: Clean up battle resources
@@ -1223,8 +1041,6 @@ export class BattleGame {
    * Both players receive BOTH decks to render opponent's deck back
    */
   private broadcastInitialGameState(): void {
-    console.log(`📡 Broadcasting shuffled decks to both players...`);
-
     const p1State = this.p1GameState!;
     const p2State = this.p2GameState!;
 
@@ -1239,18 +1055,9 @@ export class BattleGame {
       player2Deck: p2State.deck, // InBattleCard[] with uniqueId
     };
 
-    console.log(
-      `   P1 (${this.state.player1.playerId}): ${p1State.deck.length} cards (shuffled)`,
-    );
-    console.log(
-      `   P2 (${this.state.player2.playerId}): ${p2State.deck.length} cards (shuffled)`,
-    );
-
     // Send to both players
     this.sendToPlayer(this.state.player1.playerId, gameStateMessage);
     this.sendToPlayer(this.state.player2.playerId, gameStateMessage);
-
-    console.log(`✅ Shuffled decks broadcasted`);
 
     this.phaseDrawing();
   }
@@ -1263,15 +1070,12 @@ export class BattleGame {
    * @returns True if both players are ready, false otherwise
    */
   public setPlayerInBattleReady(playerId: string): boolean {
-    console.log(`📥 Player ${playerId} sent in_battle_ready signal`);
-
     // Mark player as ready
     if (this.state.player1.playerId === playerId) {
       this.state.player1.inBattleReady = true;
     } else if (this.state.player2.playerId === playerId) {
       this.state.player2.inBattleReady = true;
     } else {
-      console.error(`❌ Unknown player ID: ${playerId}`);
       return false;
     }
 
@@ -1280,12 +1084,8 @@ export class BattleGame {
       this.state.player1.inBattleReady && this.state.player2.inBattleReady;
 
     if (bothReady) {
-      console.log(
-        `✅ Both players in-battle ready! Broadcasting game state...`,
-      );
       this.broadcastInitialGameState();
     } else {
-      console.log(`⏳ Waiting for other player to be in-battle ready...`);
       // Send waiting message to the ready player
       const message = {
         type: "in_battle_waiting",
@@ -1311,7 +1111,6 @@ export class BattleGame {
           : this.player2Data.displayName,
     };
 
-    console.log(`🎮 Broadcasting battle_start to both players`);
     this.sendToPlayer(this.state.player1.playerId, message);
     this.sendToPlayer(this.state.player2.playerId, message);
   }
@@ -1340,7 +1139,5 @@ export class BattleGame {
       clearTimeout(this.turnSelectionTimer);
       this.turnSelectionTimer = null;
     }
-
-    console.log(`🧹 Battle ${this.state.battleId} cleaned up`);
   }
 }

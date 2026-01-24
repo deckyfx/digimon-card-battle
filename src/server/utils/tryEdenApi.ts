@@ -50,7 +50,6 @@ function getEdenErrorMessage(error: {
  *
  * // Use data safely
  * if (data.success) {
- *   console.log(data.data);
  * }
  * ```
  */

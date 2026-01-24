@@ -62,8 +62,6 @@ export class Attack extends Phaser.GameObjects.Container {
 
     // Add to scene
     scene.add.existing(this);
-
-    console.log(`✅ [Attack-${owner}] Created at (${x}, ${y})`);
   }
 
   /**
@@ -72,15 +70,11 @@ export class Attack extends Phaser.GameObjects.Container {
    * @returns Promise that resolves when both animations complete
    */
   public async animateAttack(attackType: AttackType): Promise<void> {
-    console.log(`🎬 [Attack-${this.owner}] Animating attack: ${attackType}`);
-
     // Step 1: Slide-in animation (UI indicator)
     await this.playSlideInAnimation(attackType);
 
     // Step 2: Play RMMV attack animation
     await this.playRMMVAttackAnimation(attackType);
-
-    console.log(`✅ [Attack-${this.owner}] Attack animation complete: ${attackType}`);
   }
 
   /**
@@ -125,7 +119,6 @@ export class Attack extends Phaser.GameObjects.Container {
         onComplete: () => {
           // After slide-in, hide non-selected attacks
           this.showSelectedAttack(attackType);
-          console.log(`✅ [Attack-${this.owner}] Slide-in complete: ${attackType}`);
           resolve();
         },
       });
@@ -139,8 +132,6 @@ export class Attack extends Phaser.GameObjects.Container {
     try {
       // Get world position for animation
       const worldPos = this.getWorldPosition();
-
-      console.log(`🎬 [Attack-${this.owner}] Playing RMMV animation at (${worldPos.x}, ${worldPos.y})`);
 
       // Play attack animation at this position
       await this.battleAnims.playAttackAnimation(attackType, worldPos);
@@ -169,8 +160,6 @@ export class Attack extends Phaser.GameObjects.Container {
     this.circleImage.setVisible(attackType === "circle");
     this.triangleImage.setVisible(attackType === "triangle");
     this.crossImage.setVisible(attackType === "cross");
-
-    console.log(`✅ [Attack-${this.owner}] Displaying: ${attackType}`);
   }
 
   /**
@@ -189,8 +178,6 @@ export class Attack extends Phaser.GameObjects.Container {
     this.circleImage.setVisible(false);
     this.triangleImage.setVisible(false);
     this.crossImage.setVisible(false);
-
-    console.log(`🔄 [Attack-${this.owner}] Reset`);
   }
 
   /**

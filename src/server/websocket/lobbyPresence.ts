@@ -58,10 +58,6 @@ class LobbyPresenceManager {
    * Handle player joining the lobby
    */
   join(socketId: string, playerId: string, displayName: string, ws: ElysiaWS): void {
-    console.log(
-      `✅ Player joined lobby: ${displayName} (${playerId}) Socket: ${socketId}`,
-    );
-
     // Store player + ws by socket ID (single source of truth!)
     const player: LobbyPlayer = {
       playerId,
@@ -104,7 +100,6 @@ class LobbyPresenceManager {
     if (!connected) return;
 
     const { player } = connected;
-    console.log(`🚪 Player left lobby: ${player.displayName} (${player.playerId}) Socket: ${socketId}`);
 
     // Remove from map
     this.connectedWS.delete(socketId);
@@ -227,9 +222,6 @@ class LobbyPresenceManager {
   createMatch(matchData: ActiveMatch): void {
     this.activeMatches.set(matchData.player1Id, matchData);
     this.activeMatches.set(matchData.player2Id, matchData);
-    console.log(
-      `🎮 Match created: ${matchData.player1Name} vs ${matchData.player2Name}`,
-    );
   }
 
   /**
@@ -247,9 +239,6 @@ class LobbyPresenceManager {
     if (match) {
       this.activeMatches.delete(match.player1Id);
       this.activeMatches.delete(match.player2Id);
-      console.log(
-        `🏁 Match ended: ${match.player1Name} vs ${match.player2Name}`,
-      );
     }
   }
 
@@ -270,8 +259,6 @@ class LobbyPresenceManager {
       );
       return false;
     }
-
-    console.log(`🎯 ${challengerName} challenged ${targetName}`);
 
     // Send to target player with challenger's socket ID for direct response
     this.sendToPlayer(targetPlayerId, {
@@ -308,9 +295,6 @@ class LobbyPresenceManager {
     }
 
     if (accepted) {
-      console.log(`✅ ${targetName} accepted challenge from ${challenger.player.playerId}`);
-      console.log(`   Waiting for challenger to create battle room...`);
-
       // Store match data for reference
       const matchData: ActiveMatch = {
         player1Id: challenger.player.playerId,
@@ -330,9 +314,7 @@ class LobbyPresenceManager {
       });
 
       // Target (P2) will receive room_ready after challenger creates room
-      console.log(`   P2 (${targetName}) waiting for room creation...`);
     } else {
-      console.log(`❌ ${targetName} declined challenge from ${challenger.player.playerId}`);
 
       // Notify challenger directly using socket ID (O(1)!)
       this.sendToSocket(challengerSocketId, {
@@ -352,8 +334,6 @@ class LobbyPresenceManager {
     challengerId: string,
     challengedId: string,
   ): void {
-    console.log(`📢 Notifying players that room ${roomId} is ready`);
-
     this.sendToPlayer(challengerId, {
       type: "room_ready",
       roomId,

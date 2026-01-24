@@ -135,7 +135,6 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
 
     // Limit to 3 options max
     if (this.options.length > 3) {
-      console.warn("[Dialog9Patch] Maximum 3 options allowed, truncating");
       this.options = this.options.slice(0, 3);
     }
 
@@ -476,11 +475,7 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
       });
 
       buttonBg.on("pointerdown", () => {
-        console.log(`🔥 Dialog button clicked: ${option.text}`);
-        console.log(`🔥 Callback type:`, typeof option.callback);
-        console.log(`🔥 Calling callback...`);
         option.callback();
-        console.log(`🔥 Callback completed, dismissing dialog...`);
         this.dismiss();
       });
 
@@ -531,7 +526,6 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
  *   })
  * ]);
  *
- * console.log("Final result:", finalResult); // 0, 1, 2, or null
  * ```
  */
 export class ChainedDialog {

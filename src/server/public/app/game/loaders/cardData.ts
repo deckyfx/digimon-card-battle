@@ -15,7 +15,6 @@
  * // Get card data anywhere
  * const card = cardData.getCard("001");
  * if (card) {
- *   console.log(card.name, card.hp, card.specialty);
  * }
  * ```
  */
@@ -106,7 +105,6 @@ export class CardData {
         }
 
         totalLoaded += masterCards.length;
-        console.log(`[CardData] Loaded page ${currentPage}: ${masterCards.length} cards (total: ${totalLoaded})`);
 
         // If we received fewer than CARDS_PER_PAGE, we've reached the last page
         if (masterCards.length < CARDS_PER_PAGE) {
@@ -117,7 +115,6 @@ export class CardData {
       }
 
       this.loaded = true;
-      console.log(`[CardData] Finished loading ${this.cards.size} cards via EdenTreaty (${currentPage} pages)`);
     } catch (error) {
       console.error("[CardData] Failed to load cards:", error);
       this.loadPromise = null; // Allow retry

@@ -22,8 +22,6 @@ function SignIn() {
       return;
     }
 
-    console.log("Signin response:", data);
-
     if (data.success) {
       // Redirect to game after successful signin
       // Note: Must use window.location because we're navigating from /u to /game

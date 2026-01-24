@@ -36,8 +36,6 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   preload() {
-    console.log("[PreloadScene] Starting asset loading...");
-
     this.createLoadingUI();
     this.loadGameData();
     this.loadCardData();
@@ -122,9 +120,6 @@ export class PreloadScene extends Phaser.Scene {
       this.registry.set("gameData", this.gameData);
 
       this.gameDataLoaded = true;
-      console.log(`[PreloadScene] Game data loaded for room: ${roomId}`);
-      console.log(`   Me: ${this.gameData.me.name}`);
-      console.log(`   Opponent: ${this.gameData.opponent.name}`);
 
       this.assetText.setText(`Game data loaded`);
     } catch (error) {
@@ -150,7 +145,6 @@ export class PreloadScene extends Phaser.Scene {
       }
 
       this.cardDataLoaded = true;
-      console.log(`[PreloadScene] Card data loaded: ${cardData.count} cards`);
 
       this.assetText.setText(`Loaded ${cardData.count} cards`);
     } catch (error) {
@@ -188,9 +182,6 @@ export class PreloadScene extends Phaser.Scene {
       loadAllAnimationAssets(this, assets);
 
       this.animationsLoaded = true;
-      console.log(
-        `[PreloadScene] Animation system initialized: ${animConfigs.length} animations, ${assets.spritesheets.length} sprites, ${assets.soundEffects.length} SFX`
-      );
 
       this.assetText.setText(`Loaded ${animConfigs.length} animations`);
     } catch (error) {
@@ -205,8 +196,6 @@ export class PreloadScene extends Phaser.Scene {
    * Load all game assets using centralized loader functions
    */
   private loadAllGameAssets() {
-    console.log("[PreloadScene] Loading game assets...");
-
     // Load custom fonts (Audiowide, Exo2, Rajdhani)
     loadAllFontAssets(this);
 
@@ -221,8 +210,6 @@ export class PreloadScene extends Phaser.Scene {
 
     // Load all attack assets (circle, triangle, cross indicators)
     loadAttackAssets(this);
-
-    console.log("[PreloadScene] Asset loading queued");
   }
 
   /**
@@ -251,8 +238,6 @@ export class PreloadScene extends Phaser.Scene {
    * Called when all Phaser assets are loaded
    */
   private onLoadComplete() {
-    console.log("[PreloadScene] Phaser assets loaded");
-
     // Wait for animations to finish loading
     this.waitForAnimations();
   }
@@ -261,8 +246,6 @@ export class PreloadScene extends Phaser.Scene {
    * Called after preload() completes
    */
   create() {
-    console.log("[PreloadScene] Assets loaded, ready to start...");
-
     // Add FPS counter if enabled
     if (SHOW_FPS_COUNTER) {
       this.fpsCounter = new FPSCounter(this);
@@ -299,7 +282,6 @@ export class PreloadScene extends Phaser.Scene {
 
     // Small delay before transition for visual feedback
     this.time.delayedCall(500, () => {
-      console.log("[PreloadScene] Transitioning to PreBattleScene...");
       this.scene.start("PreBattleScene");
     });
   }

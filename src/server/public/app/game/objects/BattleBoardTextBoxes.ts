@@ -133,8 +133,6 @@ export class BattleBoardTextBoxes {
       name: opponentNameText,
       deckName: opponentDeckNameText,
     };
-
-    console.log("✅ [BattleBoardTextBoxes] All text boxes initialized");
   }
 
   /**

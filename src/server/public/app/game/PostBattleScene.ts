@@ -20,12 +20,9 @@ export class PostBattleScene extends Phaser.Scene {
     // Receive WebSocket and battle result from InBattleScene
     this.battleWS = data.battleWS;
     this.result = data.result;
-    console.log("PostBattleScene: Received BattleWebSocket and battle result");
   }
 
   create() {
-    console.log("PostBattleScene: Showing battle results...");
-
     // Background
     const bg = this.add.rectangle(640, 360, 1280, 720, 0x1a1a2e);
     bg.setOrigin(0.5, 0.5);
@@ -107,7 +104,6 @@ export class PostBattleScene extends Phaser.Scene {
     });
 
     buttonBg.on("pointerdown", () => {
-      console.log("PostBattleScene: Exiting to lobby...");
       // Emit event for React to handle navigation
       this.events.emit("exitToLobby");
     });
@@ -115,7 +111,6 @@ export class PostBattleScene extends Phaser.Scene {
 
   closeWebSocket() {
     if (this.battleWS) {
-      console.log("PostBattleScene: Closing WebSocket...");
       this.battleWS.disconnect();
       this.battleWS = null;
     }
@@ -124,6 +119,5 @@ export class PostBattleScene extends Phaser.Scene {
   shutdown() {
     // Ensure WebSocket is closed
     this.closeWebSocket();
-    console.log("PostBattleScene: Shutting down...");
   }
 }

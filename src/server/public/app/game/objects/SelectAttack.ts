@@ -175,10 +175,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     // Create background
     this.createBackground();
-
-    console.log(
-      `⚔️ [SelectAttack-${this.owner}] Created at (${x}, ${y}) with size ${this.selectAttackWidth}x${this.selectAttackHeight}`
-    );
   }
 
   /**
@@ -213,10 +209,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     // Add to container
     this.add(this.backgroundImage);
-
-    console.log(
-      `🖼️ [SelectAttack] Background created: ${this.selectAttackWidth}x${this.selectAttackHeight} (scale: ${scaleFactor.toFixed(2)})`
-    );
   }
 
   /**
@@ -226,23 +218,16 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   public setDisplayMode(mode: "hidden" | "top" | "bottom"): void {
     if (mode === "hidden") {
       this.setVisible(false);
-      console.log(`👁️ [SelectAttack-${this.owner}] Hidden`);
     } else if (mode === "top") {
       // Top = Opponent attack panel (brownish/orange border)
       this.updateBackgroundImage("opponent-attack");
       this.setPosition(SelectAttack.TOP_POSITION.x, SelectAttack.TOP_POSITION.y);
       this.setVisible(true);
-      console.log(
-        `👁️ [SelectAttack-${this.owner}] Visible at TOP (opponent-attack) (${SelectAttack.TOP_POSITION.x}, ${SelectAttack.TOP_POSITION.y})`
-      );
     } else if (mode === "bottom") {
       // Bottom = Player attack panel (blue border)
       this.updateBackgroundImage("player-attack");
       this.setPosition(SelectAttack.BOTTOM_POSITION.x, SelectAttack.BOTTOM_POSITION.y);
       this.setVisible(true);
-      console.log(
-        `👁️ [SelectAttack-${this.owner}] Visible at BOTTOM (player-attack) (${SelectAttack.BOTTOM_POSITION.x}, ${SelectAttack.BOTTOM_POSITION.y})`
-      );
     }
   }
 
@@ -273,8 +258,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     // Update dimensions
     this.selectAttackWidth = targetWidth;
     this.selectAttackHeight = scaledHeight;
-
-    console.log(`🎨 [SelectAttack] Background updated to: ${textureKey} (scale: ${scaleFactor.toFixed(2)})`);
   }
 
   /**
@@ -320,7 +303,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     }
 
     this.selectedAttack = attack;
-    console.log(`⚔️ [SelectAttack-${this.owner}] Attack selected: ${attack}`);
 
     // Disable all attack zones
     this.disableAttackZones();
@@ -336,7 +318,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     this.selectedAttack = undefined;
     this.hideLockedOverlay();
     this.enableAttackZones();
-    console.log(`🔓 [SelectAttack-${this.owner}] Attack selection cleared`);
   }
 
   /**
@@ -357,8 +338,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
    */
   private renderCardData(): void {
     if (!this.currentCardData) return;
-
-    console.log(`🎨 [SelectAttack-${this.owner}] Rendering card data for: ${this.currentCardData.name}`);
 
     // Clear existing card data objects
     this.clearCardDataObjects();
@@ -674,8 +653,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       this.add(zone);
       this.attackZones.set("cross", zone);
     }
-
-    console.log(`🎯 [SelectAttack-${this.owner}] Created ${this.attackZones.size} interactive attack zones`);
   }
 
   /**
@@ -713,7 +690,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   private onAttackZoneClick(attack: "circle" | "triangle" | "cross"): void {
     if (this.selectedAttack) return; // Already selected
 
-    console.log(`🎯 [SelectAttack-${this.owner}] Attack zone clicked: ${attack}`);
     this.selectAttack(attack);
   }
 
@@ -752,8 +728,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     // Add to container
     this.add(this.lockedOverlay);
     this.lockedOverlay.setDepth(1000); // On top of everything
-
-    console.log(`🔒 [SelectAttack-${this.owner}] Locked overlay displayed`);
   }
 
   /**
@@ -764,7 +738,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     this.lockedOverlay.destroy();
     this.lockedOverlay = undefined;
-    console.log(`🔓 [SelectAttack-${this.owner}] Locked overlay hidden`);
   }
 
   /**
@@ -807,9 +780,6 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       y: finalY,
       duration: 200,
       ease: "Power2",
-      onComplete: () => {
-        console.log(`✨ [SelectAttack-${this.owner}] Entrance animation complete`);
-      },
     });
   }
 

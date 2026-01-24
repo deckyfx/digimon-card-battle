@@ -21,8 +21,6 @@ export class BattleBoardActiveAreas {
   ) {
     this.me = new BattleBoardActiveArea(scene, container, "player");
     this.opponent = new BattleBoardActiveArea(scene, container, "opponent");
-
-    console.log("✅ [BattleBoardActiveAreas] Both active areas initialized");
   }
 
   /**

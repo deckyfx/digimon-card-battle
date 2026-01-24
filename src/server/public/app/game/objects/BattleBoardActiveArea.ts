@@ -61,8 +61,6 @@ export class BattleBoardActiveArea {
 
     this.createUIElements();
     this.createDPIndicators();
-
-    console.log(`✅ [BattleBoardActiveArea] ${owner} active area initialized`);
   }
 
   /**
@@ -374,10 +372,6 @@ export class BattleBoardActiveArea {
     xPow: number;
     xEffect: string;
   }): void {
-    console.log(
-      `📋 [BattleBoardActiveArea] Setting active digimon: ${cardData.name}`,
-    );
-
     // Update digimon name (no animation)
     this.digimonName.setTextAnimated(cardData.name.toUpperCase(), false);
 
@@ -395,8 +389,6 @@ export class BattleBoardActiveArea {
    * Called when active digimon is removed
    */
   public clearActiveDigimon(): void {
-    console.log(`🗑️ [BattleBoardActiveArea] Clearing active digimon`);
-
     this.digimonName.setTextAnimated("", false);
     this.attackC.updateValue(0, 300);
     this.attackT.updateValue(0, 300);

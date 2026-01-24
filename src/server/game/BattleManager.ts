@@ -54,10 +54,6 @@ class BattleManager {
     // Store battle using room ID
     this.battles.set(roomId, battle);
 
-    console.log(`✅ Battle created for room: ${roomId}`);
-    console.log(`   Players: ${player1Name} vs ${player2Name}`);
-    console.log(`   Active battles: ${this.battles.size}`);
-
     return battle;
   }
 
@@ -159,7 +155,6 @@ class BattleManager {
     if (connected) {
       // Store in single map by socket ID
       this.connectedWS.set(socketId, { playerId, roomId, ws });
-      console.log(`✅ Player ${playerId} (socket ${socketId}) connected to battle room ${roomId}`);
       return battle;
     }
 
@@ -183,7 +178,6 @@ class BattleManager {
 
     if (battle) {
       battle.disconnectPlayer(playerId);
-      console.log(`🔌 Player ${playerId} (socket ${socketId}) disconnected from battle ${roomId}`);
 
       // Get remaining player in room
       const state = battle.getState();
@@ -199,7 +193,6 @@ class BattleManager {
             type: "opponent_left",
             message: "Your opponent has disconnected. Returning to lobby..."
           });
-          console.log(`📢 Notified ${remainingPlayerId} (socket ${otherSocketId}) that opponent left`);
           break;
         }
       }
@@ -240,9 +233,6 @@ class BattleManager {
 
       // Delete room from database
       await BattleRoomStore.deleteRoom(roomId);
-
-      console.log(`🏁 Battle ended and cleaned up for room: ${roomId}`);
-      console.log(`   Active battles: ${this.battles.size}`);
     }
   }
 
@@ -270,20 +260,14 @@ class BattleManager {
     // Determine if this is player1 or player2 and mark ready
     if (state.player1.playerId === playerId) {
       readyState.player1Ready = true;
-      console.log(`✅ Player 1 (${playerId}) is ready in room ${roomId}`);
     } else if (state.player2.playerId === playerId) {
       readyState.player2Ready = true;
-      console.log(`✅ Player 2 (${playerId}) is ready in room ${roomId}`);
     } else {
-      console.warn(`⚠️ Player ${playerId} not found in battle room ${roomId}`);
       return false;
     }
 
     // Check if both players are ready
     const bothReady = readyState.player1Ready && readyState.player2Ready;
-    if (bothReady) {
-      console.log(`🎮 Both players ready in room ${roomId} - game can start!`);
-    }
 
     return bothReady;
   }
@@ -350,8 +334,6 @@ class BattleManager {
     this.connectedWS.clear();
     this.battles.clear();
     this.roomReadyStates.clear();
-
-    console.log(`🗑️  Cleared all BattleManager state (${battleCount} battles)`);
   }
 }
 

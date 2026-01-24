@@ -204,9 +204,7 @@ export function createBattleConnectWorkflow(
               break;
 
             case "select_active_digimon":
-              console.log(
-                `   🎯 Select Active Digimon prompt received`,
-              );
+              console.log(`   🎯 Select Active Digimon prompt received`);
               console.log(
                 `   Selectable slots: ${message.selectableHandSlots.join(", ")}`,
               );
@@ -246,19 +244,16 @@ export function createBattleConnectWorkflow(
               break;
 
             case "set_digimon":
-              console.log(
-                `   📋 Set Digimon confirmation prompt received`,
-              );
+              console.log(`   📋 Set Digimon confirmation prompt received`);
               console.log(
                 `   Card: ${message.cardData.name} (${message.cardData.number})`,
               );
-              console.log(
-                `   Penalty: ${message.penaltyFlag || "none"}`,
-              );
+              console.log(`   Penalty: ${message.penaltyFlag || "none"}`);
 
               // Weighted random decision using RANDOM_ACTION_CANCEL_DIGIMON_CHANCE
               const randomValue = Math.random() * 100;
-              const endPreparation = randomValue >= RANDOM_ACTION_CANCEL_DIGIMON_CHANCE;
+              const endPreparation =
+                randomValue >= RANDOM_ACTION_CANCEL_DIGIMON_CHANCE;
 
               console.log(
                 `   🤖 Mock player chooses to ${endPreparation ? "CONFIRM" : "CANCEL"} (${randomValue.toFixed(1)}% >= ${RANDOM_ACTION_CANCEL_DIGIMON_CHANCE}% = ${endPreparation})`,
@@ -281,13 +276,18 @@ export function createBattleConnectWorkflow(
               }, MULLIGAN_RESPONSE_DELAY_MS);
               break;
 
+            case "card_moved":
+              console.log(
+                `   👀 Player ${message.playerId} move card ${message.cardUniqueId} From ${message.fromPosition} To ${message.toPosition}`,
+              );
+              break;
+
             case "opponent_left":
               console.log(`   🚪 ${message.message}`);
               console.log("   Exiting MockPlayer...");
               // Cleanup and exit
               battle.close();
               process.exit(0);
-              break;
 
             default:
               // TypeScript exhaustiveness check - should never reach here

@@ -216,8 +216,6 @@ export async function apiCreateRoom({
   const player1Id = userWithPlayer.player.id;
   const player2Id = body.opponentId;
 
-  console.log(`🎮 Creating battle room: ${player1Id} vs ${player2Id}`);
-
   // Get player 2 details (BattleRoomStore will validate both players exist)
   const player2 = await PlayerStore.findById(player2Id);
   if (!player2) {
@@ -226,13 +224,6 @@ export async function apiCreateRoom({
 
   // Create battle room in database
   const room = await BattleRoomStore.createRoom(player1Id, player2Id);
-
-  console.log(`✅ Battle room created: ${room.id}`);
-  console.log(`   Player 1: ${room.player1.displayName} (${room.player1Id})`);
-  console.log(`   Player 2: ${room.player2.displayName} (${room.player2Id})`);
-
-  // Challenger will notify via WebSocket after receiving roomId
-  console.log(`   Waiting for P1 to notify P2 via WebSocket...`);
 
   return {
     success: true,
@@ -427,15 +418,11 @@ export async function apiPurgeRooms({ jwt, cookie }: ElysiaAuthContext) {
     throw new UnauthorizedError("Admin privileges required");
   }
 
-  console.log(`🗑️  Admin ${user.username} purging all battle rooms...`);
-
   // Clear database
   await db.delete(battleRooms);
-  console.log("   ✅ Database: battle_rooms table purged");
 
   // Clear in-memory state
   battleManager.clearAllState();
-  console.log("   ✅ In-memory: BattleManager state cleared");
 
   return {
     success: true,

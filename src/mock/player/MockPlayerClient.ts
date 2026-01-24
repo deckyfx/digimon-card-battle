@@ -118,7 +118,6 @@ export class MockPlayerClient implements MockPlayerContext {
     // Close lobby WebSocket
     if (this.lobbyWs) {
       try {
-        console.log("   Closing lobby WebSocket...");
         this.lobbyWs.close();
         this.lobbyConnected = false;
       } catch (error) {
@@ -129,7 +128,6 @@ export class MockPlayerClient implements MockPlayerContext {
     // Close battle WebSocket
     if (this.battleWs) {
       try {
-        console.log("   Closing battle WebSocket...");
         this.battleWs.close();
       } catch (error) {
         console.error("   Error closing battle WebSocket:", error);

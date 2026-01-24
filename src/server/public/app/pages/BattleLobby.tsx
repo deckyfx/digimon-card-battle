@@ -76,7 +76,6 @@ function BattleLobby() {
       switch (message.type) {
         case "connected":
           // Server informs us of our socket ID
-          console.log("✅ Connected with socket ID:", message.socketId);
           setSocketId(message.socketId);
           socketIdRef.current = message.socketId; // Store in ref for cleanup
           break;
@@ -120,11 +119,8 @@ function BattleLobby() {
 
         case "challenge_accepted":
           // Challenge was accepted - challenger should create room
-          console.log("✅ Challenge accepted!");
-
           if (message.challengerId === player.id) {
             // We're the challenger (P1) - create room via HTTP
-            console.log("📝 Creating battle room...");
             showToast("Challenge accepted! Creating room...", "success");
 
             // Use go-style error handling
@@ -144,7 +140,6 @@ function BattleLobby() {
 
               if (data?.data) {
                 const roomId = data.data.roomId;
-                console.log(`✅ Battle room created: ${roomId}`);
 
                 // Notify P2 via WebSocket that room is ready
                 lobby.send({
@@ -156,7 +151,6 @@ function BattleLobby() {
                 });
 
                 // Disconnect from lobby WebSocket before entering battle
-                console.log("🔌 Disconnecting from lobby WebSocket...");
                 lobby.send({
                   type: "leave",
                   socketId, // Our socket ID for routing
@@ -175,14 +169,12 @@ function BattleLobby() {
 
         case "room_ready":
           // Room is ready - navigate to battle
-          console.log("🎮 Room ready:", message.roomId);
           setOutgoingChallenge(null);
           setIncomingChallenge(null);
           setOutgoingTimeLeft(0);
           setIncomingTimeLeft(0);
 
           // Disconnect from lobby WebSocket before entering battle
-          console.log("🔌 Disconnecting from lobby WebSocket...");
           lobby.send({
             type: "leave",
             socketId, // Our socket ID for routing
@@ -197,7 +189,6 @@ function BattleLobby() {
 
         case "challenge_declined":
           // Challenge was declined
-          console.log("Challenge was declined");
           setOutgoingChallenge(null);
           setOutgoingTimeLeft(0);
           showToast(`${message.targetName} declined your challenge`, "error");
@@ -207,7 +198,6 @@ function BattleLobby() {
 
     // Handle connection open
     lobby.on("open", () => {
-      console.log("✅ Connected to lobby WebSocket");
       setConnectionStatus("connected");
 
       // Send join message (type-safe - Eden infers types!)
@@ -226,7 +216,6 @@ function BattleLobby() {
 
     // Handle connection close
     lobby.on("close", () => {
-      console.log("🔌 Disconnected from lobby WebSocket");
       setConnectionStatus("disconnected");
     });
 
@@ -349,8 +338,6 @@ function BattleLobby() {
       timestamp: Date.now(),
     });
     setOutgoingTimeLeft(CHALLENGER_TIMEOUT_SECONDS); // 10 seconds for challenger
-
-    console.log(`🎯 Challenged ${targetPlayer.displayName}`);
   };
 
   // Accept incoming challenge
@@ -369,7 +356,6 @@ function BattleLobby() {
     });
 
     setIncomingChallenge(null);
-    console.log("✅ Challenge accepted");
   };
 
   // Decline incoming challenge
@@ -388,7 +374,6 @@ function BattleLobby() {
     });
 
     setIncomingChallenge(null);
-    console.log("❌ Challenge declined");
   };
 
   if (!user || !player) {

@@ -53,10 +53,6 @@ export class PreBattleScene extends Phaser.Scene {
   }
 
   create() {
-    console.log("🎬 PreBattleScene.create() called");
-    console.log("🎬 Scene is active:", this.scene.isActive("PreBattleScene"));
-    console.log("🎬 Scene is visible:", this.scene.isVisible("PreBattleScene"));
-
     // Guard against duplicate initialization
     if (this.isInitialized) {
       console.warn(
@@ -66,14 +62,9 @@ export class PreBattleScene extends Phaser.Scene {
     }
     this.isInitialized = true;
 
-    console.log("PreBattleScene: Starting pre-battle phase...");
-
     // Get battle data and player ID from registry
     this.battleData = this.registry.get("battleData");
     this.playerId = this.registry.get("playerId");
-
-    console.log("PreBattleScene: Battle data:", this.battleData);
-    console.log("PreBattleScene: Player ID:", this.playerId);
 
     // Background
     const bg = this.add.rectangle(640, 360, 1280, 720, 0x1a1a2e);
@@ -171,10 +162,6 @@ export class PreBattleScene extends Phaser.Scene {
     // Transform server's player1/player2 into client's me/opponent perspective
     const myName = iAmPlayer1 ? player1Name : player2Name;
     const opponentName = iAmPlayer1 ? player2Name : player1Name;
-
-    console.log(`👤 Perspective: I am ${iAmPlayer1 ? "Player 1" : "Player 2"}`);
-    console.log(`   My name: ${myName}`);
-    console.log(`   Opponent: ${opponentName}`);
 
     // Avatar size (doubled to 300x300)
     const avatarSize = 300;
@@ -302,14 +289,11 @@ export class PreBattleScene extends Phaser.Scene {
     // Check if WebSocket already exists in registry (prevents duplicate connections)
     const existingWS = this.registry.get("battleWS") as BattleWebSocket | null;
     if (existingWS && existingWS.isConnectionActive()) {
-      console.log("♻️ Reusing existing WebSocket connection from registry");
       this.battleWS = existingWS;
 
       this.setStatus("\uf00c", "CONNECTED! WAITING FOR BATTLE...", "#00ff00");
       return;
     }
-
-    console.log("PreBattleScene: Connecting to WebSocket with EdenTreaty...");
 
     // Create BattleWebSocket instance with handlers
     this.battleWS = new BattleWebSocket({
@@ -318,22 +302,17 @@ export class PreBattleScene extends Phaser.Scene {
       },
 
       onConnected: (battleId, message) => {
-        console.log(`✅ Connected to battle: ${battleId}`);
         this.setStatus("\uf00c", "SUCCESSFULLY JOINED BATTLE!", "#00ff00");
       },
 
       onPreBattleData: (data) => {
-        console.log("📦 Received pre-battle data:", data);
         this.setStatus("\uf110", "LOADING BATTLE DATA...", "#ffaa00");
         // TODO: Display player info
       },
 
       onTurnSelectionPrompt: (data) => {
-        console.log("🎲 Turn selection prompt:", data);
-
         // Store turn order options from server
         this.turnOrderOptions = data.options;
-        console.log("   Options from server:", this.turnOrderOptions);
 
         this.setStatus("\uf522", "SELECT YOUR TURN ORDER!", "#ffaa00");
         // Show turn order selection UI with 8 second timer
@@ -341,17 +320,14 @@ export class PreBattleScene extends Phaser.Scene {
       },
 
       onTurnSelectionWaiting: (message) => {
-        console.log("⏳ Waiting for opponent:", message);
         this.setStatus("\uf110", message.toUpperCase(), "#ffaa00");
       },
 
       onTurnOrderResult: (data) => {
         // Deprecated - keeping for backwards compatibility
-        console.log("⚠️ Received deprecated turn_order_result:", data);
       },
 
       onBattleStart: (data) => {
-        console.log("🎮 Battle starting:", data);
 
         // Store battle start data to pass to InBattleScene
         this.battleStartData = data;
@@ -395,22 +371,19 @@ export class PreBattleScene extends Phaser.Scene {
       },
 
       onClose: () => {
-        console.log("🔌 Connection closed");
         this.setStatus("\uf1e6", "CONNECTION LOST!", "#ff0000");
         this.events.emit("connectionLost");
       },
 
       onPong: () => {
-        console.log("🏓 Pong received");
+        // Pong received
       },
 
       onWaitingForOpponent: (message: string) => {
-        console.log("⏳ Waiting for opponent:", message);
         this.setStatus("\uf110", message.toUpperCase(), "#ffaa00");
       },
 
       onBothReady: (roomId: string, message: string) => {
-        console.log("🎮 Both players ready!", message);
         // Hide/update status text when both players ready
         this.setStatus("\uf560", "BOTH PLAYERS CONNECTED!", "#00ff00");
         // Hide it after 1 second
@@ -426,7 +399,6 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Store WebSocket in registry to prevent duplicate connections
     this.registry.set("battleWS", this.battleWS);
-    console.log("📝 Stored WebSocket in registry");
   }
 
   /**
@@ -467,13 +439,6 @@ export class PreBattleScene extends Phaser.Scene {
     const secondTurnOption =
       optionA.value === "second" ? "Option A" : "Option B";
 
-    console.log(
-      `🎲 Server options: Option A = ${optionA.value}, Option B = ${optionB.value}`,
-    );
-    console.log(
-      `   First turn = ${firstTurnOption}, Second turn = ${secondTurnOption}`,
-    );
-
     // Randomize card positions (50% chance to swap)
     const randomSwap = DETERMINED_TURN_SELECTION ? 0 : Math.random() > 0.5;
     const leftPosition = -120;
@@ -484,16 +449,10 @@ export class PreBattleScene extends Phaser.Scene {
       // 2nd turn on left, 1st turn on right
       this.turnCard1 = new TurnCard(this, rightPosition, 0, "1st");
       this.turnCard2 = new TurnCard(this, leftPosition, 0, "2nd");
-      console.log(
-        "🔀 Turn cards randomized: 2nd turn (left), 1st turn (right)",
-      );
     } else {
       // 1st turn on left, 2nd turn on right (default)
       this.turnCard1 = new TurnCard(this, leftPosition, 0, "1st");
       this.turnCard2 = new TurnCard(this, rightPosition, 0, "2nd");
-      console.log(
-        "🔀 Turn cards randomized: 1st turn (left), 2nd turn (right)",
-      );
     }
 
     this.turnSelectionContainer.add(this.turnCard1);
@@ -501,12 +460,9 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Handle card flip
     const handleCardFlip = (turnOrder: "1st" | "2nd") => {
-      console.log(`Player selected: ${turnOrder} turn`);
-
       // Map visual turn order to server option using server's mapping
       const selectedOption =
         turnOrder === "1st" ? firstTurnOption : secondTurnOption;
-      console.log(`   Sending to server: ${selectedOption}`);
 
       // Disable both cards
       this.turnCard1?.disableInteraction();
@@ -572,7 +528,6 @@ export class PreBattleScene extends Phaser.Scene {
 
         // Auto-select random option if timer runs out
         if (timeLeft === 0) {
-          console.log("⏱️ Timer expired! Auto-selecting random option...");
           const randomChoice = Math.random() > 0.5 ? "1st" : "2nd";
           if (randomChoice === "1st") {
             this.turnCard1?.flip();
@@ -629,19 +584,12 @@ export class PreBattleScene extends Phaser.Scene {
     // Store in class properties (player1Label refers to "me", player2Label refers to "opponent")
     this.player1Turn = myTurn;
     this.player2Turn = opponentTurn;
-
-    console.log(
-      `🎯 Turn order (perspective): My turn = ${myTurn}, Opponent's turn = ${opponentTurn}`,
-    );
-    console.log(`   I am ${myName}, opponent is ${opponentName}`);
   }
 
   /**
    * Show VS animation before transitioning to battle
    */
   showVSAnimation() {
-    console.log("⚔️ Showing VS animation...");
-
     // Avatar positions (from renderPlayerAvatars)
     const avatarSize = 300;
     const player1X = 1280 - avatarSize / 2 - 40; // 1090
@@ -737,8 +685,6 @@ export class PreBattleScene extends Phaser.Scene {
   }
 
   transitionToInBattle() {
-    console.log("PreBattleScene: Transitioning to InBattleScene...");
-
     // Clean up turn selection if still visible
     this.hideTurnSelection();
 
@@ -751,8 +697,6 @@ export class PreBattleScene extends Phaser.Scene {
 
   shutdown() {
     // Don't close WebSocket - pass it to next scene
-    console.log("PreBattleScene: Shutting down...");
-
     // Clean up turn selection
     this.hideTurnSelection();
 
