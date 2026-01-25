@@ -32,7 +32,7 @@ export class BattleBoardTextBoxes {
    */
   constructor(scene: Phaser.Scene, container: Phaser.GameObjects.Container) {
     // Info areas (neutral, left-aligned, Audiowide heading font)
-    // Top info area - slides in from top (player turn info)
+    // Top info area - slides in from top (me turn info)
     this.infoTop = new BattleBoardTextBox(
       scene,
       UI_ZONES.INFO_AREA_TOP,
@@ -67,10 +67,10 @@ export class BattleBoardTextBoxes {
     container.add(this.infoBottom);
 
     // Player info (green, center-aligned, Rajdhani numbers font)
-    const playerNameText = new BattleBoardTextBox(
+    const meNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.PLAYER_INFO_1,
-      "player",
+      "me",
       "Player",
       {
         fontSize: "28px",
@@ -78,13 +78,13 @@ export class BattleBoardTextBoxes {
         align: "center",
       },
     );
-    playerNameText.setDepth(102);
-    container.add(playerNameText);
+    meNameText.setDepth(102);
+    container.add(meNameText);
 
-    const playerDeckNameText = new BattleBoardTextBox(
+    const meDeckNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.PLAYER_INFO_2,
-      "player",
+      "me",
       "Deck: Starter Deck",
       {
         fontSize: "28px",
@@ -92,12 +92,12 @@ export class BattleBoardTextBoxes {
         align: "center",
       },
     );
-    playerDeckNameText.setDepth(102);
-    container.add(playerDeckNameText);
+    meDeckNameText.setDepth(102);
+    container.add(meDeckNameText);
 
     this.me = {
-      name: playerNameText,
-      deckName: playerDeckNameText,
+      name: meNameText,
+      deckName: meDeckNameText,
     };
 
     // Opponent info (red, center-aligned, Rajdhani numbers font)

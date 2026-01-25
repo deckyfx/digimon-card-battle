@@ -1,4 +1,5 @@
-import type { CardInfoPosition, CardOwner, CardPosition } from "./BattleBoardTypes";
+import type { CardOwner, CardPosition } from "@game/types";
+import type { CardInfoPosition } from "./BattleBoardTypes";
 
 /**
  * UI Zone definitions for the battle board
@@ -606,7 +607,7 @@ export const UI_ZONES = {
 
 /**
  * Get the zone key for a card based on its owner and position
- * @param owner - Card owner ("player" | "opponent")
+ * @param owner - CardOwner
  * @param position - Card position
  * @returns Zone key or undefined
  */
@@ -616,35 +617,35 @@ export function getZoneKeyForPosition(
 ): keyof typeof UI_ZONES | undefined {
   // Map position to zone key
   if (position === "deck") {
-    return owner === "player" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+    return owner === "me" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
   }
   if (position === "trash") {
-    return owner === "player" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    return owner === "me" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
   }
   if (position === "support") {
-    return owner === "player"
+    return owner === "me"
       ? "PLAYER_SUPPORT_SLOT"
       : "OPPONENT_SUPPORT_SLOT";
   }
   if (position === "hand-0") {
-    return owner === "player" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
+    return owner === "me" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
   }
   if (position === "hand-1") {
-    return owner === "player" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
+    return owner === "me" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
   }
   if (position === "hand-2") {
-    return owner === "player" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
+    return owner === "me" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
   }
   if (position === "hand-3") {
-    return owner === "player" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
+    return owner === "me" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
   }
   if (position.startsWith("active-")) {
-    return owner === "player"
+    return owner === "me"
       ? "PLAYER_ACTIVE_DIGIMON_CARD"
       : "OPPONENT_ACTIVE_DIGIMON_CARD";
   }
   if (position.startsWith("dp-")) {
-    return owner === "player"
+    return owner === "me"
       ? "PLAYER_ACTIVE_DP_PILE"
       : "OPPONENT_ACTIVE_DP_PILE";
   }

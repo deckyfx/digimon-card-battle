@@ -1,20 +1,19 @@
 import type { ElysiaWS } from "elysia/ws";
-import { battleManager } from "@src/server/game/BattleManager";
+import { battleManager } from "@game/BattleManager";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import type { BattleMessagePayload } from "@plugins/websocketBattle";
 
 /**
  * Handle WebSocket connection open
  */
-export function handleBattleOpen(ws: ElysiaWS): void {
-}
+export function handleBattleOpen(ws: ElysiaWS): void {}
 
 /**
  * Handle incoming battle WebSocket messages
  */
 export async function handleBattleMessage(
   ws: ElysiaWS,
-  message: BattleMessagePayload
+  message: BattleMessagePayload,
 ): Promise<void> {
   try {
     switch (message.type) {
@@ -68,7 +67,7 @@ export async function handleBattleMessage(
             room.player1Id,
             room.player1.displayName,
             room.player2Id,
-            room.player2.displayName
+            room.player2.displayName,
           );
         }
 
@@ -77,7 +76,10 @@ export async function handleBattleMessage(
         const isPlayer1 = state.player1.playerId === playerId;
         const isPlayer2 = state.player2.playerId === playerId;
 
-        if ((isPlayer1 && !state.player1.ws) || (isPlayer2 && !state.player2.ws)) {
+        if (
+          (isPlayer1 && !state.player1.ws) ||
+          (isPlayer2 && !state.player2.ws)
+        ) {
           battleManager.connectPlayer(socketId, playerId, roomId, ws);
         }
 

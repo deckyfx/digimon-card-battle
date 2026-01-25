@@ -27,29 +27,29 @@ export class BattleBoardNumberBoxes {
    */
   constructor(scene: Phaser.Scene, container: Phaser.GameObjects.Container) {
     // Player deck count (warning enabled)
-    const playerDeckBox = new BattleBoardNumberBox(
+    const meDeckBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_DECK_COUNT,
-      "player",
+      "me",
       30,
       { enableWarning: true, warningThreshold: 10 },
     );
-    playerDeckBox.setDepth(102);
-    container.add(playerDeckBox);
+    meDeckBox.setDepth(102);
+    container.add(meDeckBox);
 
     // Player trash count
-    const playerTrashBox = new BattleBoardNumberBox(
+    const meTrashBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_TRASH_COUNT,
-      "player",
+      "me",
       0,
     );
-    playerTrashBox.setDepth(102);
-    container.add(playerTrashBox);
+    meTrashBox.setDepth(102);
+    container.add(meTrashBox);
 
     this.me = {
-      deck: playerDeckBox,
-      trash: playerTrashBox,
+      deck: meDeckBox,
+      trash: meTrashBox,
     };
 
     // Opponent deck count (warning enabled)

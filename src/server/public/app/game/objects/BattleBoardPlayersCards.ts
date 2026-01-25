@@ -1,8 +1,9 @@
-import type { ClientCard, CardOwner, CardPosition } from "./BattleBoardTypes";
-import { BattleBoardPlayerCards } from "./BattleBoardPlayerCards";
-import { type Card as CardData } from "../loaders/cardData";
+import type { CardOwner, CardPosition } from "@game/types";
+import type { InBattleCardType } from "@game/InBattleCard";
 import { UI_ZONES } from "./BattleBoardZones";
 import { SLIDE_DISTANCE, ACTIVE_STACK_OFFSET } from "./BattleBoardConfig";
+import { BattleBoardPlayerCards } from "./BattleBoardPlayerCards";
+import type { ClientCard } from "./Card";
 
 /**
  * BattleBoardPlayersCards
@@ -17,7 +18,7 @@ export class BattleBoardPlayersCards {
    * Get the card collection for a specific owner
    */
   private getCollection(owner: CardOwner): BattleBoardPlayerCards {
-    return owner === "player" ? this.playerCards : this.opponentCards;
+    return owner === "me" ? this.playerCards : this.opponentCards;
   }
 
   /**
@@ -36,19 +37,16 @@ export class BattleBoardPlayersCards {
 
   /**
    * Initialize cards from deck data
-   * Maps deck data to ClientCard objects with proper owner and position
+   * Maps InBattleCardType to ClientCard objects (adds cardObject property)
    */
-  public initializeCards(
-    owner: CardOwner,
-    deckData: (CardData & { uniqueId: string })[],
-  ): void {
-    const cards = deckData.map((cardData) => ({
-      unique_id: cardData.uniqueId,
-      cardData,
-      owner,
-      position: "deck" as CardPosition,
-      cardObject: undefined,
-    }));
+  public initializeCards(owner: CardOwner, deckData: InBattleCardType[]): void {
+    const cards = deckData.map(
+      (card) =>
+        ({
+          ...card,
+          cardObject: undefined,
+        }) as ClientCard,
+    );
 
     this.setCards(owner, cards);
   }
@@ -98,7 +96,10 @@ export class BattleBoardPlayersCards {
   /**
    * Get card at specific position for a specific owner
    */
-  public getCard(owner: CardOwner, position: CardPosition): ClientCard | undefined {
+  public getCard(
+    owner: CardOwner,
+    position: CardPosition,
+  ): ClientCard | undefined {
     return this.getCollection(owner).getCard(position);
   }
 
@@ -154,18 +155,21 @@ export class BattleBoardPlayersCards {
    * @param uniqueId - Unique identifier for the card
    * @returns Card with matching unique_id or undefined if not found
    */
-  public getCardByUniqueId(owner: CardOwner, uniqueId: string): ClientCard | undefined {
+  public getCardByUniqueId(
+    owner: CardOwner,
+    uniqueId: string,
+  ): ClientCard | undefined {
     return this.getCollection(owner).getCardByUniqueId(uniqueId);
   }
 
   /**
-   * Find card by unique_id across both players
+   * Find card by uniqueId across both players
    * Useful for EventBus handlers where we don't know the owner
    * @param uniqueId - Unique identifier for the card
-   * @returns Card with matching unique_id or undefined if not found
+   * @returns Card with matching uniqueId or undefined if not found
    */
   public findCardByUniqueId(uniqueId: string): ClientCard | undefined {
-    return this.getAllCards().find((c) => c.unique_id === uniqueId);
+    return this.getAllCards().find((c) => c.uniqueId === uniqueId);
   }
 
   /**
@@ -215,7 +219,7 @@ export class BattleBoardPlayersCards {
     });
 
     // Player positions (bottom area)
-    if (owner === "player") {
+    if (owner === "me") {
       if (position === "deck") return getCenter(UI_ZONES.PLAYER_DECK_PILE);
       if (position === "trash") return getCenter(UI_ZONES.PLAYER_TRASH_PILE);
       if (position === "support")

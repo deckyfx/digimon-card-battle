@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { BattleAnimations } from "../helpers/BattleAnimations";
 import type { AttackType } from "../helpers/BattleAnimations";
+import type { CardOwner } from "@game/types";
 
 /**
  * Attack Object - Animation display for battle attacks
@@ -27,7 +28,7 @@ export class Attack extends Phaser.GameObjects.Container {
   private crossImage: Phaser.GameObjects.Image;
 
   // Owner type (determines circle slide direction)
-  private owner: "player" | "opponent";
+  private owner: CardOwner;
 
   // Battle animations helper
   private battleAnims: BattleAnimations;
@@ -36,7 +37,7 @@ export class Attack extends Phaser.GameObjects.Container {
   private readonly SLIDE_OFFSET = 200; // Distance to slide from
   private readonly SLIDE_DURATION = 300; // Animation duration in ms
 
-  constructor(scene: Phaser.Scene, x: number, y: number, owner: "player" | "opponent") {
+  constructor(scene: Phaser.Scene, x: number, y: number, owner: CardOwner) {
     super(scene, x, y);
 
     this.owner = owner;
@@ -86,7 +87,7 @@ export class Attack extends Phaser.GameObjects.Container {
       this.reset();
 
       // Set starting positions based on slide direction
-      const circleStartY = this.owner === "player" ? this.SLIDE_OFFSET : -this.SLIDE_OFFSET;
+      const circleStartY = this.owner === "me" ? this.SLIDE_OFFSET : -this.SLIDE_OFFSET;
       this.triangleImage.setPosition(-this.SLIDE_OFFSET, 0);
       this.crossImage.setPosition(this.SLIDE_OFFSET, 0);
       this.circleImage.setPosition(0, circleStartY);

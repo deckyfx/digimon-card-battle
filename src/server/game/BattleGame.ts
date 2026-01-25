@@ -1,11 +1,12 @@
 import type { ElysiaWS } from "elysia/ws";
 import type { PlayerPartner, MasterCard } from "@db/schema";
 import { DeckStore } from "@dbstore/DeckStore";
-import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
+import { PlayerPartnerStore, type PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
-import type { InBattleCard } from "./types";
-import { createInBattleDeck } from "./types";
+import { InBattleCard, type InBattleCardType } from "./InBattleCard";
+import { PlayerCards } from "./PlayerCards";
+import type { CardPosition } from "./types";
 
 /**
  * Battle game stages
@@ -39,8 +40,8 @@ export interface TurnOrderOption {
 export interface BattlePlayerData {
   playerId: string;
   role: PlayerRole;
-  deck: InBattleCard[]; // Deck cards with uniqueId assigned
-  partner: PlayerPartner;
+  cards: InBattleCardType[]; // Deck cards with uniqueId assigned
+  partner: PlayerPartnerWithDetails; // Partner with calculatedStats
   ws: ElysiaWS | null;
   connected: boolean;
   turnOrder?: "first" | "second"; // Assigned after turn selection
@@ -87,20 +88,48 @@ type PlayerKey = typeof P1 | typeof P2;
 
 /**
  * Game state for battle (per player)
+ * Uses PlayerCards class for card management
+ * Same pattern as client-side BattleBoardPlayerCards
  */
 interface PlayerGameState {
-  hand: Map<number, InBattleCard>; // Hand slots 1-4
-  deck: InBattleCard[]; // Remaining deck
-  active: InBattleCard[]; // Active Digimon stack (top = current)
-  dp: InBattleCard[]; // DP pile (max 8 cards)
-  trash: InBattleCard[]; // Discard pile
+  cards: PlayerCards; // Card collection manager with helper methods
 
   // Battle stats
   dpTotal: number; // Total DP accumulated (max 90)
 
   // Battle state
   selectedAttack: "c" | "t" | "x" | null;
-  supportCard: InBattleCard | null;
+  supportCard: InBattleCardType | null;
+}
+
+/**
+ * Helper functions to filter cards by position
+ */
+function getDeckCards(cards: InBattleCardType[]): InBattleCardType[] {
+  return cards.filter((c) => c.position === "deck");
+}
+
+function getHandCards(cards: InBattleCardType[]): InBattleCardType[] {
+  return cards.filter((c) => c.position.startsWith("hand-"));
+}
+
+function getHandCard(
+  cards: InBattleCardType[],
+  slot: number,
+): InBattleCardType | undefined {
+  return cards.find((c) => c.position === `hand-${slot - 1}`);
+}
+
+function getActiveCards(cards: InBattleCardType[]): InBattleCardType[] {
+  return cards.filter((c) => c.position.startsWith("active-"));
+}
+
+function getDPCards(cards: InBattleCardType[]): InBattleCardType[] {
+  return cards.filter((c) => c.position.startsWith("dp-"));
+}
+
+function getTrashCards(cards: InBattleCardType[]): InBattleCardType[] {
+  return cards.filter((c) => c.position === "trash");
 }
 
 /**
@@ -177,8 +206,8 @@ export class BattleGame {
       player1: {
         playerId: challengerId,
         role: PlayerRole.CHALLENGER,
-        deck: [],
-        partner: {} as PlayerPartner,
+        cards: [],
+        partner: {} as PlayerPartnerWithDetails,
         ws: null,
         connected: false,
         inBattleReady: false,
@@ -186,8 +215,8 @@ export class BattleGame {
       player2: {
         playerId: challengedId,
         role: PlayerRole.CHALLENGED,
-        deck: [],
-        partner: {} as PlayerPartner,
+        cards: [],
+        partner: {} as PlayerPartnerWithDetails,
         ws: null,
         connected: false,
         inBattleReady: false,
@@ -447,9 +476,9 @@ export class BattleGame {
       }
 
       // Convert to InBattleCard with uniqueId assigned
-      const p1InBattleDeck = createInBattleDeck(p1DeckCards, P1);
+      const p1InBattleDeck = InBattleCard.fromDBDeck(p1DeckCards, P1);
 
-      this.state.player1.deck = p1InBattleDeck;
+      this.state.player1.cards = p1InBattleDeck;
     }
 
     const p1Partners = await PlayerPartnerStore.getPlayerPartners(
@@ -475,9 +504,9 @@ export class BattleGame {
       }
 
       // Convert to InBattleCard with uniqueId assigned
-      const p2InBattleDeck = createInBattleDeck(p2DeckCards, P2);
+      const p2InBattleDeck = InBattleCard.fromDBDeck(p2DeckCards, P2);
 
-      this.state.player2.deck = p2InBattleDeck;
+      this.state.player2.cards = p2InBattleDeck;
     }
 
     const p2Partners = await PlayerPartnerStore.getPlayerPartners(
@@ -490,36 +519,32 @@ export class BattleGame {
 
   /**
    * Initialize game state for both players
-   * Sets up decks, hands, and battle stats
+   * Sets up PlayerCards with shuffled decks and battle stats
    */
   private initializeGameState(): void {
     // Clone decks (don't modify original deck data)
-    const p1Deck = [...this.state.player1.deck];
-    const p2Deck = [...this.state.player2.deck];
+    const p1Deck = [...this.state.player1.cards];
+    const p2Deck = [...this.state.player2.cards];
 
     // Shuffle decks
     this.shuffleDeck(p1Deck);
     this.shuffleDeck(p2Deck);
 
-    // Initialize P1 game state
+    // Initialize P1 game state with PlayerCards
+    const p1Cards = new PlayerCards();
+    p1Cards.cards = p1Deck; // All cards start in "deck" position
     this.p1GameState = {
-      hand: new Map(),
-      deck: p1Deck,
-      active: [],
-      dp: [],
-      trash: [],
+      cards: p1Cards,
       dpTotal: 0,
       selectedAttack: null,
       supportCard: null,
     };
 
-    // Initialize P2 game state
+    // Initialize P2 game state with PlayerCards
+    const p2Cards = new PlayerCards();
+    p2Cards.cards = p2Deck; // All cards start in "deck" position
     this.p2GameState = {
-      hand: new Map(),
-      deck: p2Deck,
-      active: [],
-      dp: [],
-      trash: [],
+      cards: p2Cards,
       dpTotal: 0,
       selectedAttack: null,
       supportCard: null,
@@ -551,54 +576,39 @@ export class BattleGame {
 
   /**
    * Draw a card from deck to hand at specific slot
-   * Returns the card if successfully drew, null if deck is empty
+   * Delegates to PlayerCards.drawCardToHand() with built-in validation
+   * Returns the card if successfully drew, null if failed
    */
   private drawCardToHand(
     playerKey: PlayerKey,
     slot: number,
-  ): InBattleCard | null {
+  ): InBattleCardType | null {
     const gameState = this.getGameState(playerKey);
 
-    // Check if deck is empty
-    if (gameState.deck.length === 0) {
+    // Use PlayerCards method with all validation built-in
+    const result = gameState.cards.drawCardToHand(slot);
+
+    if (!result.success) {
+      console.error(`❌ Failed to draw card: ${result.error}`);
       return null;
     }
 
-    // Draw card from top of deck
-    const card = gameState.deck.pop()!;
-    gameState.hand.set(slot, card);
-
-    return card;
+    return result.card || null;
   }
 
   /**
    * Discard a card from hand to trash
+   * Delegates to PlayerCards.discardFromHand() with built-in validation
    */
   private discardCardFromHand(playerKey: PlayerKey, slot: number): void {
     const gameState = this.getGameState(playerKey);
 
-    const card = gameState.hand.get(slot);
-    if (!card) {
-      return;
+    // Use PlayerCards method with all validation built-in
+    const result = gameState.cards.discardFromHand(slot);
+
+    if (!result.success) {
+      console.error(`❌ Failed to discard card: ${result.error}`);
     }
-
-    gameState.hand.delete(slot);
-    gameState.trash.push(card);
-  }
-
-  /**
-   * Check if player has any Digimon in hand
-   */
-  private hasDigimonInHand(playerKey: PlayerKey): boolean {
-    const gameState = this.getGameState(playerKey);
-
-    for (const card of gameState.hand.values()) {
-      if (card.type === "digimon") {
-        return true;
-      }
-    }
-
-    return false;
   }
 
   // =============================================================================
@@ -615,7 +625,6 @@ export class BattleGame {
   private async phaseDrawing(): Promise<void> {
     const turn = this.currentTurn!;
     const idle = this.idleTurn!;
-    const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
 
     // Step 1: Draw cards to fill hand (slots 1-4)
@@ -623,8 +632,9 @@ export class BattleGame {
     const turnPlayer = this.getPlayerByKey(turn);
 
     for (let slot = 1; slot <= 4; slot++) {
-      // Only draw if slot is empty
-      if (!gameState.hand.has(slot)) {
+      // Only draw if slot is empty (check using PlayerCards helper)
+      const handPosition = `hand-${slot - 1}` as CardPosition;
+      if (!gameState.cards.getCard(handPosition)) {
         const card = this.drawCardToHand(turn, slot);
         if (card) {
           drewAtLeastOne = true;
@@ -644,8 +654,9 @@ export class BattleGame {
 
     // Step 2: Check for auto-loss
     // Player loses if: can't draw + no active digimon + no digimon in hand
-    const hasActiveDigimon = gameState.active.length > 0;
-    const hasDigimon = this.hasDigimonInHand(turn);
+    const hasActiveDigimon =
+      gameState.cards.getTopActiveDigimon() !== undefined;
+    const hasDigimon = gameState.cards.getPossibleActiveDigimon().length > 0;
 
     if (!drewAtLeastOne && !hasActiveDigimon && !hasDigimon) {
       this.declareWinner(idle, turn, "Opponent has no Digimon to fight with!");
@@ -659,7 +670,7 @@ export class BattleGame {
     let mulliganQuestion: string;
     let mulliganButtons: string[];
 
-    if (!hasDigimon && !hasActiveDigimon && gameState.deck.length > 0) {
+    if (!hasDigimon && !hasActiveDigimon && gameState.cards.deckCount > 0) {
       // Forced redraw: no active, no Digimon in hand, but still has cards to draw
       mulliganQuestion = "You must have a Digimon to play. Redraw your hand?";
       mulliganButtons = ["Redraw"]; // Only one option
@@ -712,7 +723,6 @@ export class BattleGame {
     }
 
     const turn = this.mulliganPlayerKey;
-    const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
 
     // Clear mulligan pending state
@@ -723,24 +733,25 @@ export class BattleGame {
       // Redraw - discard hand to trash and draw new cards
 
       // Discard all hand cards to trash one by one
-      const slots = Array.from(gameState.hand.keys());
-      for (const slot of slots) {
-        const card = gameState.hand.get(slot);
-        if (card) {
-          // Send discard event to both players BEFORE actually discarding
-          // This allows clients to queue animations
-          const discardMessage = {
-            type: "card_discarded" as const,
-            playerId: expectedPlayer.playerId,
-            cardUniqueId: card.uniqueId,
-            handSlot: slot,
-          };
-          this.sendToPlayer(this.state.player1.playerId, discardMessage);
-          this.sendToPlayer(this.state.player2.playerId, discardMessage);
+      const handCards = gameState.cards.getHandCards();
+      for (const card of handCards) {
+        // Extract slot number from position (hand-0 → slot 1, hand-1 → slot 2, etc.)
+        const slotIndex = parseInt(card.position.split("-")[1] || "0");
+        const slot = slotIndex + 1;
 
-          // Small delay between discards for animation sequencing
-          await new Promise((resolve) => setTimeout(resolve, 50));
-        }
+        // Send discard event to both players BEFORE actually discarding
+        // This allows clients to queue animations
+        const discardMessage = {
+          type: "card_discarded" as const,
+          playerId: expectedPlayer.playerId,
+          cardUniqueId: card.uniqueId,
+          handSlot: slot,
+        };
+        this.sendToPlayer(this.state.player1.playerId, discardMessage);
+        this.sendToPlayer(this.state.player2.playerId, discardMessage);
+
+        // Small delay between discards for animation sequencing
+        await new Promise((resolve) => setTimeout(resolve, 50));
 
         // Now actually discard the card
         this.discardCardFromHand(turn, slot);
@@ -771,22 +782,19 @@ export class BattleGame {
     const gameState = this.getGameState(turn);
 
     // Check if already has active Digimon
-    if (gameState.active.length > 0) {
+    if (gameState.cards.getTopActiveDigimon() !== undefined) {
       // TODO: Proceed to next phase (not implemented yet)
       return;
     }
 
-    // Scan hand for Digimon cards (slots 1-4)
-    const selectableSlots: number[] = [];
+    // Get hand positions with Digimon cards (using PlayerCards shorthand)
+    const selectablePositions = gameState.cards.getPossibleActiveDigimon();
 
-    for (const [slot, card] of gameState.hand) {
-      if (slot >= 1 && slot <= 4 && card.type === "digimon") {
-        selectableSlots.push(slot);
-      }
-    }
-
-    // Sort slots in order
-    selectableSlots.sort((a, b) => a - b);
+    // Convert positions to slot numbers (hand-0 → 1, hand-1 → 2, etc.)
+    const selectableSlots = selectablePositions.map((pos) => {
+      const slotIndex = parseInt(pos.split("-")[1] || "0");
+      return slotIndex + 1; // Convert 0-based to 1-based
+    });
 
     // Set selection pending state
     this.activeDigimonSelectionPending = true;
@@ -835,7 +843,6 @@ export class BattleGame {
     }
 
     const turn = this.activeDigimonSelectionPlayerKey;
-    const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
 
     // Clear selection pending state
@@ -849,7 +856,8 @@ export class BattleGame {
     }
 
     // Get selected card
-    const selectedCard = gameState.hand.get(handSlot);
+    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const selectedCard = gameState.cards.getCard(handPosition);
     if (!selectedCard) {
       console.error(`❌ No card in hand slot ${handSlot}`);
       return;
@@ -862,7 +870,8 @@ export class BattleGame {
     }
 
     // Check if active digimon is empty (selecting active vs digivolve)
-    const hasActiveDigimon = gameState.active.length > 0;
+    const hasActiveDigimon =
+      gameState.cards.getTopActiveDigimon() !== undefined;
 
     if (hasActiveDigimon) {
       // TODO: Implement digivolve logic later
@@ -881,38 +890,31 @@ export class BattleGame {
       penaltyMultiplier = 0.25;
     }
 
-    // Create modified card with penalties applied
-    const modifiedCard: typeof selectedCard = {
-      ...selectedCard,
-      hp: Math.floor(selectedCard.hp * penaltyMultiplier),
-      dpr: Math.floor(selectedCard.dpr * penaltyMultiplier),
-      dpb: Math.floor(selectedCard.dpb * penaltyMultiplier),
-      cPow: Math.floor(selectedCard.cPow * penaltyMultiplier),
-      tPow: Math.floor(selectedCard.tPow * penaltyMultiplier),
-      xPow: Math.floor(selectedCard.xPow * penaltyMultiplier),
-    };
+    // Apply penalties directly to card stats (will be restored from DB on cancel)
+    selectedCard.hp = Math.floor(selectedCard.hp * penaltyMultiplier);
+    selectedCard.dpr = Math.floor(selectedCard.dpr * penaltyMultiplier);
+    selectedCard.dpb = Math.floor(selectedCard.dpb * penaltyMultiplier);
+    selectedCard.cPow = Math.floor(selectedCard.cPow * penaltyMultiplier);
+    selectedCard.tPow = Math.floor(selectedCard.tPow * penaltyMultiplier);
+    selectedCard.xPow = Math.floor(selectedCard.xPow * penaltyMultiplier);
 
-    // Move card from hand to active (tentative - waiting for confirmation)
-    gameState.hand.delete(handSlot);
-    gameState.active.push(modifiedCard);
-
-    // Send set_digimon signal to turn player
+    // Send set_digimon signal to turn player BEFORE moving card
+    // This allows client to animate the move from hand to active
     const turnPlayer = this.getPlayerByKey(turn);
     this.sendToPlayer(turnPlayer.playerId, {
       type: "set_digimon",
       handPosition: handSlot,
-      cardUniqueId: modifiedCard.uniqueId,
-      cardData: modifiedCard,
+      cardUniqueId: selectedCard.uniqueId,
+      cardData: selectedCard,
       penaltyFlag: penaltyFlag,
     });
 
     // Notify opponent about card movement (hand → active)
     const idlePlayer = this.getPlayerByKey(this.idleTurn!);
-    const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
     this.sendToPlayer(idlePlayer.playerId, {
       type: "card_moved",
       playerId: turnPlayer.playerId,
-      cardUniqueId: modifiedCard.uniqueId,
+      cardUniqueId: selectedCard.uniqueId,
       fromPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
       toPosition: "active-0", // Tentative position (will be confirmed or reverted)
     });
@@ -953,13 +955,26 @@ export class BattleGame {
     }
 
     const turn = this.preparationConfirmationPlayerKey;
-    const turnPlayerData = this.getPlayerDisplayData(turn);
     const gameState = this.getGameState(turn);
     const handSlot = this.preparationConfirmationHandSlot!;
     const card = this.preparationConfirmationCard!;
 
     if (endPreparation) {
-      // Player confirms - keep card in active, proceed to next phase
+      // Player confirms - finalize card move to active
+      console.log(
+        `✅ Player ${turn} confirmed preparation (card: ${card.number})`,
+      );
+
+      // Move card from hand to active (finalize the move)
+      const handPosition = `hand-${handSlot - 1}` as CardPosition;
+      const selectedCard = gameState.cards.getCard(handPosition);
+      if (selectedCard) {
+        const moveResult = selectedCard.moveTo("active-0");
+        if (!moveResult.success) {
+          console.error(`❌ Failed to move card to active: ${moveResult.error}`);
+          return;
+        }
+      }
 
       // Clear preparation confirmation state
       this.preparationConfirmationPending = false;
@@ -969,30 +984,22 @@ export class BattleGame {
 
       // TODO: Proceed to next phase (DigivolvePhase)
     } else {
-      // Player declines - move card back to hand, retry selection
-
-      // Move card from active back to hand
-      // `card` is the ORIGINAL card (selectedCard) stored in preparationConfirmationCard
-      // This ensures penalties are recalculated from base stats on retry
-      const activeIndex = gameState.active.findIndex(
-        (c) => c.uniqueId === card.uniqueId,
+      // Player declines - reset stats only (card never moved on server)
+      console.log(
+        `❌ Player ${turn} declined preparation (card: ${card.number})`,
       );
-      if (activeIndex !== -1) {
-        gameState.active.splice(activeIndex, 1); // Remove penalized card from active
-        gameState.hand.set(handSlot, card); // Put original card back to hand
-      }
 
-      // Notify opponent about card movement (active → hand)
-      const turnPlayer = this.getPlayerByKey(turn);
-      const idlePlayer = this.getPlayerByKey(this.idleTurn!);
-      const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
-      this.sendToPlayer(idlePlayer.playerId, {
-        type: "card_moved",
-        playerId: turnPlayer.playerId,
-        cardUniqueId: card.uniqueId,
-        fromPosition: "active-0",
-        toPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
-      });
+      // Get card from hand (still in hand position since we never moved it)
+      const handPosition = `hand-${handSlot - 1}` as CardPosition;
+      const handCard = gameState.cards.getCard(handPosition);
+      if (handCard) {
+        // Reset card stats to base values (removes penalties)
+        const resetSuccess = await this.resetCardStats(handCard, turn);
+        if (!resetSuccess) {
+          console.error(`❌ Failed to reset card stats for ${handCard.number}`);
+          return;
+        }
+      }
 
       // Clear preparation confirmation state
       this.preparationConfirmationPending = false;
@@ -1020,6 +1027,61 @@ export class BattleGame {
   }
 
   /**
+   * Reset card stats to base values from database
+   * Reloads card from database and applies partner corrections if applicable
+   * Use this when a card's stats have been modified (penalties, buffs, etc.) and need to be restored
+   *
+   * @param card - The InBattleCard to reset
+   * @param playerKey - The player key (P1 or P2) to get partner data
+   * @returns true if stats were successfully reset, false otherwise
+   */
+  private async resetCardStats(
+    card: InBattleCardType,
+    playerKey: typeof P1 | typeof P2,
+  ): Promise<boolean> {
+    // Reload card from database to get base stats
+    const baseCard = await MasterCardStore.findByNumber(card.number);
+    if (!baseCard) {
+      console.error(`❌ Failed to reload card ${card.number} from database`);
+      return false;
+    }
+
+    // Get player's partner data
+    const playerData = this.getPlayerByKey(playerKey);
+    const partner = playerData.partner;
+
+    // Check if this card is the player's partner
+    if (
+      partner &&
+      (partner.cardId === baseCard.number ||
+        partner.activeArmor === baseCard.number)
+    ) {
+      // Apply partner stat corrections from calculatedStats
+      card.hp = partner.calculatedStats.hp;
+      card.dpr = partner.calculatedStats.dpr;
+      card.dpb = partner.calculatedStats.dpb;
+      card.cPow = partner.calculatedStats.cPow;
+      card.tPow = partner.calculatedStats.tPow;
+      card.xPow = partner.calculatedStats.xPow;
+      card.xEffect = partner.calculatedStats.xEffect;
+      card.xEffectSpeed = partner.calculatedStats.xEffectSpeed;
+      card.support = partner.calculatedStats.support;
+      card.supportSpeed = partner.calculatedStats.supportSpeed;
+    } else {
+      // Not a partner - restore base stats from database
+      card.hp = baseCard.hp;
+      card.dpr = baseCard.dpr;
+      card.dpb = baseCard.dpb;
+      card.cPow = baseCard.cPow;
+      card.tPow = baseCard.tPow;
+      card.xPow = baseCard.xPow;
+      // Note: xEffect, xEffectSpeed, support, supportSpeed are not modified for non-partners
+    }
+
+    return true;
+  }
+
+  /**
    * Declare winner and end battle
    */
   private declareWinner(
@@ -1037,22 +1099,22 @@ export class BattleGame {
 
   /**
    * Broadcast initial game state to both players
-   * Sends shuffled deck arrays so clients can render visuals
-   * Both players receive BOTH decks to render opponent's deck back
+   * Sends card arrays so clients can render visuals
+   * Both players receive BOTH card arrays to render opponent's cards
    */
   private broadcastInitialGameState(): void {
     const p1State = this.p1GameState!;
     const p2State = this.p2GameState!;
 
-    // Send the actual shuffled deck arrays (with uniqueId)
-    // Both players get both decks for rendering
-    // Include player IDs so clients can determine which deck is theirs
+    // Send the card arrays from PlayerCards (with uniqueId and position)
+    // Both players get both card arrays for rendering
+    // Include player IDs so clients can determine which cards are theirs
     const gameStateMessage = {
       type: "game_state_init",
       player1Id: this.state.player1.playerId,
-      player1Deck: p1State.deck, // InBattleCard[] with uniqueId
+      player1Cards: p1State.cards.cards, // InBattleCard[] with uniqueId and position
       player2Id: this.state.player2.playerId,
-      player2Deck: p2State.deck, // InBattleCard[] with uniqueId
+      player2Cards: p2State.cards.cards, // InBattleCard[] with uniqueId and position
     };
 
     // Send to both players

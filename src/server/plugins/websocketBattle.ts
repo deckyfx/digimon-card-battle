@@ -86,10 +86,39 @@ const battlePlayerInfoSchema = t.Object({
   role: t.String(),
 });
 
-// InBattleCard schema (MasterCard with uniqueId for tracking individual instances)
+// CardOwner schema
+const cardOwnerSchema = t.Union([t.Literal("me"), t.Literal("opponent")]);
+
+// CardPosition schema
+const cardPositionSchema = t.Union([
+  t.Literal("deck"),
+  t.Literal("trash"),
+  t.Literal("hand-0"),
+  t.Literal("hand-1"),
+  t.Literal("hand-2"),
+  t.Literal("hand-3"),
+  t.Literal("active-0"),
+  t.Literal("active-1"),
+  t.Literal("active-2"),
+  t.Literal("dp-0"),
+  t.Literal("dp-1"),
+  t.Literal("dp-2"),
+  t.Literal("dp-3"),
+  t.Literal("dp-4"),
+  t.Literal("dp-5"),
+  t.Literal("dp-6"),
+  t.Literal("dp-7"),
+  t.Literal("support"),
+]);
+
+// InBattleCard schema (MasterCard with battle-specific fields)
 const inBattleCardSchema = t.Object({
   ...dbModel.select.masterCards,
   uniqueId: t.String(), // Format: ${cardNumber}_${playerKey}_${index}
+  position: cardPositionSchema, // Current position in battle
+  owner: cardOwnerSchema, // Who owns this card
+  isDigimon: t.Boolean(), // Computed: type !== "option"
+  isOption: t.Boolean(), // Computed: type === "option"
 });
 
 const outgoingSchemas = {
@@ -158,9 +187,9 @@ const outgoingSchemas = {
   gameStateInit: t.Object({
     type: t.Literal("game_state_init"),
     player1Id: t.String(),
-    player1Deck: t.Array(inBattleCardSchema),
+    player1Cards: t.Array(inBattleCardSchema),
     player2Id: t.String(),
-    player2Deck: t.Array(inBattleCardSchema),
+    player2Cards: t.Array(inBattleCardSchema),
   }),
   cardDrawn: t.Object({
     type: t.Literal("card_drawn"),
@@ -198,8 +227,8 @@ const outgoingSchemas = {
     type: t.Literal("card_moved"),
     playerId: t.String(),
     cardUniqueId: t.String(),
-    fromPosition: t.String(), // e.g., "hand-0", "active-0"
-    toPosition: t.String(), // e.g., "hand-1", "active-0"
+    fromPosition: cardPositionSchema, // e.g., "hand-0", "active-0"
+    toPosition: cardPositionSchema, // e.g., "hand-1", "active-0"
   }),
   opponentLeft: t.Object({
     type: t.Literal("opponent_left"),
@@ -314,6 +343,30 @@ export type GameStateInitMessage = Extract<
 export type CardDrawnMessage = Extract<
   OutgoingMessagePayload,
   { type: "card_drawn" }
+>;
+export type MulliganPromptMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "mulligan_prompt" }
+>;
+export type CardDiscardedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "card_discarded" }
+>;
+export type SelectActiveDigimonMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "select_active_digimon" }
+>;
+export type OpponentSelectingDigimonMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "opponent_selecting_digimon" }
+>;
+export type SetDigimonMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "set_digimon" }
+>;
+export type CardMovedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "card_moved" }
 >;
 export type OpponentLeftMessage = Extract<
   OutgoingMessagePayload,

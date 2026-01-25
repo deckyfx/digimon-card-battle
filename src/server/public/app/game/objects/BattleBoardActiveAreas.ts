@@ -19,7 +19,7 @@ export class BattleBoardActiveAreas {
     scene: Phaser.Scene,
     container: Phaser.GameObjects.Container,
   ) {
-    this.me = new BattleBoardActiveArea(scene, container, "player");
+    this.me = new BattleBoardActiveArea(scene, container, "me");
     this.opponent = new BattleBoardActiveArea(scene, container, "opponent");
   }
 

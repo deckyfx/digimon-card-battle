@@ -9,25 +9,13 @@ import type {
   BattleStartMessage,
   GameStateInitMessage,
   CardDrawnMessage,
+  MulliganPromptMessage,
+  CardDiscardedMessage,
+  SelectActiveDigimonMessage,
+  OpponentSelectingDigimonMessage,
+  SetDigimonMessage,
+  CardMovedMessage,
 } from "@plugins/websocketBattle";
-
-// Import mulligan prompt and card discarded message types
-type MulliganPromptMessage = Extract<
-  import("@plugins/websocketBattle").OutgoingMessagePayload,
-  { type: "mulligan_prompt" }
->;
-type CardDiscardedMessage = Extract<
-  import("@plugins/websocketBattle").OutgoingMessagePayload,
-  { type: "card_discarded" }
->;
-type SetDigimonMessage = Extract<
-  import("@plugins/websocketBattle").OutgoingMessagePayload,
-  { type: "set_digimon" }
->;
-type CardMovedMessage = Extract<
-  import("@plugins/websocketBattle").OutgoingMessagePayload,
-  { type: "card_moved" }
->;
 
 /**
  * Battle WebSocket event handlers
@@ -47,8 +35,8 @@ export interface BattleWebSocketHandlers {
   onCardDrawn?: (data: CardDrawnMessage) => void;
   onMulliganPrompt?: (data: MulliganPromptMessage) => void;
   onCardDiscarded?: (data: CardDiscardedMessage) => void;
-  onSelectActiveDigimon?: (selectableHandSlots: number[]) => void;
-  onOpponentSelectingDigimon?: (opponentName: string) => void;
+  onSelectActiveDigimon?: (data: SelectActiveDigimonMessage) => void;
+  onOpponentSelectingDigimon?: (data: OpponentSelectingDigimonMessage) => void;
   onSetDigimon?: (data: SetDigimonMessage) => void;
   onCardMoved?: (data: CardMovedMessage) => void;
   onOpponentLeft?: (message: string) => void;
@@ -163,11 +151,11 @@ export class BattleWebSocket {
           break;
 
         case "select_active_digimon":
-          this.handlers.onSelectActiveDigimon?.(message.selectableHandSlots);
+          this.handlers.onSelectActiveDigimon?.(message);
           break;
 
         case "opponent_selecting_digimon":
-          this.handlers.onOpponentSelectingDigimon?.(message.opponentName);
+          this.handlers.onOpponentSelectingDigimon?.(message);
           break;
 
         case "set_digimon":

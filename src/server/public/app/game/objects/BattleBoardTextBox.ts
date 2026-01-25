@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { FONTS } from "../loaders/fontAssets";
-import type { CardOwner } from "./BattleBoardTypes";
+import type { CardOwner } from "@game/types";
 
 /**
  * Zone configuration for text box positioning

@@ -1,6 +1,7 @@
 import Phaser from "phaser";
-import type { Card } from "../loaders/cardData";
+import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
+import type { CardOwner } from "@game/types";
 
 /**
  * SelectAttack - Attack selection display panel
@@ -135,7 +136,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   private backgroundImage?: Phaser.GameObjects.Image;
 
   // Card data
-  private currentCardData?: Card;
+  private currentCardData?: InBattleCardType;
   private currentHP?: number; // Current HP (can differ from card.hp)
   private turnIndicator?: "1st" | "2nd"; // Turn indicator state
   private selectedAttack?: "circle" | "triangle" | "cross"; // Selected attack
@@ -148,22 +149,30 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   private cardImage?: Phaser.GameObjects.Image;
 
   // Attack interactive zones
-  private attackZones: Map<"circle" | "triangle" | "cross", Phaser.GameObjects.Zone> = new Map();
+  private attackZones: Map<
+    "circle" | "triangle" | "cross",
+    Phaser.GameObjects.Zone
+  > = new Map();
 
   // Locked overlay
   private lockedOverlay?: Phaser.GameObjects.Container;
 
   // Owner identifier (determines which events to listen to)
-  private owner: "opponent" | "player";
+  private owner: CardOwner;
 
   /**
    * Create SelectAttack object
    * @param scene - Phaser scene
    * @param x - X position
    * @param y - Y position
-   * @param owner - Panel owner ("opponent" or "player")
+   * @param owner - Panel owner ("opponent" or "me")
    */
-  constructor(scene: Phaser.Scene, x: number, y: number, owner: "opponent" | "player") {
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    owner: "opponent" | "me",
+  ) {
     super(scene, x, y);
     this.owner = owner;
 
@@ -185,7 +194,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     const backgroundKey = "player-attack";
 
     if (!this.scene.textures.exists(backgroundKey)) {
-      console.error(`❌ [SelectAttack] Background texture "${backgroundKey}" not found`);
+      console.error(
+        `❌ [SelectAttack] Background texture "${backgroundKey}" not found`,
+      );
       return;
     }
 
@@ -221,12 +232,18 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     } else if (mode === "top") {
       // Top = Opponent attack panel (brownish/orange border)
       this.updateBackgroundImage("opponent-attack");
-      this.setPosition(SelectAttack.TOP_POSITION.x, SelectAttack.TOP_POSITION.y);
+      this.setPosition(
+        SelectAttack.TOP_POSITION.x,
+        SelectAttack.TOP_POSITION.y,
+      );
       this.setVisible(true);
     } else if (mode === "bottom") {
       // Bottom = Player attack panel (blue border)
       this.updateBackgroundImage("player-attack");
-      this.setPosition(SelectAttack.BOTTOM_POSITION.x, SelectAttack.BOTTOM_POSITION.y);
+      this.setPosition(
+        SelectAttack.BOTTOM_POSITION.x,
+        SelectAttack.BOTTOM_POSITION.y,
+      );
       this.setVisible(true);
     }
   }
@@ -239,7 +256,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     if (!this.backgroundImage) return;
 
     if (!this.scene.textures.exists(textureKey)) {
-      console.error(`❌ [SelectAttack] Background texture "${textureKey}" not found`);
+      console.error(
+        `❌ [SelectAttack] Background texture "${textureKey}" not found`,
+      );
       return;
     }
 
@@ -263,7 +282,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Set card data to display
    */
-  public setCardData(cardData: Card): void {
+  public setCardData(cardData: InBattleCardType): void {
     this.currentCardData = cardData;
     this.currentHP = cardData.hp; // Initialize current HP to base HP
     this.renderCardData();
@@ -298,7 +317,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
    */
   public selectAttack(attack: "circle" | "triangle" | "cross"): void {
     if (this.selectedAttack) {
-      console.warn(`⚠️ [SelectAttack-${this.owner}] Attack already selected: ${this.selectedAttack}`);
+      console.warn(
+        `⚠️ [SelectAttack-${this.owner}] Attack already selected: ${this.selectedAttack}`,
+      );
       return;
     }
 
@@ -354,7 +375,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontSize: "28px",
         fontFamily: FONTS.HEADING,
         color: "#ffff00", // Yellow
-      }
+      },
     );
     nameText.setOrigin(0, 0.5);
     this.cardDataTexts.set("name", nameText);
@@ -415,7 +436,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontSize: "32px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     hpText.setOrigin(0.5, 0.5);
     this.cardDataTexts.set("hp", hpText);
@@ -425,20 +446,24 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Render specialty icon (copy from CardInfo type rendering)
    */
-  private renderSpecialtyIcon(card: Card): void {
+  private renderSpecialtyIcon(card: InBattleCardType): void {
     const specialtyZone = SELECTATTACK_ZONES.DIGIMON_SPECIALITY;
 
     // Determine icon type based on card properties
-    const cardIcon = card.type === "option" ? "option" : card.specialty.toLowerCase();
+    const cardIcon =
+      card.type === "option" ? "option" : card.specialty.toLowerCase();
     const iconKey = `assets/icons/icon-${cardIcon}.svg`;
 
     if (this.scene.textures.exists(iconKey)) {
       const specialtyIcon = this.scene.add.image(
         specialtyZone.x + specialtyZone.width / 2,
         specialtyZone.y + specialtyZone.height / 2,
-        iconKey
+        iconKey,
       );
-      specialtyIcon.setDisplaySize(specialtyZone.width - 4, specialtyZone.height - 4);
+      specialtyIcon.setDisplaySize(
+        specialtyZone.width - 4,
+        specialtyZone.height - 4,
+      );
       this.cardDataTexts.set("specialtyIcon", specialtyIcon);
       this.add(specialtyIcon);
     } else {
@@ -450,7 +475,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
           fontSize: "14px",
           fontFamily: FONTS.UI,
           color: "#ffffff",
-        }
+        },
       );
       specialtyText.setOrigin(0.5, 0.5);
       this.cardDataTexts.set("specialty", specialtyText);
@@ -461,7 +486,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Render rank badge (copy from CardInfo level rendering)
    */
-  private renderRankBadge(card: Card): void {
+  private renderRankBadge(card: InBattleCardType): void {
     const rankZone = SELECTATTACK_ZONES.DIGIMON_RANK;
 
     // Determine rank based on card properties
@@ -469,8 +494,8 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       card.type === "option"
         ? "none"
         : card.isPartner
-        ? "rp"
-        : card.level.toLowerCase();
+          ? "rp"
+          : card.level.toLowerCase();
 
     if (cardRank !== "none") {
       const rankIconKey = `assets/icons/badge-${cardRank}.svg`;
@@ -479,7 +504,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         const rankIcon = this.scene.add.image(
           rankZone.x + rankZone.width / 2,
           rankZone.y + rankZone.height / 2,
-          rankIconKey
+          rankIconKey,
         );
         rankIcon.setDisplaySize(rankZone.width - 4, rankZone.height - 4);
         this.cardDataTexts.set("rankIcon", rankIcon);
@@ -493,7 +518,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
             fontSize: "18px",
             fontFamily: FONTS.UI,
             color: "#ffffff",
-          }
+          },
         );
         rankText.setOrigin(0.5, 0.5);
         this.cardDataTexts.set("rank", rankText);
@@ -505,7 +530,11 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Render attack name and power
    */
-  private renderAttack(type: "CIRCLE" | "TRIANGLE" | "CROSS", attackName: string, power: string): void {
+  private renderAttack(
+    type: "CIRCLE" | "TRIANGLE" | "CROSS",
+    attackName: string,
+    power: string,
+  ): void {
     const attackZone = SELECTATTACK_ZONES[`${type}_ATTACK`];
     const powerZone = SELECTATTACK_ZONES[`${type}_POWER`];
 
@@ -518,7 +547,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontSize: "24px",
         fontFamily: FONTS.UI,
         color: "#ffffff",
-      }
+      },
     );
     attackText.setOrigin(0, 0.5);
     this.cardDataTexts.set(`${type.toLowerCase()}Attack`, attackText);
@@ -533,7 +562,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontSize: "28px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     powerText.setOrigin(0.5, 0.5);
     this.cardDataTexts.set(`${type.toLowerCase()}Power`, powerText);
@@ -554,7 +583,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontSize: "18px",
         fontFamily: FONTS.UI,
         color: "#ffff00",
-      }
+      },
     );
     effect.setOrigin(0, 0.5);
     this.cardDataTexts.set("crossEffect", effect);
@@ -589,7 +618,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         fontFamily: FONTS.UI,
         color: color,
         align: "center",
-      }
+      },
     );
     indicator.setOrigin(0.5, 0.5);
     this.cardDataTexts.set("turnIndicator", indicator);
@@ -599,7 +628,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Create interactive attack zones
    */
-  private createAttackZones(card: Card): void {
+  private createAttackZones(card: InBattleCardType): void {
     // Clear existing zones
     this.clearAttackZones();
 
@@ -613,7 +642,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         circleZone.x,
         circleZone.y,
         circleZone.width,
-        circleZone.height
+        circleZone.height,
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
@@ -629,7 +658,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         triangleZone.x,
         triangleZone.y,
         triangleZone.width,
-        triangleZone.height
+        triangleZone.height,
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
@@ -645,7 +674,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         crossZone.x,
         crossZone.y,
         crossZone.width,
-        crossZone.height
+        crossZone.height,
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
@@ -720,7 +749,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
         align: "center",
         stroke: "#000000",
         strokeThickness: 8,
-      }
+      },
     );
     lockedText.setOrigin(0.5, 0.5);
     this.lockedOverlay.add(lockedText);

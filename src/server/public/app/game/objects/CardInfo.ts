@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import type { Card } from "../loaders/cardData";
+import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 
@@ -135,7 +135,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
   private backgroundImage?: Phaser.GameObjects.Image;
 
   // Card data
-  private currentCardData?: Card;
+  private currentCardData?: InBattleCardType;
 
   // Card data text/image objects
   private cardDataTexts: Map<
@@ -207,7 +207,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
       } else if (mode === "bottom") {
         this.setPosition(
           CardInfo.BOTTOM_POSITION.x,
-          CardInfo.BOTTOM_POSITION.y
+          CardInfo.BOTTOM_POSITION.y,
         );
       }
     }
@@ -228,7 +228,10 @@ export class CardInfo extends Phaser.GameObjects.Container {
    * @param cardData - Card data to display
    * @param position - Optional display position (hidden, top, bottom)
    */
-  public setCardData(cardData: Card, position?: "hidden" | "top" | "bottom"): void {
+  public setCardData(
+    cardData: InBattleCardType,
+    position?: "hidden" | "top" | "bottom",
+  ): void {
     this.currentCardData = cardData;
     this.renderCardData();
 
@@ -271,7 +274,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "28px",
         fontFamily: FONTS.HEADING,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("name", nameText);
     this.add(nameText);
@@ -283,8 +286,8 @@ export class CardInfo extends Phaser.GameObjects.Container {
     const cardIcon = isDigivolveOptionCard(card.number)
       ? "digivolve"
       : card.type === "option"
-      ? "option"
-      : card.specialty.toLowerCase();
+        ? "option"
+        : card.specialty.toLowerCase();
 
     const iconKey = `assets/icons/icon-${cardIcon}.svg`;
 
@@ -292,7 +295,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
       const typeIcon = this.scene.add.image(
         typeZone.x + typeZone.width / 2,
         typeZone.y + typeZone.height / 2,
-        iconKey
+        iconKey,
       );
       typeIcon.setDisplaySize(typeZone.width - 4, typeZone.height - 4);
       this.cardDataTexts.set("typeIcon", typeIcon);
@@ -306,7 +309,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
           fontSize: "16px",
           fontFamily: FONTS.UI,
           color: "#ffffff",
-        }
+        },
       );
       this.cardDataTexts.set("type", typeText);
       this.add(typeText);
@@ -320,8 +323,8 @@ export class CardInfo extends Phaser.GameObjects.Container {
       card.type === "option"
         ? "none" // Don't render badge for options
         : card.isPartner
-        ? "rp"
-        : card.level.toLowerCase();
+          ? "rp"
+          : card.level.toLowerCase();
 
     if (cardRank !== "none") {
       const levelIconKey = `assets/icons/badge-${cardRank}.svg`;
@@ -330,7 +333,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         const levelIcon = this.scene.add.image(
           levelZone.x + levelZone.width / 2,
           levelZone.y + levelZone.height / 2,
-          levelIconKey
+          levelIconKey,
         );
         levelIcon.setDisplaySize(levelZone.width - 4, levelZone.height - 4);
         this.cardDataTexts.set("levelIcon", levelIcon);
@@ -344,7 +347,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
             fontSize: "22px",
             fontFamily: FONTS.UI,
             color: "#ffffff",
-          }
+          },
         );
         this.cardDataTexts.set("level", levelText);
         this.add(levelText);
@@ -361,7 +364,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "22px",
         fontFamily: FONTS.UI,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("icon", iconText);
     this.add(iconText);
@@ -386,7 +389,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "40px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("circle", circleText);
     this.add(circleText);
@@ -401,7 +404,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "40px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("triangle", triangleText);
     this.add(triangleText);
@@ -416,7 +419,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "40px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("cross", crossText);
     this.add(crossText);
@@ -431,7 +434,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "18px",
         fontFamily: FONTS.UI,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("xEffect", xEffectText);
     this.add(xEffectText);
@@ -446,7 +449,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "40px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("dpPoint", dpPointText);
     this.add(dpPointText);
@@ -461,7 +464,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontSize: "40px",
         fontFamily: FONTS.NUMBERS,
         color: "#ffffff",
-      }
+      },
     );
     this.cardDataTexts.set("dpBonus", dpBonusText);
     this.add(dpBonusText);
@@ -477,7 +480,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         fontFamily: FONTS.UI,
         color: "#ffffff",
         wordWrap: { width: supportZone.width - 10 },
-      }
+      },
     );
     this.cardDataTexts.set("support", supportText);
     this.add(supportText);

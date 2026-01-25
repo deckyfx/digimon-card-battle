@@ -1,6 +1,5 @@
-import type { Card as CardData } from "../loaders/cardData";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
-import type { Card } from "./Card";
+import type { PlayerCards } from "@game/PlayerCards";
 
 /**
  * Game data structure from API (relative perspective)
@@ -38,7 +37,7 @@ export interface GameData {
     id: string;
     name: string;
     deckName: string;
-    deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
+    cards: PlayerCards;
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
     socketId: string | null;
@@ -47,50 +46,11 @@ export interface GameData {
     id: string;
     name: string;
     deckName: string;
-    deck: (CardData & { uniqueId: string })[]; // Full card data with uniqueId
+    cards: PlayerCards;
     partners: PlayerPartnerWithDetails[];
     isTurn: boolean;
     socketId: string | null;
   };
-}
-
-/**
- * Card ownership type
- */
-export type CardOwner = "player" | "opponent";
-
-/**
- * Card position type - where the card currently is
- */
-export type CardPosition =
-  | "deck"
-  | "trash"
-  | "hand-0"
-  | "hand-1"
-  | "hand-2"
-  | "hand-3"
-  | "active-0"
-  | "active-1"
-  | "active-2"
-  | "dp-0"
-  | "dp-1"
-  | "dp-2"
-  | "dp-3"
-  | "dp-4"
-  | "dp-5"
-  | "dp-6"
-  | "dp-7"
-  | "support";
-
-/**
- * Client-side card data with ownership and position info
- */
-export interface ClientCard {
-  unique_id: string; // Unique identifier for this card instance (e.g., "player-0", "opponent-15")
-  cardData: CardData;
-  owner: CardOwner;
-  position: CardPosition;
-  cardObject?: Card; // Reference to the Phaser Card object when rendered
 }
 
 /**

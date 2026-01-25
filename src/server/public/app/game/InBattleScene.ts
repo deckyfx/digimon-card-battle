@@ -5,9 +5,12 @@ import { FPSCounter } from "./objects/FPSCounter";
 import { BattleBoard } from "./objects/BattleBoard";
 import type { GameDataFromAPI, GameData } from "./objects/BattleBoardTypes";
 import { CardInfo } from "./objects/CardInfo";
-import { cardData, type Card } from "./loaders/cardData";
+import { cardData } from "./loaders/cardDataLoader";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
-import type { InBattleCard } from "@src/server/game/types";
+import type { InBattleCardInterface } from "@game/types";
+import type { InBattleCardType } from "@game/InBattleCard";
+import { InBattleCard } from "@game/InBattleCard";
+import { PlayerCards } from "@game/PlayerCards";
 
 /**
  * Resolve card data with partner corrections applied
@@ -23,7 +26,7 @@ import type { InBattleCard } from "@src/server/game/types";
 export function resolveCardData(
   cardNumber: string,
   partners: PlayerPartnerWithDetails[],
-): Card | undefined {
+): InBattleCardType | undefined {
   const baseCard = cardData.getCard(cardNumber);
   if (!baseCard) {
     console.warn(`[InBattleScene] Card not found in cardData: ${cardNumber}`);
@@ -34,8 +37,8 @@ export function resolveCardData(
   for (const partner of partners) {
     // Check if this is the partner's base card
     if (partner.cardId === cardNumber) {
-      // Apply calculated stats (includes corrections + overrides)
-      return {
+      // Create new InBattleCard with partner-corrected stats
+      const correctedCard = new InBattleCard({
         ...baseCard,
         hp: partner.calculatedStats.hp, // Base + correction
         dpr: partner.calculatedStats.dpr, // Base only (never corrected)
@@ -47,13 +50,14 @@ export function resolveCardData(
         xEffectSpeed: partner.calculatedStats.xEffectSpeed, // Override ?? Base
         support: partner.calculatedStats.support, // Override ?? Base
         supportSpeed: partner.calculatedStats.supportSpeed, // Override ?? Base
-      };
+      });
+      return correctedCard;
     }
 
     // Check if this is the partner's active armor card
     if (partner.activeArmor && partner.activeArmor === cardNumber) {
-      // Apply calculated stats (includes corrections + overrides)
-      return {
+      // Create new InBattleCard with partner-corrected stats
+      const correctedCard = new InBattleCard({
         ...baseCard,
         hp: partner.calculatedStats.hp, // Base + correction
         dpr: partner.calculatedStats.dpr, // Base only (never corrected)
@@ -65,7 +69,8 @@ export function resolveCardData(
         xEffectSpeed: partner.calculatedStats.xEffectSpeed, // Override ?? Base
         support: partner.calculatedStats.support, // Override ?? Base
         supportSpeed: partner.calculatedStats.supportSpeed, // Override ?? Base
-      };
+      });
+      return correctedCard;
     }
   }
 
@@ -80,10 +85,10 @@ export function resolveCardData(
 function transformDeckWithPartnerCorrections(
   deckCardIds: string[],
   partners: PlayerPartnerWithDetails[],
-): Card[] {
+): InBattleCardType[] {
   return deckCardIds
     .map((cardId) => resolveCardData(cardId, partners))
-    .filter((card): card is Card => card !== undefined);
+    .filter((card): card is InBattleCardType => card !== undefined);
 }
 
 /**
@@ -94,35 +99,33 @@ function transformDeckWithPartnerCorrections(
  * @returns Card with partner corrections applied and uniqueId preserved
  */
 function applyPartnerCorrectionsToInBattleCard(
-  inBattleCard: InBattleCard,
+  inBattleCard: InBattleCardInterface,
   partners: PlayerPartnerWithDetails[],
-): Card & { uniqueId: string } {
+): InBattleCardType {
   // Apply partner corrections using the base card data
   const correctedCard = resolveCardData(inBattleCard.number, partners);
 
   if (!correctedCard) {
-    // If card not found, return original
+    // If card not found, create from interface
     console.warn(
       `[InBattleScene] Could not apply corrections to card: ${inBattleCard.number}`,
     );
-    return inBattleCard as Card & { uniqueId: string };
+    return new InBattleCard(inBattleCard);
   }
 
-  // Return corrected card with uniqueId preserved
-  return {
-    ...correctedCard,
-    uniqueId: inBattleCard.uniqueId,
-  };
+  // Create new card with corrected stats and original uniqueId, position, owner
+  const finalCard = new InBattleCard(correctedCard, inBattleCard.uniqueId, inBattleCard.position, inBattleCard.owner);
+  return finalCard;
 }
 
 /**
- * Transform InBattleCard deck to Card deck with partner corrections applied
+ * Transform InBattleCard deck to deck with partner corrections applied
  * Preserves uniqueId on each card
  */
 function transformInBattleDeckWithCorrections(
-  inBattleDeck: InBattleCard[],
+  inBattleDeck: InBattleCardInterface[],
   partners: PlayerPartnerWithDetails[],
-): (Card & { uniqueId: string })[] {
+): InBattleCardType[] {
   return inBattleDeck.map((card) =>
     applyPartnerCorrectionsToInBattleCard(card, partners),
   );
@@ -161,9 +164,9 @@ export class InBattleScene extends Phaser.Scene {
         onGameStateInit: (data) => {
           this.handleGameStateInit(
             data.player1Id,
-            data.player1Deck,
+            data.player1Cards,
             data.player2Id,
-            data.player2Deck,
+            data.player2Cards,
           );
         },
         onInBattleWaiting: (message) => {
@@ -172,31 +175,31 @@ export class InBattleScene extends Phaser.Scene {
         onCardDrawn: (data) => {
           // Pass to BattleBoard for animation
           if (this.battleBoard) {
-            this.battleBoard.queueCardDraw(data.playerId, data.cardUniqueId, data.handSlot);
+            this.battleBoard.queueCardDraw(data);
           }
         },
         onMulliganPrompt: (data) => {
           // Pass to BattleBoard to queue prompt after draw animations
           if (this.battleBoard) {
-            this.battleBoard.queueMulliganPrompt(data.question, data.buttons);
+            this.battleBoard.queueMulliganPrompt(data);
           }
         },
         onCardDiscarded: (data) => {
           // Pass to BattleBoard for discard animation
           if (this.battleBoard) {
-            this.battleBoard.queueCardDiscard(data.playerId, data.cardUniqueId, data.handSlot);
+            this.battleBoard.queueCardDiscard(data);
           }
         },
-        onSelectActiveDigimon: (selectableHandSlots) => {
+        onSelectActiveDigimon: (data) => {
           // Queue to BattleBoard to show badge selection after animations complete
           if (this.battleBoard) {
-            this.battleBoard.queueSelectActiveDigimon(selectableHandSlots);
+            this.battleBoard.queueSelectActiveDigimon(data);
           }
         },
-        onOpponentSelectingDigimon: (opponentName) => {
+        onOpponentSelectingDigimon: (data) => {
           // Update BattleBoard to show opponent is selecting
           if (this.battleBoard) {
-            this.battleBoard.handleOpponentSelectingDigimon(opponentName);
+            this.battleBoard.handleOpponentSelectingDigimon(data);
           }
         },
         onSetDigimon: (data) => {
@@ -253,11 +256,11 @@ export class InBattleScene extends Phaser.Scene {
           roomId: gameDataFromAPI.roomId,
           me: {
             ...gameDataFromAPI.me,
-            deck: [],
+            cards: new PlayerCards(),
           },
           opponent: {
             ...gameDataFromAPI.opponent,
-            deck: [],
+            cards: new PlayerCards(),
           },
         };
         this.battleBoard.setGameData(gameDataWithoutDeck);
@@ -290,27 +293,39 @@ export class InBattleScene extends Phaser.Scene {
     playerDeckCardIds: string[],
     opponentDeckCardIds: string[],
   ): void {
-    // Transform card IDs to full CardData objects with partner corrections applied
-    // Add temporary uniqueId for backward compatibility (will be replaced by game_state_init)
-    const myDeckWithTempIds = transformDeckWithPartnerCorrections(
+    // Transform card IDs to full InBattleCard objects with partner corrections applied
+    const myDeck = transformDeckWithPartnerCorrections(
       playerDeckCardIds,
       gameDataFromAPI.me.partners,
-    ).map((card, index) => ({ ...card, uniqueId: `temp_me_${index}` }));
+    ).map((card, index) => {
+      const newCard = new InBattleCard(card, `temp_me_${index}`, "deck", "me");
+      return newCard;
+    });
 
-    const opponentDeckWithTempIds = transformDeckWithPartnerCorrections(
+    const opponentDeck = transformDeckWithPartnerCorrections(
       opponentDeckCardIds,
       gameDataFromAPI.opponent.partners,
-    ).map((card, index) => ({ ...card, uniqueId: `temp_opp_${index}` }));
+    ).map((card, index) => {
+      const newCard = new InBattleCard(card, `temp_opp_${index}`, "deck", "opponent");
+      return newCard;
+    });
+
+    // Create PlayerCards instances
+    const myCards = new PlayerCards();
+    myCards.cards = myDeck;
+
+    const opponentCards = new PlayerCards();
+    opponentCards.cards = opponentDeck;
 
     const transformedGameData: GameData = {
       roomId: gameDataFromAPI.roomId,
       me: {
         ...gameDataFromAPI.me,
-        deck: myDeckWithTempIds,
+        cards: myCards,
       },
       opponent: {
         ...gameDataFromAPI.opponent,
-        deck: opponentDeckWithTempIds,
+        cards: opponentCards,
       },
     };
 
@@ -322,9 +337,9 @@ export class InBattleScene extends Phaser.Scene {
       case "game_state_init":
         this.handleGameStateInit(
           message.player1Id,
-          message.player1Deck,
+          message.player1Cards,
           message.player2Id,
-          message.player2Deck,
+          message.player2Cards,
         );
         break;
 
@@ -359,18 +374,18 @@ export class InBattleScene extends Phaser.Scene {
 
   /**
    * Handle game state initialization from server
-   * Receives shuffled decks (InBattleCard[]) and applies partner corrections
+   * Receives shuffled decks as plain objects from WebSocket and converts to class instances
    *
    * @param player1Id - Player 1's ID
-   * @param player1Deck - Player 1's shuffled deck with uniqueId
+   * @param player1Cards - Player 1's shuffled cards (plain objects from WebSocket)
    * @param player2Id - Player 2's ID
-   * @param player2Deck - Player 2's shuffled deck with uniqueId
+   * @param player2Cards - Player 2's shuffled cards (plain objects from WebSocket)
    */
   handleGameStateInit(
     player1Id: string,
-    player1Deck: InBattleCard[],
+    player1Cards: any[],
     player2Id: string,
-    player2Deck: InBattleCard[],
+    player2Cards: any[],
   ): void {
     // Get game data from registry
     const gameDataFromAPI = this.registry.get("gameData") as
@@ -385,12 +400,32 @@ export class InBattleScene extends Phaser.Scene {
     const iAmPlayer1 = gameDataFromAPI.me.id === player1Id;
 
     // Assign decks and partners correctly
-    const myDeck = iAmPlayer1 ? player1Deck : player2Deck;
-    const opponentDeck = iAmPlayer1 ? player2Deck : player1Deck;
+    const myDeckPlain = iAmPlayer1 ? player1Cards : player2Cards;
+    const opponentDeckPlain = iAmPlayer1 ? player2Cards : player1Cards;
     const myPartners = gameDataFromAPI.me.partners;
     const opponentPartners = gameDataFromAPI.opponent.partners;
 
-    // Apply partner corrections to both decks (preserve uniqueId)
+    // Convert plain objects from WebSocket to InBattleCard instances
+    // Set correct owner based on which player's deck it is
+    const myDeck: InBattleCardInterface[] = myDeckPlain.map((plainCard) => ({
+      ...plainCard,
+      uniqueId: plainCard.uniqueId,
+      position: plainCard.position,
+      owner: "me", // Always "me" for my cards
+      isDigimon: plainCard.isDigimon,
+      isOption: plainCard.isOption,
+    }));
+
+    const opponentDeck: InBattleCardInterface[] = opponentDeckPlain.map((plainCard) => ({
+      ...plainCard,
+      uniqueId: plainCard.uniqueId,
+      position: plainCard.position,
+      owner: "opponent", // Always "opponent" for opponent's cards
+      isDigimon: plainCard.isDigimon,
+      isOption: plainCard.isOption,
+    }));
+
+    // Apply partner corrections to both decks (preserve uniqueId, position, owner)
     const myCorrectedDeck = transformInBattleDeckWithCorrections(
       myDeck,
       myPartners,
@@ -400,16 +435,23 @@ export class InBattleScene extends Phaser.Scene {
       opponentPartners,
     );
 
+    // Create PlayerCards instances
+    const myCards = new PlayerCards();
+    myCards.cards = myCorrectedDeck;
+
+    const opponentCards = new PlayerCards();
+    opponentCards.cards = opponentCorrectedDeck;
+
     // Create game data with corrected decks
     const gameData: GameData = {
       roomId: gameDataFromAPI.roomId,
       me: {
         ...gameDataFromAPI.me,
-        deck: myCorrectedDeck,
+        cards: myCards,
       },
       opponent: {
         ...gameDataFromAPI.opponent,
-        deck: opponentCorrectedDeck,
+        cards: opponentCards,
       },
     };
 

@@ -5,7 +5,7 @@ import { BattleBoardDPIndicator } from "./BattleBoardDPIndicator";
 import { UI_ZONES } from "./BattleBoardZones";
 import { ACTIVE_STACK_OFFSET, SLIDE_DISTANCE } from "./BattleBoardConfig";
 import { FONTS } from "../loaders/fontAssets";
-import type { CardOwner } from "./BattleBoardTypes";
+import type { CardOwner } from "@game/types";
 
 /**
  * Zone coordinate interface
@@ -48,7 +48,7 @@ export class BattleBoardActiveArea {
    * Create active area manager
    * @param scene - Phaser scene
    * @param container - Container to add elements to
-   * @param owner - "player" or "opponent"
+   * @param owner - "me" or "opponent"
    */
   constructor(
     scene: Phaser.Scene,
@@ -67,23 +67,23 @@ export class BattleBoardActiveArea {
    * Create all UI text/number elements
    */
   private createUIElements(): void {
-    const isPlayer = this.owner === "player";
-    const dpCountZone = isPlayer
+    const isMe = this.owner === "me";
+    const dpCountZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_DP_COUNT
       : UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
-    const nameZone = isPlayer
+    const nameZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME
       : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
-    const xEffectZone = isPlayer
+    const xEffectZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_X_EFFECT
       : UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
-    const attackCZone = isPlayer
+    const attackCZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_ATTACK_C
       : UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
-    const attackTZone = isPlayer
+    const attackTZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_ATTACK_T
       : UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
-    const attackXZone = isPlayer
+    const attackXZone = isMe
       ? UI_ZONES.PLAYER_ACTIVE_ATTACK_X
       : UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
 
@@ -166,10 +166,10 @@ export class BattleBoardActiveArea {
    * Create DP indicators (8 indicators)
    */
   private createDPIndicators(): void {
-    const isPlayer = this.owner === "player";
+    const isMe = this.owner === "me";
 
     for (let i = 1; i <= 8; i++) {
-      const zoneKey = isPlayer
+      const zoneKey = isMe
         ? (`PLAYER_ACTIVE_DP_INDICATOR_${i}` as keyof typeof UI_ZONES)
         : (`OPPONENT_ACTIVE_DP_INDICATOR_${i}` as keyof typeof UI_ZONES);
       const zone = UI_ZONES[zoneKey];
@@ -187,13 +187,13 @@ export class BattleBoardActiveArea {
    */
   public getActiveCardZone(stack_count: number): ZoneCoordinate {
     const zone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD
         : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD;
 
     const support_offset = this.getSlideOffset();
     const stack_offset =
-      this.owner === "player"
+      this.owner === "me"
         ? (3 - stack_count) * ACTIVE_STACK_OFFSET * -1
         : stack_count * ACTIVE_STACK_OFFSET * -1;
     return {
@@ -207,7 +207,7 @@ export class BattleBoardActiveArea {
    */
   public getSupportSlotZone(): ZoneCoordinate {
     const zone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_SUPPORT_SLOT
         : UI_ZONES.OPPONENT_SUPPORT_SLOT;
 
@@ -223,7 +223,7 @@ export class BattleBoardActiveArea {
    */
   public getDPPileZone(): ZoneCoordinate {
     const zone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_DP_PILE
         : UI_ZONES.OPPONENT_ACTIVE_DP_PILE;
 
@@ -242,7 +242,7 @@ export class BattleBoardActiveArea {
     if (!this.supportVisible) {
       return 0;
     }
-    return this.owner === "player" ? -SLIDE_DISTANCE : SLIDE_DISTANCE;
+    return this.owner === "me" ? -SLIDE_DISTANCE : SLIDE_DISTANCE;
   }
 
   /**
@@ -261,7 +261,7 @@ export class BattleBoardActiveArea {
 
     // Animate DP total (center-aligned)
     const dpCountZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_DP_COUNT
         : UI_ZONES.OPPONENT_ACTIVE_DP_COUNT;
     this.scene.tweens.add({
@@ -274,7 +274,7 @@ export class BattleBoardActiveArea {
 
     // Animate digimon name (center-aligned)
     const nameZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_DIGIMON_NAME
         : UI_ZONES.OPPONENT_ACTIVE_DIGIMON_NAME;
     this.scene.tweens.add({
@@ -287,7 +287,7 @@ export class BattleBoardActiveArea {
 
     // Animate X effect (center-aligned)
     const xEffectZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_X_EFFECT
         : UI_ZONES.OPPONENT_ACTIVE_X_EFFECT;
     this.scene.tweens.add({
@@ -300,7 +300,7 @@ export class BattleBoardActiveArea {
 
     // Animate attack C (left-aligned)
     const attackCZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_ATTACK_C
         : UI_ZONES.OPPONENT_ACTIVE_ATTACK_C;
     this.scene.tweens.add({
@@ -313,7 +313,7 @@ export class BattleBoardActiveArea {
 
     // Animate attack T (left-aligned)
     const attackTZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_ATTACK_T
         : UI_ZONES.OPPONENT_ACTIVE_ATTACK_T;
     this.scene.tweens.add({
@@ -326,7 +326,7 @@ export class BattleBoardActiveArea {
 
     // Animate attack X (left-aligned)
     const attackXZone =
-      this.owner === "player"
+      this.owner === "me"
         ? UI_ZONES.PLAYER_ACTIVE_ATTACK_X
         : UI_ZONES.OPPONENT_ACTIVE_ATTACK_X;
     this.scene.tweens.add({

@@ -8,7 +8,7 @@ import { PlayerStore } from "@dbstore/PlayerStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import { PlayerPartnerStore } from "@dbstore/PlayerPartnerStore";
 import { DeckStore } from "@dbstore/DeckStore";
-import { battleManager } from "@src/server/game/BattleManager";
+import { battleManager } from "@game/BattleManager";
 import { db } from "@src/db";
 import { battleRooms } from "@src/db/schema";
 import { dbModel } from "@src/db/model";

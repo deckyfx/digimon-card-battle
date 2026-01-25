@@ -4,11 +4,14 @@ import { loadAllBoardAssets } from "./loaders/boardAssets";
 import { loadAllFontAssets } from "./loaders/fontAssets";
 import { loadAllDialogAssets } from "./loaders/dialogAssets";
 import { loadAttackAssets } from "./loaders/attackAssets";
-import { loadAnimationsConfig, loadAllAnimationAssets } from "./loaders/animationAssets";
+import {
+  loadAnimationsConfig,
+  loadAllAnimationAssets,
+} from "./loaders/animationAssets";
 import { AnimationManager } from "./managers/AnimationManager";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
-import { cardData } from "./loaders/cardData";
+import { cardData } from "./loaders/cardDataLoader";
 import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
 
@@ -51,11 +54,16 @@ export class PreloadScene extends Phaser.Scene {
     const height = this.cameras.main.height;
 
     // Loading text
-    this.loadingText = this.add.text(width / 2, height / 2 - 100, "Loading Battle Assets...", {
-      fontSize: "32px",
-      color: "#ffffff",
-      fontFamily: "Arial",
-    });
+    this.loadingText = this.add.text(
+      width / 2,
+      height / 2 - 100,
+      "Loading Battle Assets...",
+      {
+        fontSize: "32px",
+        color: "#ffffff",
+        fontFamily: "Arial",
+      },
+    );
     this.loadingText.setOrigin(0.5, 0.5);
 
     // Progress box (background)
@@ -100,14 +108,16 @@ export class PreloadScene extends Phaser.Scene {
       const roomId = urlParams.get("roomId");
 
       if (!roomId) {
-        console.warn("[PreloadScene] No roomId in URL, skipping game data load");
+        console.warn(
+          "[PreloadScene] No roomId in URL, skipping game data load",
+        );
         this.gameDataLoaded = true;
         return;
       }
 
       // Fetch game data from server using tryEdenApi wrapper
       const [data, error] = await tryEdenApi(() =>
-        Eden.api.battle["game-data"]({ roomId }).get()
+        Eden.api.battle["game-data"]({ roomId }).get(),
       );
 
       if (error) {
@@ -148,12 +158,17 @@ export class PreloadScene extends Phaser.Scene {
 
       this.assetText.setText(`Loaded ${cardData.count} cards`);
     } catch (error) {
-      console.error("[PreloadScene] CRITICAL: Failed to load card data:", error);
+      console.error(
+        "[PreloadScene] CRITICAL: Failed to load card data:",
+        error,
+      );
       this.assetText.setText("CRITICAL ERROR: Failed to load card data!");
       this.assetText.setColor("#ff0000");
 
       // Show error message and stop
-      this.showCriticalError("Failed to load card data. Please refresh the page.");
+      this.showCriticalError(
+        "Failed to load card data. Please refresh the page.",
+      );
     }
   }
 
@@ -168,7 +183,9 @@ export class PreloadScene extends Phaser.Scene {
       const animConfigs = await loadAnimationsConfig(this);
 
       if (animConfigs.length === 0) {
-        console.warn("[PreloadScene] No animations loaded, skipping animation system");
+        console.warn(
+          "[PreloadScene] No animations loaded, skipping animation system",
+        );
         this.animationsLoaded = true;
         return;
       }
@@ -221,7 +238,12 @@ export class PreloadScene extends Phaser.Scene {
 
     this.progressBar.clear();
     this.progressBar.fillStyle(0x4444ff, 1);
-    this.progressBar.fillRect(width / 2 - 150, height / 2 - 20, 300 * value, 30);
+    this.progressBar.fillRect(
+      width / 2 - 150,
+      height / 2 - 20,
+      300 * value,
+      30,
+    );
 
     const percent = Math.round(value * 100);
     this.percentText.setText(`${percent}%`);
@@ -320,7 +342,7 @@ export class PreloadScene extends Phaser.Scene {
         fontSize: "16px",
         color: "#888888",
         fontFamily: "Arial",
-      }
+      },
     );
     consoleMsg.setOrigin(0.5, 0.5);
 

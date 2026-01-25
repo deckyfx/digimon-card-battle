@@ -1,4 +1,4 @@
-import type { MasterCard } from "@db/schema";
+import type { masterCards } from "@db/schema";
 
 /**
  * InBattleCard extends MasterCard with a unique identifier
@@ -14,39 +14,53 @@ import type { MasterCard } from "@db/schema";
  * - Handle duplicate cards in the same zone correctly
  * - Reference specific cards in WebSocket messages
  */
-export interface InBattleCard extends MasterCard {
-  uniqueId: string;
+
+/**
+ * Card type derived from Drizzle schema
+ * Extends database masterCards with computed properties
+ */
+type MasterCard = typeof masterCards.$inferSelect;
+
+export interface Card extends MasterCard {
+  readonly isDigimon: boolean;
+  readonly isOption: boolean;
 }
 
 /**
- * Helper function to create an InBattleCard from MasterCard
- *
- * @param card - Base MasterCard data
- * @param playerKey - Player identifier (p1 or p2)
- * @param index - Card index in deck/collection
- * @returns InBattleCard with uniqueId assigned
+ * Card ownership type
  */
-export function createInBattleCard(
-  card: MasterCard,
-  playerKey: string,
-  index: number
-): InBattleCard {
-  return {
-    ...card,
-    uniqueId: `${card.number}_${playerKey}_${index}`,
-  };
-}
+export type CardOwner = "me" | "opponent";
 
 /**
- * Helper function to convert deck to InBattleCards
- *
- * @param deck - Array of MasterCard
- * @param playerKey - Player identifier (p1 or p2)
- * @returns Array of InBattleCard with uniqueId assigned
+ * Card position type - where the card currently is
  */
-export function createInBattleDeck(
-  deck: MasterCard[],
-  playerKey: string
-): InBattleCard[] {
-  return deck.map((card, index) => createInBattleCard(card, playerKey, index));
+export type CardPosition =
+  | "deck"
+  | "trash"
+  | "hand-0"
+  | "hand-1"
+  | "hand-2"
+  | "hand-3"
+  | "active-0"
+  | "active-1"
+  | "active-2"
+  | "dp-0"
+  | "dp-1"
+  | "dp-2"
+  | "dp-3"
+  | "dp-4"
+  | "dp-5"
+  | "dp-6"
+  | "dp-7"
+  | "support";
+
+/**
+ * InBattleCard interface
+ * Extends Card with battle-specific properties
+ * Used by both client and server to track card state during battle
+ */
+export interface InBattleCardInterface extends Card {
+  uniqueId: string; // Unique instance identifier
+  position: CardPosition; // Current position in battle
+  owner: CardOwner; // Who owns this card
 }

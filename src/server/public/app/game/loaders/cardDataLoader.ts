@@ -1,9 +1,9 @@
 /**
- * Card Data Loader for WebGL Client
+ * InBattleCard Data Loader for WebGL Client
  *
  * Loads all master card data from the server on initialization using EdenTreaty
  * Provides O(1) lookup for card data by card ID
- * Card type is derived from Drizzle database schema
+ * InBattleCard type is derived from Drizzle database schema
  *
  * Usage:
  * ```ts
@@ -21,25 +21,14 @@
 
 import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
-import type { masterCards } from "@src/db/schema";
+import { InBattleCard, type InBattleCardType } from "@game/InBattleCard";
 
 /**
- * Card type derived from Drizzle schema
- * Extends database masterCards with computed properties
- */
-type MasterCard = typeof masterCards.$inferSelect;
-
-export interface Card extends MasterCard {
-  readonly isDigimon: boolean;
-  readonly isOption: boolean;
-}
-
-/**
- * Card Data Manager
+ * InBattleCard Data Manager
  * Singleton class that manages card data loading and lookup
  */
-export class CardData {
-  private cards: Map<string, Card> = new Map();
+export class CardDataLoader {
+  private cards: Map<string, InBattleCardType> = new Map();
   private loaded: boolean = false;
   private loadPromise: Promise<void> | null = null;
 
@@ -84,23 +73,21 @@ export class CardData {
               page: currentPage,
               limit: CARDS_PER_PAGE,
             },
-          })
+          }),
         );
 
         if (error) {
-          throw new Error(`Failed to load cards (page ${currentPage}): ${error.message}`);
+          throw new Error(
+            `Failed to load cards (page ${currentPage}): ${error.message}`,
+          );
         }
 
         const masterCards = response.data;
 
         // Store cards in Map for O(1) lookup with computed properties
         for (const masterCard of masterCards) {
-          // Add computed properties
-          const card: Card = {
-            ...masterCard,
-            isDigimon: masterCard.type === "digimon",
-            isOption: masterCard.type === "option",
-          };
+          // Create InBattleCard instance with empty uniqueId (assigned during battle)
+          const card = new InBattleCard(masterCard, "");
           this.cards.set(card.number, card);
         }
 
@@ -126,10 +113,10 @@ export class CardData {
    * Get a card by its number (e.g., "001", "042")
    * Returns undefined if card not found or not loaded yet
    *
-   * @param cardId - Card number as string (e.g., "001", "042")
-   * @returns Card data or undefined
+   * @param cardId - InBattleCard number as string (e.g., "001", "042")
+   * @returns InBattleCard data or undefined
    */
-  getCard(cardId: string): Card | undefined {
+  getCard(cardId: string): InBattleCardType | undefined {
     if (!this.loaded) {
       console.warn("[CardData] Cards not loaded yet, call load() first");
       return undefined;
@@ -145,19 +132,19 @@ export class CardData {
    * Skips any IDs that don't exist
    *
    * @param cardIds - Array of card numbers
-   * @returns Array of Card data (only found cards)
+   * @returns Array of InBattleCard data (only found cards)
    */
-  getCards(cardIds: string[]): Card[] {
+  getCards(cardIds: string[]): InBattleCard[] {
     return cardIds
       .map((id) => this.getCard(id))
-      .filter((card): card is Card => card !== undefined);
+      .filter((card): card is InBattleCard => card !== undefined);
   }
 
   /**
    * Get all cards (useful for filtering/searching)
    * Returns empty array if not loaded
    */
-  getAllCards(): Card[] {
+  getAllCards(): InBattleCard[] {
     if (!this.loaded) {
       console.warn("[CardData] Cards not loaded yet, call load() first");
       return [];
@@ -182,7 +169,7 @@ export class CardData {
   /**
    * Filter cards by criteria
    */
-  filterCards(predicate: (card: Card) => boolean): Card[] {
+  filterCards(predicate: (card: InBattleCard) => boolean): InBattleCard[] {
     if (!this.loaded) {
       return [];
     }
@@ -192,28 +179,28 @@ export class CardData {
   /**
    * Get cards by specialty
    */
-  getCardsBySpecialty(specialty: string): Card[] {
+  getCardsBySpecialty(specialty: string): InBattleCard[] {
     return this.filterCards((card) => card.specialty === specialty);
   }
 
   /**
    * Get cards by type
    */
-  getCardsByType(type: "digimon" | "option"): Card[] {
+  getCardsByType(type: "digimon" | "option"): InBattleCard[] {
     return this.filterCards((card) => card.type === type);
   }
 
   /**
    * Get cards by level
    */
-  getCardsByLevel(level: string): Card[] {
+  getCardsByLevel(level: string): InBattleCard[] {
     return this.filterCards((card) => card.level === level);
   }
 
   /**
    * Search cards by name (case-insensitive)
    */
-  searchByName(searchTerm: string): Card[] {
+  searchByName(searchTerm: string): InBattleCard[] {
     const term = searchTerm.toLowerCase();
     return this.filterCards((card) => card.name.toLowerCase().includes(term));
   }
@@ -227,51 +214,10 @@ export class CardData {
     this.cards.clear();
     return this.load();
   }
-
-  /**
-   * Create blank card data for face-down cards
-   * @param isSupport - Whether this is a support card (shows mystery text)
-   * @returns Blank Card object
-   */
-  static createBlank(isSupport: boolean): Card {
-    return {
-      type: "digimon",
-      name: "???",
-      number: "???",
-      level: "???",
-      specialty: "Fire",
-      hp: 0,
-      dpr: 0,
-      dpb: 0,
-      cAttack: "",
-      cPow: 0,
-      tAttack: "",
-      tPow: 0,
-      xAttack: "",
-      xPow: 0,
-      xEffect: "",
-      xEffectSpeed: 0,
-      xEffectScript: "",
-      xEffectIsJamming: false,
-      xEffectChangesAttack: false,
-      support: isSupport
-        ? "All Or Nothing! This card effect is mystery until it revealed."
-        : "",
-      supportSpeed: 0,
-      supportScript: "",
-      supportEffectIsJamming: false,
-      supportEffectChangesAttack: false,
-      isPartner: false,
-      imgSrc: "",
-      isDigimon: true,
-      isOption: false,
-    };
-  }
 }
 
 /**
  * Singleton instance
  * Use this throughout the application
  */
-export const cardData = new CardData();
-
+export const cardData = new CardDataLoader();

@@ -1,8 +1,9 @@
 import Phaser from "phaser";
-import { cardData, type Card as CardData } from "../loaders/cardData";
+import type { InBattleCardType } from "@game/InBattleCard";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
 import { BattleBoardEvents } from "../utils/EventEmitter";
+import type { CardOwner } from "@game/types";
 
 /**
  * Card type - determines frame border asset
@@ -43,6 +44,11 @@ export type CardIcon =
 export type CardDisplayState = "normal" | "stocked" | "pilled";
 
 /**
+ * ClientCard - InBattleCard with optional Phaser Card object reference
+ */
+export type ClientCard = InBattleCardType & { cardObject?: Card };
+
+/**
  * Card dimension presets for 16:9 display
  * (Width-skewed from original 1:1 TV ratio)
  *
@@ -73,12 +79,12 @@ const MOVE_FLIP_DURATION = 300;
  * Card constructor options
  */
 export interface CardOptions {
-  cardData?: CardData; // Initial card data
+  cardData?: InBattleCardType; // Initial card data
   faceUp?: boolean; // Initial face up state (default: false)
   displayState?: CardDisplayState; // Initial display state (default: "normal")
   listenToEventBus?: boolean; // Whether to set up event bus listeners (default: false, only for debug)
   unique_id?: string; // Unique identifier for this card instance (for duplicate cards in deck)
-  owner?: "player" | "opponent"; // Card owner for BattleBoard integration
+  owner?: CardOwner; // Card owner for BattleBoard integration
   cardPosition?: string; // Card position for BattleBoard integration (e.g., "hand-0", "active-0", "trash")
 }
 
@@ -101,7 +107,7 @@ export class Card extends Phaser.GameObjects.Container {
 
   // BattleBoard integration properties
   public unique_id?: string; // Unique identifier for this card instance (handles duplicate cards)
-  public owner?: "player" | "opponent"; // Card owner
+  public owner?: CardOwner; // Card owner
   public cardPosition?: string; // Card position in BattleBoard (renamed from 'position' to avoid Phaser Container conflict)
 
   // Visual elements
@@ -1328,7 +1334,7 @@ export class Card extends Phaser.GameObjects.Container {
    * Set card data from CardData object
    * @param cardData - Card data containing number, type, specialty, etc.
    */
-  public setCardData(cardData: CardData): void {
+  public setCardData(cardData: InBattleCardType): void {
     // Set card ID (number)
     this._cardId = cardData.number;
 
