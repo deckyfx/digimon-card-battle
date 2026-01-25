@@ -69,7 +69,10 @@ export type AnimationEventType =
   | "card_destroyed"
   | "card_discarded"
   | "mulligan_prompt"
-  | "select_active_digimon";
+  | "select_active_digimon"
+  | "dp_card_placed"
+  | "turn_switch_notification"
+  | "card_moved";
 
 /**
  * Animation event for queue system
@@ -110,4 +113,13 @@ export interface MulliganPromptData {
  */
 export interface SelectActiveDigimonData {
   selectableHandSlots: number[];
+}
+
+/**
+ * Turn switch notification data
+ */
+export interface TurnSwitchNotificationData {
+  opponentName: string;
+  reason: string;
+  receivingTurn: boolean;
 }

@@ -14,6 +14,7 @@ import type {
   CardDiscardedData,
   MulliganPromptData,
   SelectActiveDigimonData,
+  TurnSwitchNotificationData,
 } from "./BattleBoardTypes";
 import type {
   CardDrawnMessage,
@@ -23,6 +24,19 @@ import type {
   OpponentSelectingDigimonMessage,
   SetDigimonMessage,
   CardMovedMessage,
+  DPCardPlacedMessage,
+  TurnSwitchNotificationMessage,
+  TurnSwitchMessage,
+  DigivolvePhaseCompleteMessage,
+  DigimonDigivolvedMessage,
+  DigivolveDigimonWaitingMessage,
+  SelectDigivolveDigimonPromptMessage,
+  SupportCardNotApplicableMessage,
+  DigivolveOptionWaitingMessage,
+  SupportCardPlacedMessage,
+  DigivolveOptionPromptMessage,
+  DPSelectionWaitingMessage,
+  SelectDPPromptMessage,
 } from "@plugins/websocketBattle";
 import { UI_ZONES, getZoneKeyForPosition } from "./BattleBoardZones";
 import { BattleBoardPlayersCards } from "./BattleBoardPlayersCards";
@@ -55,18 +69,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
   // Win indicators wrapper (manages win count display, 3 indicators per player)
   private winIndicators?: BattleBoardWinIndicators;
-
-  // Card Groups for automatic depth management
-  private playerDeckGroup?: Phaser.GameObjects.Group;
-  private opponentDeckGroup?: Phaser.GameObjects.Group;
-  private playerTrashGroup?: Phaser.GameObjects.Group;
-  private opponentTrashGroup?: Phaser.GameObjects.Group;
-  private playerHandGroup?: Phaser.GameObjects.Group;
-  private opponentHandGroup?: Phaser.GameObjects.Group;
-  private playerDPGroup?: Phaser.GameObjects.Group;
-  private opponentDPGroup?: Phaser.GameObjects.Group;
-  private playerActiveGroup?: Phaser.GameObjects.Group;
-  private opponentActiveGroup?: Phaser.GameObjects.Group;
 
   // Board state management
   private playerSupportVisible: boolean = false;
@@ -267,9 +269,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Initialize the battle board
    */
   private initializeBoard(): void {
-    // Create card groups for depth management
-    this.createCardGroups();
-
     // Draw background or load board image
     this.createBackground();
 
@@ -278,47 +277,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Create turn indicator
     this.createTurnIndicator();
-  }
-
-  /**
-   * Create Phaser Groups for each card pile
-   * Groups automatically manage depth order of cards
-   */
-  private createCardGroups(): void {
-    // Player groups
-    this.playerDeckGroup = this.scene.add.group();
-    this.playerTrashGroup = this.scene.add.group();
-    this.playerHandGroup = this.scene.add.group();
-    this.playerDPGroup = this.scene.add.group();
-    this.playerActiveGroup = this.scene.add.group();
-
-    // Opponent groups
-    this.opponentDeckGroup = this.scene.add.group();
-    this.opponentTrashGroup = this.scene.add.group();
-    this.opponentHandGroup = this.scene.add.group();
-    this.opponentDPGroup = this.scene.add.group();
-    this.opponentActiveGroup = this.scene.add.group();
-  }
-
-  /**
-   * Get the appropriate card group based on owner and position
-   */
-  private getCardGroup(
-    owner: CardOwner,
-    position: CardPosition,
-  ): Phaser.GameObjects.Group | undefined {
-    if (position === "deck") {
-      return owner === "me" ? this.playerDeckGroup : this.opponentDeckGroup;
-    } else if (position === "trash") {
-      return owner === "me" ? this.playerTrashGroup : this.opponentTrashGroup;
-    } else if (position.startsWith("hand-")) {
-      return owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-    } else if (position.startsWith("dp-")) {
-      return owner === "me" ? this.playerDPGroup : this.opponentDPGroup;
-    } else if (position.startsWith("active-")) {
-      return owner === "me" ? this.playerActiveGroup : this.opponentActiveGroup;
-    }
-    return undefined;
   }
 
   /**
@@ -336,9 +294,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       }
     });
 
-    // Render cards in REVERSE order (from end to beginning)
-    // This makes the first card in array render last and appear on top
-    for (let i = cards.length - 1; i >= 0; i--) {
+    // Render cards in FORWARD order (from beginning to end)
+    // This makes the last card in array render last and appear on top
+    for (let i = 0; i < cards.length; i++) {
       const clientCard = cards[i]!;
       const pos = this.playersCards.getCardCoordinateByPosition(
         clientCard.position,
@@ -376,14 +334,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         cardPosition: clientCard.position, // Pass position for CardInfo integration
       });
 
+      // Set depth using systematic depth mapping
+      const depth = this.getCardDepth(clientCard.position, owner);
+      cardObject.setDepth(depth);
+
       // Add to container
       this.add(cardObject);
-
-      // Add to appropriate group for depth management
-      const group = this.getCardGroup(clientCard.owner, clientCard.position);
-      if (group) {
-        group.add(cardObject);
-      }
 
       // Store reference
       clientCard.cardObject = cardObject;
@@ -474,7 +430,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = card.cardObject;
-    const oldPosition = card.position;
+
+    // Update position immediately (before animation)
+    card.position = "trash";
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -483,8 +441,14 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetX = trashZone.x + trashZone.width / 2;
     const targetY = trashZone.y + trashZone.height / 2;
 
+    // Update card depth and rendering order
+    const trashCards = this.playersCards.getTrashCards(owner);
+    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+
+    // Update visual count text immediately
+    this.updateDeckCountText();
+
     // Use Card's transition() method to handle movement, flip, and state change
-    // This automatically handles: flip to face-up, change to pilled state, and move to position
     cardObj.transition(
       { x: targetX, y: targetY },
       "pilled",
@@ -495,12 +459,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Wait for animation to complete
     return new Promise((resolve) => {
       this.scene.time.delayedCall(450, () => {
-        // Update card position after animation
-        card.position = "trash";
-
-        // Update visual count text
-        this.updateDeckCountText();
-
         resolve();
       });
     });
@@ -543,8 +501,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         return;
       }
     } else {
-      // Legacy/local mode: use top deck card
-      cardToDraw = deckCards[0];
+      // Legacy/local mode: use top deck card (last in array = on top)
+      cardToDraw = deckCards[deckCards.length - 1];
     }
 
     const topCard = cardToDraw;
@@ -558,13 +516,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = topCard.cardObject;
-
-    // Remove card from deck group
-    const deckGroup =
-      owner === "me" ? this.playerDeckGroup : this.opponentDeckGroup;
-    if (deckGroup) {
-      deckGroup.remove(cardObj);
-    }
 
     // Get hand slot index
     const handSlotIndex = parseInt(target.split("-")[1]!);
@@ -582,34 +533,19 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update card position IMMEDIATELY (before animation)
     topCard.position = target;
 
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, target, owner);
+
     // Update store and visual counts immediately
-    const isPlayer = owner === "me";
-    if (isPlayer) {
-    } else {
-    }
     this.updateDeckCountText();
 
     // Use Card's transition() method to handle flip, state change, and movement
-    // This automatically handles: flip to face-up, change to normal state, and move to position
     cardObj.transition(
       { x: targetX, y: targetY },
       "normal", // display state
       true, // face up
       400, // duration
     );
-
-    // Add card to hand group after animation completes
-    this.scene.time.delayedCall(450, () => {
-      const handGroup =
-        owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-      if (handGroup) {
-        handGroup.add(cardObj);
-      }
-
-      const currentDeckCount = isPlayer
-        ? this.playersCards.getDeckCount("me")
-        : this.playersCards.getDeckCount("opponent");
-    });
   }
 
   /**
@@ -619,14 +555,20 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param source - Source position to move from (e.g., "hand-0", "hand-1", etc.)
    */
   private moveToDPCard(owner: CardOwner, source: CardPosition): void {
+    console.log(
+      `[DP] moveToDPCard called - owner: ${owner}, source: ${source}`,
+    );
+
     // Find card at source position using helper method
     const card = this.playersCards.getCard(owner, source);
 
     if (!card) {
+      console.log(`[DP] No card found at ${source}`);
       return;
     }
 
     if (!card.cardObject) {
+      console.log(`[DP] Card at ${source} has no cardObject`);
       return;
     }
 
@@ -635,8 +577,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Count current DP cards and assign next sequential slot (dp-0 through dp-7, max 8 cards)
     // This pushes to end of array, so last card renders on top
     const dpCount = this.playersCards.getDPCount(owner);
+    console.log(`[DP] Current DP count: ${dpCount}`);
 
     if (dpCount >= 8) {
+      console.log(`[DP] DP pile full (max 8 cards)`);
       return;
     }
 
@@ -650,13 +594,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.opponentSupportVisible,
     );
 
-    // Set depth for animation
-    cardObj.setDepth(1000);
-    this.bringToTop(cardObj);
-
     // Update card position IMMEDIATELY (before animation)
-    const oldPosition = card.position;
     card.position = nextDPSlot;
+    console.log(`[DP] Moving card from ${source} to ${nextDPSlot}`);
+
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, nextDPSlot, owner);
 
     // Update visual count text immediately
     this.updateDeckCountText();
@@ -665,16 +608,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.updateDPDisplay();
 
     // Use Card's transition() method - handles state change and movement
-    // DP cards stay in their current face state (no flip)
+    console.log(`[DP] Starting animation to (${targetPos.x}, ${targetPos.y})`);
     cardObj.transition(
       { x: targetPos.x, y: targetPos.y },
       "stocked", // Change to stocked state
       undefined, // Keep current face state
       400, // duration
     );
+    console.log(`[DP] Animation started`);
 
     // Wait for animation to complete, then refresh depths
     this.scene.time.delayedCall(450, () => {
+      console.log(`[DP] Animation complete, refreshing depths`);
       // Refresh all DP card depths to ensure correct stacking order
       this.refreshDPCardDepths(owner);
     });
@@ -706,13 +651,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = topDPCard.cardObject;
-    const oldPosition = topDPCard.position;
-
-    // Remove card from DP group
-    const dpGroup = owner === "me" ? this.playerDPGroup : this.opponentDPGroup;
-    if (dpGroup) {
-      dpGroup.remove(cardObj);
-    }
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -724,12 +662,13 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position IMMEDIATELY
     topDPCard.position = "trash";
 
-    // Update visual counts and DP display immediately - START ANIMATION NOW
+    // Update card depth and rendering order
+    const trashCards = this.playersCards.getTrashCards(owner);
+    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+
+    // Update visual counts and DP display immediately
     this.updateDeckCountText();
     this.updateDPDisplay();
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles flip, state change, and movement
     // Trash cards are always face up and in pilled state
@@ -739,19 +678,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       true, // Trash cards are face up
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to trash group
-      const trashGroup =
-        owner === "me" ? this.playerTrashGroup : this.opponentTrashGroup;
-      if (trashGroup) {
-        trashGroup.add(cardObj);
-      }
-
-      // Refresh remaining DP card depths to ensure correct stacking order
-      this.refreshDPCardDepths(owner);
-    });
   }
 
   /**
@@ -760,9 +686,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param owner - "me" or "opponent"
    */
   private moveTrashToDeck(owner: CardOwner): void {
-    // Find FIRST card in trash position (visually on top, since first rendered last = top)
+    // Find top card in trash position (last in array = on top)
     const trashCards = this.playersCards.getTrashCards(owner);
-    const trashCard = trashCards[0];
+    const trashCard = trashCards[trashCards.length - 1];
 
     if (!trashCard) {
       return;
@@ -773,7 +699,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = trashCard.cardObject;
-    const oldPosition = trashCard.position;
 
     // Get deck pile zone position
     const deckZoneKey =
@@ -785,11 +710,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     trashCard.position = "deck";
 
+    // Update card depth and rendering order
+    const deckCards = this.playersCards.getDeckCards(owner);
+    this.updateCardDepth(cardObj, "deck", owner, deckCards.length);
+
     // Update visual counts immediately
     this.updateDeckCountText();
-
-    // Set a high depth for the animation to ensure it's on top
-    cardObj.setDepth(200);
 
     // Use Card's transition() method - handles flip, state change, and movement
     // Deck cards are face down and in pilled state
@@ -799,12 +725,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       false, // Deck cards are face down
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Animation complete - set normal depth
-      cardObj.setDepth(50);
-    });
   }
 
   /**
@@ -813,9 +733,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param owner - "me" or "opponent"
    */
   private moveDeckToTrash(owner: CardOwner): void {
-    // Find FIRST card in deck position (visually on top, since first rendered last = top)
+    // Find top card in deck position (last in array = on top)
     const deckCards = this.playersCards.getDeckCards(owner);
-    const deckCard = deckCards[0];
+    const deckCard = deckCards[deckCards.length - 1];
 
     if (!deckCard) {
       return;
@@ -826,14 +746,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = deckCard.cardObject;
-    const oldPosition = deckCard.position;
-
-    // Remove card from deck group
-    const deckGroup =
-      owner === "me" ? this.playerDeckGroup : this.opponentDeckGroup;
-    if (deckGroup) {
-      deckGroup.remove(cardObj);
-    }
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -845,30 +757,20 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     deckCard.position = "trash";
 
+    // Update card depth and rendering order
+    const trashCards = this.playersCards.getTrashCards(owner);
+    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+
     // Update visual counts immediately
     this.updateDeckCountText();
 
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
-
     // Use Card's transition() method - handles flip, state change, and movement
-    // Trash cards are face up and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
       "pilled", // Trash cards use pilled state
       true, // Trash cards are face up
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to trash group
-      const trashGroup =
-        owner === "me" ? this.playerTrashGroup : this.opponentTrashGroup;
-      if (trashGroup) {
-        trashGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -917,14 +819,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = topDPCard.cardObject;
-    const oldPosition = topDPCard.position;
     const handSlotIndex = parseInt(emptyHandSlot.split("-")[1]!);
-
-    // Remove card from DP group
-    const dpGroup = owner === "me" ? this.playerDPGroup : this.opponentDPGroup;
-    if (dpGroup) {
-      dpGroup.remove(cardObj);
-    }
 
     // Get target hand zone position
     const handZoneKey =
@@ -938,12 +833,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     topDPCard.position = emptyHandSlot;
 
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, emptyHandSlot, owner);
+
     // Update visual displays
     this.updateDeckCountText();
     this.updateDPDisplay();
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles state change and movement
     // Hand cards use normal state and keep their current face state
@@ -953,19 +848,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       undefined, // Keep current face state
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to hand group
-      const handGroup =
-        owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-      if (handGroup) {
-        handGroup.add(cardObj);
-      }
-
-      // Refresh remaining DP card depths
-      this.refreshDPCardDepths(owner);
-    });
   }
 
   /**
@@ -1000,14 +882,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = card.cardObject;
-    const oldPosition = card.position;
-
-    // Remove card from hand group
-    const handGroup =
-      owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-    if (handGroup) {
-      handGroup.remove(cardObj);
-    }
 
     // Get support zone position
     const supportZoneKey =
@@ -1019,20 +893,16 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     card.position = "support";
 
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, "support", owner);
 
     // Use Card's transition() method - handles movement
-    // Support cards stay in normal state and keep their current face state
     cardObj.transition(
       { x: targetX, y: targetY },
       "normal", // Support cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {});
   }
 
   /**
@@ -1048,9 +918,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       return;
     }
 
-    // Find FIRST card in deck position (visually on top)
+    // Find top card in deck position (last in array = on top)
     const deckCards = this.playersCards.getDeckCards(owner);
-    const deckCard = deckCards[0];
+    const deckCard = deckCards[deckCards.length - 1];
 
     if (!deckCard) {
       return;
@@ -1067,14 +937,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = deckCard.cardObject;
-    const oldPosition = deckCard.position;
-
-    // Remove card from deck group
-    const deckGroup =
-      owner === "me" ? this.playerDeckGroup : this.opponentDeckGroup;
-    if (deckGroup) {
-      deckGroup.remove(cardObj);
-    }
 
     // Get support zone position
     const supportZoneKey =
@@ -1086,11 +948,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     deckCard.position = "support";
 
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, "support", owner);
+
     // Update visual counts
     this.updateDeckCountText();
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles state change and movement
     // Support cards use normal state and keep their current face state (no flip)
@@ -1100,9 +962,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       undefined, // Keep current face state (no flip)
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {});
   }
 
   /**
@@ -1122,7 +981,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = supportCard.cardObject;
-    const oldPosition = supportCard.position;
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -1134,11 +992,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     supportCard.position = "trash";
 
+    // Update card depth and rendering order
+    const trashCards = this.playersCards.getTrashCards(owner);
+    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+
     // Update visual counts
     this.updateDeckCountText();
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles flip, state change, and movement
     // Trash cards are face up and in pilled state
@@ -1148,16 +1007,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       true, // Trash cards are face up
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to trash group
-      const trashGroup =
-        owner === "me" ? this.playerTrashGroup : this.opponentTrashGroup;
-      if (trashGroup) {
-        trashGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1198,7 +1047,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = supportCard.cardObject;
-    const oldPosition = supportCard.position;
     const handSlotIndex = parseInt(emptyHandSlot.split("-")[1]!);
 
     // Get target hand zone position
@@ -1213,27 +1061,16 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     supportCard.position = emptyHandSlot;
 
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, emptyHandSlot, owner);
 
     // Use Card's transition() method - handles state change and movement
-    // Hand cards use normal state and keep their current face state
     cardObj.transition(
       { x: targetX, y: targetY },
       "normal", // Hand cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to hand group
-      const handGroup =
-        owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-      if (handGroup) {
-        handGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1253,7 +1090,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = supportCard.cardObject;
-    const oldPosition = supportCard.position;
 
     // Get deck pile zone position
     const deckZoneKey =
@@ -1265,11 +1101,12 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     supportCard.position = "deck";
 
+    // Update card depth and rendering order
+    const deckCards = this.playersCards.getDeckCards(owner);
+    this.updateCardDepth(cardObj, "deck", owner, deckCards.length);
+
     // Update visual counts
     this.updateDeckCountText();
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles flip, state change, and movement
     // Deck cards are face down and in pilled state
@@ -1279,16 +1116,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       false, // Deck cards are face down
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to deck group
-      const deckGroup =
-        owner === "me" ? this.playerDeckGroup : this.opponentDeckGroup;
-      if (deckGroup) {
-        deckGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1325,14 +1152,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = handCard.cardObject;
-    const oldPosition = handCard.position;
-
-    // Remove card from hand group
-    const handGroup =
-      owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-    if (handGroup) {
-      handGroup.remove(cardObj);
-    }
 
     // Calculate stack offset for multiple active cards
     const activeCards = this.playersCards.getActiveCards(owner);
@@ -1350,11 +1169,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     handCard.position = emptyActiveSlot;
 
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, emptyActiveSlot, owner);
+
     // Update active digimon info display immediately (text updates before animation)
     this.updateActiveDigimonInfo(owner);
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles movement
     // (transition() will automatically kill any existing tweens)
@@ -1365,16 +1184,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       undefined, // Keep current face state
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to active group
-      const activeGroup =
-        owner === "me" ? this.playerActiveGroup : this.opponentActiveGroup;
-      if (activeGroup) {
-        activeGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1402,14 +1211,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = activeCard.cardObject;
-    const oldPosition = activeCard.position;
-
-    // Remove card from active group
-    const activeGroup =
-      owner === "me" ? this.playerActiveGroup : this.opponentActiveGroup;
-    if (activeGroup) {
-      activeGroup.remove(cardObj);
-    }
 
     // Get hand zone position (center-based)
     const newPos = this.playersCards.getCardCoordinateByPosition(
@@ -1422,14 +1223,14 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     activeCard.position = handPosition;
 
+    // Update card depth and rendering order
+    this.updateCardDepth(cardObj, handPosition, owner);
+
     // Hide HP before moving (card is no longer in active position)
     cardObj.setDisplayHP(false);
 
     // Update active digimon info display immediately (text updates before animation)
     this.updateActiveDigimonInfo(owner);
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles movement
     // (transition() will automatically kill any existing tweens)
@@ -1440,16 +1241,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       undefined, // Keep current face state
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to hand group
-      const handGroup =
-        owner === "me" ? this.playerHandGroup : this.opponentHandGroup;
-      if (handGroup) {
-        handGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1478,14 +1269,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     const cardObj = topActiveCard.cardObject;
-    const oldPosition = topActiveCard.position;
-
-    // Remove card from active group
-    const activeGroup =
-      owner === "me" ? this.playerActiveGroup : this.opponentActiveGroup;
-    if (activeGroup) {
-      activeGroup.remove(cardObj);
-    }
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -1497,14 +1280,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update position immediately
     topActiveCard.position = "trash";
 
+    // Update card depth and rendering order
+    const trashCards = this.playersCards.getTrashCards(owner);
+    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+
     // Update visual counts
     this.updateDeckCountText();
 
     // Update active digimon info display immediately (text updates before animation)
     this.updateActiveDigimonInfo(owner);
-
-    // Bring card to top during animation
-    this.bringToTop(cardObj);
 
     // Use Card's transition() method - handles flip, state change, and movement
     // Trash cards are face up and in pilled state
@@ -1514,16 +1298,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       true, // Trash cards are face up
       400, // duration
     );
-
-    // Wait for animation to complete
-    this.scene.time.delayedCall(450, () => {
-      // Add card to trash group
-      const trashGroup =
-        owner === "me" ? this.playerTrashGroup : this.opponentTrashGroup;
-      if (trashGroup) {
-        trashGroup.add(cardObj);
-      }
-    });
   }
 
   /**
@@ -1620,18 +1394,20 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     let topActiveCard: ClientCard | null = null;
     for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
       const card = this.playersCards.getCard(owner, pos);
-      if (card) {
-        topActiveCard = card;
-        break; // Found the top card
+      if (!card) {
+        continue;
       }
+      topActiveCard = card;
+      break; // Found the top card
     }
 
     // Turn off HP display for ALL active cards first
     for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
       const card = this.playersCards.getCard(owner, pos);
-      if (card && card.cardObject) {
-        card.cardObject.setDisplayHP(false);
+      if (!card || !card.cardObject) {
+        continue;
       }
+      card.cardObject.setDisplayHP(false);
     }
 
     // Get active area wrapper
@@ -1716,6 +1492,81 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
+   * Calculate depth for a card based on its position
+   * Uses systematic depth mapping to ensure correct stacking
+   *
+   * Depth Ranges:
+   * - deck: 1000 + index*10 (1000, 1010, 1020...)
+   * - hand: 2000 + slot*10 (2000, 2010, 2020, 2030)
+   * - trash: 3000 + order*10 (3000, 3010, 3020...)
+   * - dp: 2000 + slot*10 (2000, 2010, ..., 2070)
+   * - active: 2000 + slot*10 (2000, 2010, 2020)
+   * - support: 2000
+   *
+   * @param position - Card position
+   * @param owner - Card owner
+   * @param orderInPile - Order within pile (for trash/deck) or null to auto-calculate
+   * @returns Depth value
+   */
+  private getCardDepth(
+    position: CardPosition,
+    owner: CardOwner,
+    orderInPile?: number,
+  ): number {
+    if (position === "deck") {
+      // Deck: 1000 + order*10
+      const deckCards = this.playersCards.getDeckCards(owner);
+      const order = orderInPile ?? deckCards.length;
+      return 1000 + order * 10;
+    } else if (position.startsWith("hand-")) {
+      // Hand: 2000 + slot*10
+      const slot = parseInt(position.split("-")[1] || "0");
+      return 2000 + slot * 10;
+    } else if (position === "trash") {
+      // Trash: 3000 + order*10
+      const trashCards = this.playersCards.getTrashCards(owner);
+      const order = orderInPile ?? trashCards.length;
+      return 3000 + order * 10;
+    } else if (position.startsWith("dp-")) {
+      // DP: 2000 + slot*10
+      const slot = parseInt(position.split("-")[1] || "0");
+      return 2000 + slot * 10;
+    } else if (position.startsWith("active-")) {
+      // Active: 2000 + slot*10
+      const slot = parseInt(position.split("-")[1] || "0");
+      return 2000 + slot * 10;
+    } else if (position === "support") {
+      // Support: 5000
+      return 2000;
+    }
+
+    // Default fallback
+    return 1000;
+  }
+
+  /**
+   * Update card depth and rendering order in container
+   * Removes card from container, sets depth, and re-adds to ensure proper rendering order
+   * This is required for Phaser 3 Containers where depth alone doesn't update rendering order
+   *
+   * @param cardObj - Card game object to update
+   * @param position - Target card position
+   * @param owner - Card owner
+   * @param orderInPile - Order within pile (for trash/deck) or undefined to auto-calculate
+   */
+  private updateCardDepth(
+    cardObj: Card,
+    position: CardPosition,
+    owner: CardOwner,
+    orderInPile?: number,
+  ): void {
+    const depth = this.getCardDepth(position, owner, orderInPile);
+    this.remove(cardObj);
+    cardObj.setDepth(depth);
+    this.add(cardObj);
+  }
+
+  /**
    * Update deck and trash count text with color coding
    * Deck Color: >10 white, <10 yellow, 0 red
    * Trash Color: white
@@ -1725,15 +1576,18 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Update deck and trash counts with animated counting
     // Warning colors automatically applied for deck counts (yellow <= 10, red at 0)
+    // Trash counts use faster animation (100ms) for snappier feedback
     this.numberBoxes.me.deck.updateValue(this.playersCards.getDeckCount("me"));
     this.numberBoxes.me.trash.updateValue(
       this.playersCards.getTrashCount("me"),
+      100, // Faster animation for trash counter
     );
     this.numberBoxes.opponent.deck.updateValue(
       this.playersCards.getDeckCount("opponent"),
     );
     this.numberBoxes.opponent.trash.updateValue(
       this.playersCards.getTrashCount("opponent"),
+      100, // Faster animation for trash counter
     );
   }
 
@@ -1763,15 +1617,14 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Called after any DP pile changes
    */
   private refreshDPCardDepths(owner: CardOwner): void {
-    // Get DP cards sorted by slot number (descending) using helper method
-    const dpCards = this.playersCards.getDPCardsSorted(owner);
-
-    // Set depths sequentially (higher slot = lower depth = behind, lower slot = higher depth = on top)
-    dpCards.forEach((card, index) => {
-      if (card.cardObject) {
-        card.cardObject.setDepth(50 + index);
+    // Get all DP cards and update their depths using systematic mapping
+    for (let i = 0; i < 8; i++) {
+      const dpPos = `dp-${i}` as CardPosition;
+      const card = this.playersCards.getCard(owner, dpPos);
+      if (card && card.cardObject) {
+        this.updateCardDepth(card.cardObject, dpPos, owner);
       }
-    });
+    }
   }
 
   /**
@@ -1993,7 +1846,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueCardDraw(data: CardDrawnMessage): void {
     const event: AnimationEvent = {
       type: "card_drawn",
-      data: { playerId: data.playerId, cardUniqueId: data.cardUniqueId, handSlot: data.handSlot } as CardDrawnData,
+      data: {
+        playerId: data.playerId,
+        cardUniqueId: data.cardUniqueId,
+        handSlot: data.handSlot,
+      } as CardDrawnData,
     };
     this.animationQueue.push(event);
   }
@@ -2005,7 +1862,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueCardDiscard(data: CardDiscardedMessage): void {
     const event: AnimationEvent = {
       type: "card_discarded",
-      data: { playerId: data.playerId, cardUniqueId: data.cardUniqueId, handSlot: data.handSlot } as CardDiscardedData,
+      data: {
+        playerId: data.playerId,
+        cardUniqueId: data.cardUniqueId,
+        handSlot: data.handSlot,
+      } as CardDiscardedData,
     };
     this.animationQueue.push(event);
   }
@@ -2017,7 +1878,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueMulliganPrompt(data: MulliganPromptMessage): void {
     const event: AnimationEvent = {
       type: "mulligan_prompt",
-      data: { question: data.question, buttons: data.buttons } as MulliganPromptData,
+      data: {
+        question: data.question,
+        buttons: data.buttons,
+      } as MulliganPromptData,
     };
     this.animationQueue.push(event);
   }
@@ -2029,8 +1893,22 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueSelectActiveDigimon(data: SelectActiveDigimonMessage): void {
     const event: AnimationEvent = {
       type: "select_active_digimon",
-      data: { selectableHandSlots: data.selectableHandSlots } as SelectActiveDigimonData,
+      data: {
+        selectableHandSlots: data.selectableHandSlots,
+      } as SelectActiveDigimonData,
     };
+    this.animationQueue.push(event);
+  }
+
+  /**
+   * Queue a DP card placed animation
+   */
+  public queueDPCardPlaced(data: DPCardPlacedMessage): void {
+    const event: AnimationEvent = {
+      type: "dp_card_placed",
+      data: data,
+    };
+
     this.animationQueue.push(event);
   }
 
@@ -2095,6 +1973,20 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           );
           break;
 
+        case "dp_card_placed":
+          await this.handleDPCardPlaced(event.data as DPCardPlacedMessage);
+          break;
+
+        case "turn_switch_notification":
+          await this.showTurnSwitchNotification(
+            event.data as TurnSwitchNotificationData,
+          );
+          break;
+
+        case "card_moved":
+          await this.animateOpponentCardMove(event.data as CardMovedMessage);
+          break;
+
         default:
           console.warn(`Unknown animation type: ${(event as any).type}`);
       }
@@ -2146,7 +2038,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       const dialog = new Dialog9Patch(
         this.scene,
         this.scene.scale.width / 2, // Center X
-        this.scene.scale.height / 2, // Center Y
+        150, // Show on top area
         [question], // Text lines
         dialogOptions, // Buttons
         {
@@ -2154,7 +2046,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           fontFamily: FONTS.UI,
           color: "#ffffff",
         },
-        30, // Padding
         undefined, // No onDismiss callback (buttons handle resolution)
         false, // Don't allow click to dismiss (must choose an option)
         0, // No auto-dismiss (must choose an option)
@@ -2187,7 +2078,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     selectableHandSlots.forEach((handSlot) => {
       // Convert from 1-indexed (server) to 0-indexed (client)
       const handIndex = handSlot - 1;
-      const handPosition: CardPosition = `hand-${handIndex}` as CardPosition;
+      const handPosition = `hand-${handIndex}` as CardPosition as CardPosition;
 
       // Get the card at this position
       const card = this.playersCards.getCard("me", handPosition);
@@ -2239,7 +2130,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    *
    * @param data - Opponent selecting digimon message from WebSocket
    */
-  public handleOpponentSelectingDigimon(data: OpponentSelectingDigimonMessage): void {
+  public handleOpponentSelectingDigimon(
+    data: OpponentSelectingDigimonMessage,
+  ): void {
     // Update phase info to show opponent is selecting
     this.updatePhaseInfo(`${data.opponentName} Selecting`);
   }
@@ -2254,7 +2147,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public async handleSetDigimon(data: SetDigimonMessage): Promise<void> {
     // Get the card from hand position
     const handIndex = data.handPosition - 1; // Convert 1-indexed to 0-indexed
-    const handPosition: CardPosition = `hand-${handIndex}` as CardPosition;
+    const handPosition = `hand-${handIndex}` as CardPosition as CardPosition;
     const card = this.playersCards.getCard("me", handPosition);
 
     if (!card || !card.cardObject) {
@@ -2315,11 +2208,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
               // - Update position
               // - Call updateActiveDigimonInfo() which clears HP display
               // - Use transition() for smooth animation
-              this.moveActiveToHand(
-                "me",
-                currentActivePosition,
-                handPosition,
-              );
+              this.moveActiveToHand("me", currentActivePosition, handPosition);
             }
 
             // Send decline response to server
@@ -2333,7 +2222,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       const dialog = new Dialog9Patch(
         this.scene,
         this.scene.scale.width / 2, // Center X
-        this.scene.scale.height / 2, // Center Y
+        150, // Center Y
         ["End Preparation phase?"], // Text lines
         dialogOptions, // Buttons
         {
@@ -2341,7 +2230,6 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           fontFamily: FONTS.UI,
           color: "#ffffff",
         },
-        30, // Padding
         undefined, // No onDismiss callback (buttons handle resolution)
         false, // Don't allow click to dismiss (must choose an option)
         0, // No auto-dismiss (must choose an option)
@@ -2352,24 +2240,399 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Handle opponent card movement notification
-   * Called when server notifies us that opponent moved a card
+   * Animate opponent card movement (queued through animation system)
    * @param data - Card moved message from WebSocket
    */
-  public handleOpponentCardMoved(data: CardMovedMessage): void {
+  private async animateOpponentCardMove(data: CardMovedMessage): Promise<void> {
     const owner: CardOwner = "opponent";
 
     // Get positions (already typed as CardPosition from schema)
     const from = data.fromPosition;
     const to = data.toPosition;
 
+    console.log(`🎬 Animating opponent card move: ${from} → ${to}`);
+
     // Determine movement type and execute appropriate animation
-    if (from.startsWith("hand-") && to.startsWith("active-")) {
-      // Hand → Active
-      this.moveHandToActive(owner, from);
-    } else if (from.startsWith("active-") && to.startsWith("hand-")) {
-      // Active → Hand (canceled)
-      this.moveActiveToHand(owner, from, to);
+    // Wrap in promise to ensure queue waits for animation to complete
+    return new Promise<void>((resolve) => {
+      if (from.startsWith("hand-") && to.startsWith("active-")) {
+        // Hand → Active
+        this.moveHandToActive(owner, from);
+      } else if (from.startsWith("active-") && to.startsWith("hand-")) {
+        // Active → Hand (canceled)
+        this.moveActiveToHand(owner, from, to);
+      } else if (from.startsWith("hand-") && to.startsWith("dp-")) {
+        // Hand → DP
+        this.moveToDPCard(owner, from);
+      }
+
+      // Wait for animation duration (400ms standard transition)
+      this.scene.time.delayedCall(400, () => {
+        resolve();
+      });
+    });
+  }
+
+  /**
+   * Queue opponent card movement (called from InBattleScene)
+   * @param data - Card moved message from WebSocket
+   */
+  public queueOpponentCardMove(data: CardMovedMessage): void {
+    const event: AnimationEvent = {
+      type: "card_moved",
+      data: data,
+    };
+    this.animationQueue.push(event);
+  }
+
+  // =============================================================================
+  // DIGIVOLVE PHASE HANDLERS
+  // =============================================================================
+
+  /**
+   * Handle Select DP Prompt
+   */
+  public handleSelectDPPrompt(data: SelectDPPromptMessage): void {
+    // Update bottom text
+    this.textBoxes?.infoBottom.setTextAnimated("Select a DP Card");
+
+    // Show OK badges on selectable hand cards
+    data.selectableHandSlots.forEach((slot) => {
+      const handIndex = slot - 1; // Convert 1-indexed to 0-indexed
+      const handPosition = `hand-${handIndex}` as CardPosition;
+      const card = this.playersCards.getCard("me", handPosition);
+
+      if (!card || !card.cardObject) {
+        return;
+      }
+
+      // Show OK badge
+      card.cardObject.setBadge("ok");
+
+      // Add click handler
+      card.cardObject.setInteractive();
+      card.cardObject.once("pointerdown", () => {
+        // Remove all badges
+        this.clearAllSelectionBadges();
+
+        // Immediately move card to DP pile (optimistic update with animation)
+        this.moveToDPCard("me", handPosition);
+
+        // Wait for animation to complete (400ms) before sending to server
+        this.scene.time.delayedCall(400, () => {
+          const battleWS = this.scene.registry.get("battleWS");
+          battleWS.sendDPCardSelection(slot);
+        });
+      });
+    });
+  }
+
+  /**
+   * Handle DP Selection Waiting (opponent is selecting)
+   */
+  public handleDPSelectionWaiting(data: DPSelectionWaitingMessage): void {
+    this.textBoxes?.infoBottom.setTextAnimated(
+      `${data.opponentName} is Selecting a DP Card`,
+    );
+  }
+
+  /**
+   * Handle DP Card Placed
+   * Card is already moved optimistically on click, this is just server confirmation
+   */
+  public async handleDPCardPlaced(_data: DPCardPlacedMessage): Promise<void> {
+    // Card already moved optimistically when user clicked
+    // Animation already played by moveToDPCard()
+    // DP total/count already updated by updateDPDisplay()
+    // Nothing to do here - just server confirmation
+    console.log("[BattleBoard] DP card placement confirmed by server");
+  }
+
+  /**
+   * Handle Digivolve Option Prompt
+   */
+  public handleDigivolveOptionPrompt(data: DigivolveOptionPromptMessage): void {
+    // Update bottom text
+    this.textBoxes?.infoBottom.setTextAnimated("Select an Option Card");
+
+    // Toggle support card visibility
+    this.playerSupportVisible = true;
+
+    // Show OK badges on selectable hand cards
+    data.selectableHandSlots.forEach((slot) => {
+      const handIndex = slot - 1;
+      const handPosition = `hand-${handIndex}` as CardPosition;
+      const card = this.playersCards.getCard("me", handPosition);
+
+      if (!card || !card.cardObject) {
+        return;
+      }
+      // Show OK badge
+      card.cardObject.setBadge("ok");
+
+      // Add click handler
+      card.cardObject.setInteractive();
+      card.cardObject.once("pointerdown", () => {
+        // Remove all badges
+        this.clearAllSelectionBadges();
+
+        // Send selection to server
+        const battleWS = this.scene.registry.get("battleWS");
+        battleWS.sendDigivolveOptionSelection(slot);
+      });
+    });
+  }
+
+  /**
+   * Handle Digivolve Option Waiting
+   */
+  public handleDigivolveOptionWaiting(
+    data: DigivolveOptionWaitingMessage,
+  ): void {
+    this.textBoxes?.infoBottom.setTextAnimated(
+      `${data.opponentName} is Selecting an Option Card`,
+    );
+  }
+
+  /**
+   * Handle Support Card Placed
+   */
+  public async handleSupportCardPlaced(
+    data: SupportCardPlacedMessage,
+  ): Promise<void> {
+    const handIndex = data.handPosition - 1;
+    const handPosition = `hand-${handIndex}` as CardPosition;
+    const card = this.playersCards.getCard("me", handPosition);
+
+    if (!card) {
+      console.error(`❌ Card not found in hand position ${data.handPosition}`);
+      return;
+    }
+
+    // Update card data from server
+    Object.assign(card, {
+      ...data.cardData,
+      isDigimon: data.cardData.type !== "option",
+      isOption: data.cardData.type === "option",
+    });
+
+    // Update card position
+    card.position = "support";
+
+    // Animate: hand → support
+    this.moveHandToSupport("me", handPosition);
+  }
+
+  /**
+   * Handle Support Card Not Applicable
+   */
+  public async handleSupportCardNotApplicable(
+    data: SupportCardNotApplicableMessage,
+  ): Promise<void> {
+    // Show notification (you could display this in a dialog or text box)
+    console.log(`⚠️ ${data.reason}`);
+
+    // Animate: support → trash
+    this.moveSupportToTrash("me");
+
+    // Toggle off support visibility
+    this.playerSupportVisible = false;
+  }
+
+  /**
+   * Handle Select Digivolve Digimon Prompt
+   */
+  public handleSelectDigivolveDigimonPrompt(
+    data: SelectDigivolveDigimonPromptMessage,
+  ): void {
+    // Update bottom text
+    this.textBoxes?.infoBottom.setTextAnimated("Select Digivolve Digimon");
+
+    // Show OK badges on selectable hand cards
+    data.selectableHandSlots.forEach((slot) => {
+      const handIndex = slot - 1;
+      const handPosition = `hand-${handIndex}` as CardPosition;
+      const card = this.playersCards.getCard("me", handPosition);
+
+      if (!card || !card.cardObject) {
+        return;
+      }
+      // Show OK badge
+      card.cardObject.setBadge("ok");
+
+      // Add click handler
+      card.cardObject.setInteractive();
+      card.cardObject.once("pointerdown", () => {
+        // Remove all badges
+        this.clearAllSelectionBadges();
+
+        // For now, digivolve onto first eligible active slot
+        // TODO: Let user select which active digimon to digivolve
+        const activeSlot = data.eligibleActiveSlots[0] || 0;
+
+        // Send selection to server
+        const battleWS = this.scene.registry.get("battleWS");
+        battleWS.sendDigivolveDigimonSelection(slot, activeSlot);
+      });
+    });
+  }
+
+  /**
+   * Handle Digivolve Digimon Waiting
+   */
+  public handleDigivolveDigimonWaiting(
+    data: DigivolveDigimonWaitingMessage,
+  ): void {
+    this.textBoxes?.infoBottom.setTextAnimated(
+      `${data.opponentName} is Digivolving`,
+    );
+  }
+
+  /**
+   * Handle Digimon Digivolved
+   */
+  public async handleDigimonDigivolved(
+    data: DigimonDigivolvedMessage,
+  ): Promise<void> {
+    const handIndex = data.handPosition - 1;
+    const handPosition = `hand-${handIndex}` as CardPosition;
+    const card = this.playersCards.getCard("me", handPosition);
+
+    if (!card) {
+      console.error(`❌ Card not found in hand position ${data.handPosition}`);
+      return;
+    }
+
+    // Update card data from server
+    Object.assign(card, {
+      ...data.cardData,
+      isDigimon: data.cardData.type !== "option",
+      isOption: data.cardData.type === "option",
+    });
+
+    // Find next available active slot for stacking
+    const targetActivePosition =
+      `active-${data.activePosition}` as CardPosition;
+    card.position = targetActivePosition;
+
+    // Animate: hand → active (with stacking offset)
+    this.moveHandToActive("me", handPosition);
+
+    // Update active digimon display
+    this.updateActiveDigimonInfo("me");
+  }
+
+  /**
+   * Handle Digivolve Phase Complete
+   */
+  public handleDigivolvePhaseComplete(
+    _data: DigivolvePhaseCompleteMessage,
+  ): void {
+    this.textBoxes?.infoBottom.setTextAnimated("Digivolve Phase Complete");
+  }
+
+  /**
+   * Show turn switch notification dialog (queued through animation system)
+   * Returns promise that resolves when dialog is dismissed
+   * @param data - Turn switch notification data
+   */
+  private async showTurnSwitchNotification(
+    data: TurnSwitchNotificationData,
+  ): Promise<void> {
+    console.log(`🔄 Turn switch notification: ${data.reason}`);
+
+    // Build message based on whether player is receiving or losing turn
+    let message: string;
+    if (data.reason === "no_active_digimon") {
+      if (data.receivingTurn) {
+        // This player is receiving the turn (they have no active digimon)
+        message = "You have no active Digimon. You get the turn!";
+      } else {
+        // This player is losing the turn (opponent has no active digimon)
+        message = `${data.opponentName} has no active Digimon. Turn switches to them.`;
+      }
+    } else {
+      message = data.receivingTurn ? "You get the turn!" : "Turn switches.";
+    }
+
+    // Return promise that resolves when dialog is dismissed
+    return new Promise<void>((resolve) => {
+      const dialog = new Dialog9Patch(
+        this.scene,
+        this.scene.scale.width / 2, // Center X
+        this.scene.scale.height / 2, // Center Y
+        [message], // Text lines
+        undefined, // No button options
+        {
+          fontSize: "24px",
+          fontFamily: FONTS.UI,
+          color: "#ffffff",
+        },
+        () => {
+          // Dialog dismissed (auto or click), resolve promise
+          console.log("Turn switch notification dismissed");
+          resolve();
+        },
+        true, // dismissOnClick - allow click to dismiss early
+        2000, // autoDismiss - auto-dismiss after 2 seconds
+      );
+
+      this.add(dialog);
+      dialog.setDepth(10000);
+      dialog.show();
+    });
+  }
+
+  /**
+   * Queue turn switch notification (called from InBattleScene)
+   * @param data - Turn switch notification message
+   */
+  public queueTurnSwitchNotification(
+    data: TurnSwitchNotificationMessage,
+  ): void {
+    const event: AnimationEvent = {
+      type: "turn_switch_notification",
+      data: {
+        opponentName: data.opponentName,
+        reason: data.reason,
+        receivingTurn: data.receivingTurn,
+      } as TurnSwitchNotificationData,
+    };
+    this.animationQueue.push(event);
+  }
+
+  /**
+   * Handle Turn Switch
+   * Called when turn switches to the other player
+   */
+  public handleTurnSwitch(data: TurnSwitchMessage): void {
+    console.log(`🔄 Turn switched to ${data.newTurnPlayer}`);
+
+    // Update turn indicator position
+    if (this.turnIndicator && this.gameData) {
+      const isMyTurn = data.newTurnPlayer === this.gameData.me.id;
+      this.switchTurn(isMyTurn ? "me" : "oponent" as CardOwner);
+    }
+
+
+    // TODO: Draw cards animation will start here
+  }
+
+  // =============================================================================
+  // ANIMATION HELPER METHODS
+  // =============================================================================
+
+  /**
+   * Helper: Clear all selection badges
+   */
+  private clearAllSelectionBadges(): void {
+    for (let i = 0; i < 4; i++) {
+      const handPosition = `hand-${i}` as CardPosition;
+      const card = this.playersCards.getCard("me", handPosition);
+      if (!card || !card.cardObject) {
+        continue;
+      }
+      card.cardObject.setBadge(null);
     }
   }
 

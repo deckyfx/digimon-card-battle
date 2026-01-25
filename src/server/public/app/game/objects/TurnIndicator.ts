@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { UI_ZONES } from "./BattleBoardZones";
 
 /**
  * TurnIndicator - Visual indicator for whose turn it is

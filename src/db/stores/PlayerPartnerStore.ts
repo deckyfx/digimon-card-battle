@@ -2,10 +2,15 @@ import { db } from "@db/index";
 import { playerPartners, masterCards } from "@db/schema";
 import { eq, and } from "drizzle-orm";
 import type { PlayerPartner, MasterCard } from "@db/schema";
-import { isPartnerCard, isValidArmorForPartner, MAX_PARTNER_LEVEL } from "@constants/PartnerConfig";
+import {
+  isPartnerCard,
+  isValidArmorForPartner,
+  MAX_PARTNER_LEVEL,
+} from "@constants/PartnerConfig";
 import { nanoid } from "nanoid";
 import { getCardImageUrl } from "@utils/card-image";
 import type { MasterCardWithImage } from "@dbstore/MasterCardStore";
+import { PARTNER_ARMORS } from "@constants/PartnerConfig";
 
 /**
  * Calculated stats from base card + corrections
@@ -73,7 +78,7 @@ export class PlayerPartnerStore {
    */
   private static calculateStats(
     card: MasterCard,
-    partner: PlayerPartner
+    partner: PlayerPartner,
   ): CalculatedStats {
     return {
       hp: card.hp + (partner.hpCorrection || 0),
@@ -92,7 +97,9 @@ export class PlayerPartnerStore {
   /**
    * Get all partners for a player
    */
-  static async getPlayerPartners(playerId: string): Promise<PlayerPartnerWithDetails[]> {
+  static async getPlayerPartners(
+    playerId: string,
+  ): Promise<PlayerPartnerWithDetails[]> {
     const partners = await db
       .select()
       .from(playerPartners)
@@ -123,9 +130,11 @@ export class PlayerPartnerStore {
         }
 
         // Get unlocked armors
-        const unlockedArmors = [partner.armor1, partner.armor2, partner.armor3].filter(
-          (id): id is string => id !== null
-        );
+        const unlockedArmors = [
+          partner.armor1,
+          partner.armor2,
+          partner.armor3,
+        ].filter((id): id is string => id !== null);
 
         // Get unlocked armor cards
         const unlockedArmorCards: MasterCard[] = [];
@@ -155,13 +164,20 @@ export class PlayerPartnerStore {
 
         return {
           ...partner,
-          baseCard: baseCard ? { ...baseCard, imgSrc: getCardImageUrl(baseCard.number) } : null,
-          armorCard: armorCard ? { ...armorCard, imgSrc: getCardImageUrl(armorCard.number) } : null,
+          baseCard: baseCard
+            ? { ...baseCard, imgSrc: getCardImageUrl(baseCard.number) }
+            : null,
+          armorCard: armorCard
+            ? { ...armorCard, imgSrc: getCardImageUrl(armorCard.number) }
+            : null,
           unlockedArmors,
-          unlockedArmorCards: unlockedArmorCards.map(card => ({ ...card, imgSrc: getCardImageUrl(card.number) })),
+          unlockedArmorCards: unlockedArmorCards.map((card) => ({
+            ...card,
+            imgSrc: getCardImageUrl(card.number),
+          })),
           calculatedStats,
         };
-      })
+      }),
     );
 
     return enriched;
@@ -170,7 +186,9 @@ export class PlayerPartnerStore {
   /**
    * Get single partner by ID
    */
-  static async getPartner(id: string): Promise<PlayerPartnerWithDetails | null> {
+  static async getPartner(
+    id: string,
+  ): Promise<PlayerPartnerWithDetails | null> {
     const [partner] = await db
       .select()
       .from(playerPartners)
@@ -200,9 +218,11 @@ export class PlayerPartnerStore {
     }
 
     // Get unlocked armors
-    const unlockedArmors = [partner.armor1, partner.armor2, partner.armor3].filter(
-      (id): id is string => id !== null
-    );
+    const unlockedArmors = [
+      partner.armor1,
+      partner.armor2,
+      partner.armor3,
+    ].filter((id): id is string => id !== null);
 
     const unlockedArmorCards: MasterCard[] = [];
     for (const armorId of unlockedArmors) {
@@ -231,10 +251,17 @@ export class PlayerPartnerStore {
 
     return {
       ...partner,
-      baseCard: baseCard ? { ...baseCard, imgSrc: getCardImageUrl(baseCard.number) } : null,
-      armorCard: armorCard ? { ...armorCard, imgSrc: getCardImageUrl(armorCard.number) } : null,
+      baseCard: baseCard
+        ? { ...baseCard, imgSrc: getCardImageUrl(baseCard.number) }
+        : null,
+      armorCard: armorCard
+        ? { ...armorCard, imgSrc: getCardImageUrl(armorCard.number) }
+        : null,
       unlockedArmors,
-      unlockedArmorCards: unlockedArmorCards.map(card => ({ ...card, imgSrc: getCardImageUrl(card.number) })),
+      unlockedArmorCards: unlockedArmorCards.map((card) => ({
+        ...card,
+        imgSrc: getCardImageUrl(card.number),
+      })),
       calculatedStats,
     };
   }
@@ -242,7 +269,9 @@ export class PlayerPartnerStore {
   /**
    * Register a new partner
    */
-  static async registerPartner(input: RegisterPartnerInput): Promise<PlayerPartner> {
+  static async registerPartner(
+    input: RegisterPartnerInput,
+  ): Promise<PlayerPartner> {
     // Validate card is a partner
     if (!isPartnerCard(input.cardId)) {
       throw new Error("Card is not a valid partner");
@@ -260,8 +289,8 @@ export class PlayerPartnerStore {
       .where(
         and(
           eq(playerPartners.playerId, input.playerId),
-          eq(playerPartners.slotIndex, input.slotIndex)
-        )
+          eq(playerPartners.slotIndex, input.slotIndex),
+        ),
       );
 
     if (existing) {
@@ -275,8 +304,8 @@ export class PlayerPartnerStore {
       .where(
         and(
           eq(playerPartners.playerId, input.playerId),
-          eq(playerPartners.cardId, input.cardId)
-        )
+          eq(playerPartners.cardId, input.cardId),
+        ),
       );
 
     if (alreadyRegistered) {
@@ -333,7 +362,7 @@ export class PlayerPartnerStore {
    */
   static async registerArmor(
     partnerId: string,
-    armorId: string
+    armorId: string,
   ): Promise<PlayerPartner> {
     const [partner] = await db
       .select()
@@ -388,7 +417,10 @@ export class PlayerPartnerStore {
   /**
    * Set active armor for a partner
    */
-  static async setActiveArmor(id: string, armorId: string | null): Promise<PlayerPartner> {
+  static async setActiveArmor(
+    id: string,
+    armorId: string | null,
+  ): Promise<PlayerPartner> {
     const [partner] = await db
       .select()
       .from(playerPartners)
@@ -432,7 +464,7 @@ export class PlayerPartnerStore {
    */
   static async updateStatCorrections(
     partnerId: string,
-    corrections: PartnerStatCorrections
+    corrections: PartnerStatCorrections,
   ): Promise<PlayerPartner> {
     const [partner] = await db
       .select()
@@ -465,7 +497,7 @@ export class PlayerPartnerStore {
    */
   static async updateEffectOverrides(
     partnerId: string,
-    overrides: PartnerEffectOverrides
+    overrides: PartnerEffectOverrides,
   ): Promise<PlayerPartner> {
     const [partner] = await db
       .select()
@@ -499,7 +531,7 @@ export class PlayerPartnerStore {
    */
   static async addExperience(
     id: string,
-    amount: number
+    amount: number,
   ): Promise<{
     partner: PlayerPartner;
     levelsGained: number;
@@ -565,9 +597,12 @@ export class PlayerPartnerStore {
         // Add growth to corrections
         hpCorrection: (partner.hpCorrection || 0) + hpGrowth,
         dpBonusCorrection: (partner.dpBonusCorrection || 0) + dpGrowth,
-        circlePowerCorrection: (partner.circlePowerCorrection || 0) + circlePowerGrowth,
-        trianglePowerCorrection: (partner.trianglePowerCorrection || 0) + trianglePowerGrowth,
-        crossPowerCorrection: (partner.crossPowerCorrection || 0) + crossPowerGrowth,
+        circlePowerCorrection:
+          (partner.circlePowerCorrection || 0) + circlePowerGrowth,
+        trianglePowerCorrection:
+          (partner.trianglePowerCorrection || 0) + trianglePowerGrowth,
+        crossPowerCorrection:
+          (partner.crossPowerCorrection || 0) + crossPowerGrowth,
         updatedAt: now,
       })
       .where(eq(playerPartners.id, id))
@@ -602,7 +637,9 @@ export class PlayerPartnerStore {
   /**
    * Get available partners that player hasn't registered yet
    */
-  static async getAvailablePartners(playerId: string): Promise<MasterCardWithImage[]> {
+  static async getAvailablePartners(
+    playerId: string,
+  ): Promise<MasterCardWithImage[]> {
     // Get all registered partners for this player
     const registered = await db
       .select({ cardId: playerPartners.cardId })
@@ -620,7 +657,7 @@ export class PlayerPartnerStore {
     // Filter to only show unregistered partners and add imgSrc
     const available = allPartnerCards
       .filter((card) => !registeredIds.includes(card.number))
-      .map(card => ({ ...card, imgSrc: getCardImageUrl(card.number) }));
+      .map((card) => ({ ...card, imgSrc: getCardImageUrl(card.number) }));
 
     return available;
   }
@@ -629,7 +666,6 @@ export class PlayerPartnerStore {
    * Get available armors for a partner (from PARTNER_ARMORS config)
    */
   static getAvailableArmorsForPartner(cardId: string): string[] {
-    const config = require("@constants/PartnerConfig");
-    return config.PARTNER_ARMORS[cardId] || [];
+    return PARTNER_ARMORS[cardId] || [];
   }
 }

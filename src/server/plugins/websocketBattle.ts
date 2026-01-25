@@ -61,6 +61,28 @@ const incomingSchemas = {
     playerId: t.String(),
     roomId: t.String(),
     endPreparation: t.Boolean(), // true = yes (proceed), false = no (retry)
+  }),
+  dpCardSelected: t.Object({
+    type: t.Literal("dp_card_selected"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    handSlot: t.Number(), // 1-4 (1-indexed)
+  }),
+  digivolveOptionSelected: t.Object({
+    type: t.Literal("digivolve_option_selected"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    handSlot: t.Number(), // 1-4 (1-indexed)
+  }),
+  digivolveDigimonSelected: t.Object({
+    type: t.Literal("digivolve_digimon_selected"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+    handSlot: t.Number(), // 1-4 (1-indexed)
+    activeSlot: t.Number(), // 0-2 (0-indexed)
   })
 } as const;
 
@@ -72,7 +94,10 @@ const battleMessageSchema = t.Union([
   incomingSchemas.inBattleReady,
   incomingSchemas.mulliganResponse,
   incomingSchemas.activeDigimonSelected,
-  incomingSchemas.preparationResponse
+  incomingSchemas.preparationResponse,
+  incomingSchemas.dpCardSelected,
+  incomingSchemas.digivolveOptionSelected,
+  incomingSchemas.digivolveDigimonSelected
 ]);
 
 // ============================================
@@ -237,6 +262,70 @@ const outgoingSchemas = {
   error: t.Object({
     type: t.Literal("error"),
     message: t.String(),
+  }),
+  // SUB-PHASE 1: Select DP
+  selectDPPrompt: t.Object({
+    type: t.Literal("select_dp_prompt"),
+    selectableHandSlots: t.Array(t.Number()), // 1-4 (1-indexed)
+  }),
+  dpSelectionWaiting: t.Object({
+    type: t.Literal("dp_selection_waiting"),
+    opponentName: t.String(),
+  }),
+  dpCardPlaced: t.Object({
+    type: t.Literal("dp_card_placed"),
+    handPosition: t.Number(), // 1-4 (1-indexed)
+    dpPosition: t.String(), // "dp-0" through "dp-7"
+    dpTotal: t.Number(), // New total DP
+    dpCount: t.Number(), // New DP card count
+  }),
+  // SUB-PHASE 2: Use Digivolve Option
+  digivolveOptionPrompt: t.Object({
+    type: t.Literal("digivolve_option_prompt"),
+    selectableHandSlots: t.Array(t.Number()), // 1-4 (1-indexed)
+  }),
+  digivolveOptionWaiting: t.Object({
+    type: t.Literal("digivolve_option_waiting"),
+    opponentName: t.String(),
+  }),
+  supportCardPlaced: t.Object({
+    type: t.Literal("support_card_placed"),
+    handPosition: t.Number(), // 1-4 (1-indexed)
+    cardData: inBattleCardSchema,
+  }),
+  supportCardNotApplicable: t.Object({
+    type: t.Literal("support_card_not_applicable"),
+    reason: t.String(),
+  }),
+  // SUB-PHASE 3: Select Digimon to Digivolve
+  selectDigivolveDigimonPrompt: t.Object({
+    type: t.Literal("select_digivolve_digimon_prompt"),
+    selectableHandSlots: t.Array(t.Number()), // 1-4 (1-indexed)
+    eligibleActiveSlots: t.Array(t.Number()), // 0-2 (0-indexed)
+  }),
+  digivolveDigimonWaiting: t.Object({
+    type: t.Literal("digivolve_digimon_waiting"),
+    opponentName: t.String(),
+  }),
+  digimonDigivolved: t.Object({
+    type: t.Literal("digimon_digivolved"),
+    handPosition: t.Number(), // 1-4 (1-indexed)
+    activePosition: t.Number(), // 0-2 (0-indexed)
+    cardData: inBattleCardSchema,
+  }),
+  // PHASE TRANSITION
+  digivolvePhaseComplete: t.Object({
+    type: t.Literal("digivolve_phase_complete"),
+  }),
+  turnSwitchNotification: t.Object({
+    type: t.Literal("turn_switch_notification"),
+    opponentName: t.String(), // Name of opponent
+    reason: t.String(), // Reason for turn switch
+    receivingTurn: t.Boolean(), // true if this player is receiving the turn, false if losing it
+  }),
+  turnSwitch: t.Object({
+    type: t.Literal("turn_switch"),
+    newTurnPlayer: t.String(), // Player ID
   })
 } as const;
 
@@ -260,7 +349,20 @@ const outgoingMessageSchema = t.Union([
   outgoingSchemas.setDigimon,
   outgoingSchemas.cardMoved,
   outgoingSchemas.opponentLeft,
-  outgoingSchemas.error
+  outgoingSchemas.error,
+  outgoingSchemas.selectDPPrompt,
+  outgoingSchemas.dpSelectionWaiting,
+  outgoingSchemas.dpCardPlaced,
+  outgoingSchemas.digivolveOptionPrompt,
+  outgoingSchemas.digivolveOptionWaiting,
+  outgoingSchemas.supportCardPlaced,
+  outgoingSchemas.supportCardNotApplicable,
+  outgoingSchemas.selectDigivolveDigimonPrompt,
+  outgoingSchemas.digivolveDigimonWaiting,
+  outgoingSchemas.digimonDigivolved,
+  outgoingSchemas.digivolvePhaseComplete,
+  outgoingSchemas.turnSwitchNotification,
+  outgoingSchemas.turnSwitch
 ]);
 
 /**
@@ -373,6 +475,60 @@ export type OpponentLeftMessage = Extract<
   { type: "opponent_left" }
 >;
 export type ErrorMessage = Extract<OutgoingMessagePayload, { type: "error" }>;
+
+// Digivolve Phase message types
+export type SelectDPPromptMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "select_dp_prompt" }
+>;
+export type DPSelectionWaitingMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "dp_selection_waiting" }
+>;
+export type DPCardPlacedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "dp_card_placed" }
+>;
+export type DigivolveOptionPromptMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "digivolve_option_prompt" }
+>;
+export type DigivolveOptionWaitingMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "digivolve_option_waiting" }
+>;
+export type SupportCardPlacedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "support_card_placed" }
+>;
+export type SupportCardNotApplicableMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "support_card_not_applicable" }
+>;
+export type SelectDigivolveDigimonPromptMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "select_digivolve_digimon_prompt" }
+>;
+export type DigivolveDigimonWaitingMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "digivolve_digimon_waiting" }
+>;
+export type DigimonDigivolvedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "digimon_digivolved" }
+>;
+export type DigivolvePhaseCompleteMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "digivolve_phase_complete" }
+>;
+export type TurnSwitchNotificationMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "turn_switch_notification" }
+>;
+export type TurnSwitchMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "turn_switch" }
+>;
 
 // Treaty client type for WebSocket subscription
 const apiWS = treaty<typeof websocketBattle>("localhost:3000");

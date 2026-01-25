@@ -199,6 +199,66 @@ export async function handleBattleMessage(
         break;
       }
 
+      case "dp_card_selected": {
+        // Handle DP card selection from player
+        const { roomId, playerId, handSlot } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDPCardSelection(playerId, handSlot);
+        break;
+      }
+
+      case "digivolve_option_selected": {
+        // Handle digivolve option selection from player
+        const { roomId, playerId, handSlot } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDigivolveOptionSelection(playerId, handSlot);
+        break;
+      }
+
+      case "digivolve_digimon_selected": {
+        // Handle digivolve digimon selection from player
+        const { roomId, playerId, handSlot, activeSlot } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDigivolveDigimonSelection(playerId, handSlot, activeSlot);
+        break;
+      }
+
       default: {
         console.warn("Unknown battle message type:", message);
         ws.send({

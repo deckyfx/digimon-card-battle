@@ -29,7 +29,6 @@ export interface DialogConfig {
   textLines: string[];
   options?: DialogOption[];
   textConfig?: DialogTextConfig;
-  padding?: number;
   dismissOnClick?: boolean; // Default: true - Allow click to dismiss for dialogs without options
   autoDismiss?: number; // Default: 3000ms - Auto-dismiss timer in milliseconds (0 = disabled)
 }
@@ -45,7 +44,7 @@ export type DialogResult = number | null;
  * Function that returns a dialog configuration based on previous result
  */
 export type ChainedDialogFunction = (
-  prevResult: DialogResult
+  prevResult: DialogResult,
 ) => Promise<DialogConfig>;
 
 /**
@@ -82,7 +81,8 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
 
   // Text rendering
   private textLines: Phaser.GameObjects.Text[] = [];
-  private readonly DEFAULT_PADDING = 30;
+  private readonly DEFAULT_PADDING_HORIZONTAL = 30;
+  private readonly DEFAULT_PADDING_VERTICAL = 5;
   private readonly DEFAULT_LINE_SPACING = 10;
 
   // Option buttons
@@ -108,7 +108,6 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
    * @param textLines - Array of text strings to display
    * @param options - Optional button options (up to 3)
    * @param textConfig - Text styling configuration
-   * @param padding - Internal padding
    * @param onDismiss - Callback when dialog is dismissed
    * @param dismissOnClick - Allow click to dismiss (default: true, only for dialogs without options)
    * @param autoDismiss - Auto-dismiss timer in milliseconds (default: 3000, 0 = disabled, only for dialogs without options)
@@ -120,14 +119,12 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
     textLines: string[],
     options?: DialogOption[],
     textConfig?: DialogTextConfig,
-    padding?: number,
     onDismiss?: () => void,
     dismissOnClick: boolean = true,
-    autoDismiss: number = 3000
+    autoDismiss: number = 3000,
   ) {
     super(scene, x, y);
 
-    const usePadding = padding ?? this.DEFAULT_PADDING;
     this.options = options ?? [];
     this.onDismissCallback = onDismiss;
     this.dismissOnClick = dismissOnClick;
@@ -143,17 +140,16 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
       textLines,
       this.options.length > 0,
       textConfig,
-      usePadding
     );
     this.dialogWidth = dimensions.width;
     this.dialogHeight = dimensions.height;
 
     this.createPatches();
     this.updateLayout();
-    this.createTextLines(textLines, textConfig, usePadding);
+    this.createTextLines(textLines, textConfig);
 
     if (this.options.length > 0) {
-      this.createOptionButtons(textConfig, usePadding);
+      this.createOptionButtons(textConfig);
     } else {
       this.setupClickToDismiss();
     }
@@ -224,9 +220,9 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
           -this.dialogWidth / 2,
           -this.dialogHeight / 2,
           this.dialogWidth,
-          this.dialogHeight
+          this.dialogHeight,
         ),
-        Phaser.Geom.Rectangle.Contains
+        Phaser.Geom.Rectangle.Contains,
       );
 
       this.on("pointerdown", () => {
@@ -240,7 +236,7 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
         this.autoDismiss,
         () => {
           this.dismiss();
-        }
+        },
       );
     }
   }
@@ -322,7 +318,10 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
     this.rightEdge.setPosition(halfWidth, -halfHeight + this.PATCH_SIZE);
     this.rightEdge.setDisplaySize(this.PATCH_SIZE, innerHeight);
 
-    this.center.setPosition(-halfWidth + this.PATCH_SIZE, -halfHeight + this.PATCH_SIZE);
+    this.center.setPosition(
+      -halfWidth + this.PATCH_SIZE,
+      -halfHeight + this.PATCH_SIZE,
+    );
     this.center.setDisplaySize(innerWidth, innerHeight);
   }
 
@@ -333,7 +332,6 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
     lines: string[],
     hasOptions: boolean,
     config?: DialogTextConfig,
-    padding: number = this.DEFAULT_PADDING
   ): { width: number; height: number } {
     const fontSize = config?.fontSize ?? "20px";
     const fontFamily = config?.fontFamily ?? FONTS.UI;
@@ -343,7 +341,10 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
     let totalHeight = 0;
 
     lines.forEach((line, index) => {
-      const tempText = this.scene.add.text(0, 0, line, { fontSize, fontFamily });
+      const tempText = this.scene.add.text(0, 0, line, {
+        fontSize,
+        fontFamily,
+      });
       maxWidth = Math.max(maxWidth, tempText.width);
       totalHeight += tempText.height;
       if (index < lines.length - 1) {
@@ -357,20 +358,26 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
       totalHeight += this.TEXT_TO_BUTTON_SPACING + this.OPTION_BUTTON_HEIGHT;
 
       // Calculate button widths
-      const buttonWidths = this.options.map(opt => {
-        const tempText = this.scene.add.text(0, 0, opt.text, { fontSize, fontFamily });
+      const buttonWidths = this.options.map((opt) => {
+        const tempText = this.scene.add.text(0, 0, opt.text, {
+          fontSize,
+          fontFamily,
+        });
         const width = tempText.width + this.OPTION_BUTTON_PADDING * 2;
         tempText.destroy();
         return width;
       });
 
-      const totalButtonWidth = buttonWidths.reduce((sum, w) => sum + w, 0) +
-                               this.OPTION_BUTTON_SPACING * (this.options.length - 1);
+      const totalButtonWidth =
+        buttonWidths.reduce((sum, w) => sum + w, 0) +
+        this.OPTION_BUTTON_SPACING * (this.options.length - 1);
       maxWidth = Math.max(maxWidth, totalButtonWidth);
     }
 
-    const width = maxWidth + padding * 2 + this.PATCH_SIZE * 2;
-    const height = totalHeight + padding * 2 + this.PATCH_SIZE * 2;
+    const width =
+      maxWidth + this.DEFAULT_PADDING_HORIZONTAL * 2 + this.PATCH_SIZE * 2;
+    const height =
+      totalHeight + this.DEFAULT_PADDING_VERTICAL * 2 + this.PATCH_SIZE * 2;
 
     return { width, height };
   }
@@ -378,17 +385,14 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
   /**
    * Create text lines
    */
-  private createTextLines(
-    lines: string[],
-    config?: DialogTextConfig,
-    padding: number = this.DEFAULT_PADDING
-  ): void {
+  private createTextLines(lines: string[], config?: DialogTextConfig): void {
     const fontSize = config?.fontSize ?? "20px";
     const fontFamily = config?.fontFamily ?? FONTS.UI;
     const color = config?.color ?? "#ffffff";
     const lineSpacing = config?.lineSpacing ?? this.DEFAULT_LINE_SPACING;
 
-    const contentHeight = this.dialogHeight - this.PATCH_SIZE * 2 - padding * 2;
+    const contentHeight =
+      this.dialogHeight - this.PATCH_SIZE * 2 - this.DEFAULT_PADDING_VERTICAL * 2;
     let currentY = -contentHeight / 2;
 
     lines.forEach((line) => {
@@ -407,25 +411,27 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
   /**
    * Create option buttons
    */
-  private createOptionButtons(
-    config?: DialogTextConfig,
-    padding: number = this.DEFAULT_PADDING
-  ): void {
+  private createOptionButtons(config?: DialogTextConfig): void {
     const fontSize = config?.fontSize ?? "20px";
     const fontFamily = config?.fontFamily ?? FONTS.UI;
 
     // Calculate button positions
-    const buttonWidths = this.options.map(opt => {
-      const tempText = this.scene.add.text(0, 0, opt.text, { fontSize, fontFamily });
+    const buttonWidths = this.options.map((opt) => {
+      const tempText = this.scene.add.text(0, 0, opt.text, {
+        fontSize,
+        fontFamily,
+      });
       const width = tempText.width + this.OPTION_BUTTON_PADDING * 2;
       tempText.destroy();
       return width;
     });
 
-    const totalButtonWidth = buttonWidths.reduce((sum, w) => sum + w, 0) +
-                             this.OPTION_BUTTON_SPACING * (this.options.length - 1);
+    const totalButtonWidth =
+      buttonWidths.reduce((sum, w) => sum + w, 0) +
+      this.OPTION_BUTTON_SPACING * (this.options.length - 1);
 
-    const contentHeight = this.dialogHeight - this.PATCH_SIZE * 2 - padding * 2;
+    const contentHeight =
+      this.dialogHeight - this.PATCH_SIZE * 2 - this.DEFAULT_PADDING_VERTICAL * 2;
     // Position buttons at bottom of content area
     const buttonY = contentHeight / 2 - this.OPTION_BUTTON_HEIGHT;
 
@@ -442,7 +448,7 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
         buttonWidth,
         this.OPTION_BUTTON_HEIGHT,
         0x4444ff,
-        0.8
+        0.8,
       );
       buttonBg.setStrokeStyle(2, 0xffffff, 1);
 
@@ -455,7 +461,7 @@ export class Dialog9Patch extends Phaser.GameObjects.Container {
           fontSize,
           fontFamily,
           color: "#ffffff",
-        }
+        },
       );
       buttonText.setOrigin(0.5);
 
@@ -542,7 +548,7 @@ export class ChainedDialog {
    */
   public static async show(
     scene: Phaser.Scene,
-    dialogFunctions: ChainedDialogFunction[]
+    dialogFunctions: ChainedDialogFunction[],
   ): Promise<DialogResult> {
     let prevResult: DialogResult = null;
 
@@ -562,7 +568,7 @@ export class ChainedDialog {
    */
   private static showSingleDialog(
     scene: Phaser.Scene,
-    config: DialogConfig
+    config: DialogConfig,
   ): Promise<DialogResult> {
     return new Promise((resolve) => {
       // Create modified options that resolve the promise with the option index
@@ -584,7 +590,6 @@ export class ChainedDialog {
         config.textLines,
         modifiedOptions,
         config.textConfig,
-        config.padding,
         () => {
           // onDismiss callback - only called for click-to-dismiss dialogs
           if (!config.options || config.options.length === 0) {
@@ -592,7 +597,7 @@ export class ChainedDialog {
           }
         },
         config.dismissOnClick ?? true, // Default: true
-        config.autoDismiss ?? 3000 // Default: 3000ms (3 seconds)
+        config.autoDismiss ?? 3000, // Default: 3000ms (3 seconds)
       );
 
       // Show the dialog with animation

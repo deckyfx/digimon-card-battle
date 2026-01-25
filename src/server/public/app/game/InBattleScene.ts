@@ -114,7 +114,12 @@ function applyPartnerCorrectionsToInBattleCard(
   }
 
   // Create new card with corrected stats and original uniqueId, position, owner
-  const finalCard = new InBattleCard(correctedCard, inBattleCard.uniqueId, inBattleCard.position, inBattleCard.owner);
+  const finalCard = new InBattleCard(
+    correctedCard,
+    inBattleCard.uniqueId,
+    inBattleCard.position,
+    inBattleCard.owner,
+  );
   return finalCard;
 }
 
@@ -174,45 +179,71 @@ export class InBattleScene extends Phaser.Scene {
         },
         onCardDrawn: (data) => {
           // Pass to BattleBoard for animation
-          if (this.battleBoard) {
-            this.battleBoard.queueCardDraw(data);
-          }
+          this.battleBoard?.queueCardDraw(data);
         },
         onMulliganPrompt: (data) => {
           // Pass to BattleBoard to queue prompt after draw animations
-          if (this.battleBoard) {
-            this.battleBoard.queueMulliganPrompt(data);
-          }
+          this.battleBoard?.queueMulliganPrompt(data);
         },
         onCardDiscarded: (data) => {
           // Pass to BattleBoard for discard animation
-          if (this.battleBoard) {
-            this.battleBoard.queueCardDiscard(data);
-          }
+          this.battleBoard?.queueCardDiscard(data);
         },
         onSelectActiveDigimon: (data) => {
           // Queue to BattleBoard to show badge selection after animations complete
-          if (this.battleBoard) {
-            this.battleBoard.queueSelectActiveDigimon(data);
-          }
+          this.battleBoard?.queueSelectActiveDigimon(data);
         },
         onOpponentSelectingDigimon: (data) => {
           // Update BattleBoard to show opponent is selecting
-          if (this.battleBoard) {
-            this.battleBoard.handleOpponentSelectingDigimon(data);
-          }
+          this.battleBoard?.handleOpponentSelectingDigimon(data);
         },
         onSetDigimon: (data) => {
           // Pass to BattleBoard to animate card movement and show confirmation dialog
-          if (this.battleBoard) {
-            this.battleBoard.handleSetDigimon(data);
-          }
+          this.battleBoard?.handleSetDigimon(data);
         },
         onCardMoved: (data) => {
-          // Pass to BattleBoard to animate opponent card movement
-          if (this.battleBoard) {
-            this.battleBoard.handleOpponentCardMoved(data);
-          }
+          // Queue opponent card movement through animation system
+          this.battleBoard?.queueOpponentCardMove(data);
+        },
+        // Digivolve Phase handlers
+        onSelectDPPrompt: (data) => {
+          this.battleBoard?.handleSelectDPPrompt(data);
+        },
+        onDPSelectionWaiting: (data) => {
+          this.battleBoard?.handleDPSelectionWaiting(data);
+        },
+        onDPCardPlaced: (data) => {
+          this.battleBoard?.queueDPCardPlaced(data);
+        },
+        onDigivolveOptionPrompt: (data) => {
+          this.battleBoard?.handleDigivolveOptionPrompt(data);
+        },
+        onDigivolveOptionWaiting: (data) => {
+          this.battleBoard?.handleDigivolveOptionWaiting(data);
+        },
+        onSupportCardPlaced: (data) => {
+          this.battleBoard?.handleSupportCardPlaced(data);
+        },
+        onSupportCardNotApplicable: (data) => {
+          this.battleBoard?.handleSupportCardNotApplicable(data);
+        },
+        onSelectDigivolveDigimonPrompt: (data) => {
+          this.battleBoard?.handleSelectDigivolveDigimonPrompt(data);
+        },
+        onDigivolveDigimonWaiting: (data) => {
+          this.battleBoard?.handleDigivolveDigimonWaiting(data);
+        },
+        onDigimonDigivolved: (data) => {
+          this.battleBoard?.handleDigimonDigivolved(data);
+        },
+        onDigivolvePhaseComplete: (data) => {
+          this.battleBoard?.handleDigivolvePhaseComplete(data);
+        },
+        onTurnSwitchNotification: (data) => {
+          this.battleBoard?.queueTurnSwitchNotification(data);
+        },
+        onTurnSwitch: (data) => {
+          this.battleBoard?.handleTurnSwitch(data);
         },
       });
     } else {
@@ -306,7 +337,12 @@ export class InBattleScene extends Phaser.Scene {
       opponentDeckCardIds,
       gameDataFromAPI.opponent.partners,
     ).map((card, index) => {
-      const newCard = new InBattleCard(card, `temp_opp_${index}`, "deck", "opponent");
+      const newCard = new InBattleCard(
+        card,
+        `temp_opp_${index}`,
+        "deck",
+        "opponent",
+      );
       return newCard;
     });
 
@@ -416,14 +452,16 @@ export class InBattleScene extends Phaser.Scene {
       isOption: plainCard.isOption,
     }));
 
-    const opponentDeck: InBattleCardInterface[] = opponentDeckPlain.map((plainCard) => ({
-      ...plainCard,
-      uniqueId: plainCard.uniqueId,
-      position: plainCard.position,
-      owner: "opponent", // Always "opponent" for opponent's cards
-      isDigimon: plainCard.isDigimon,
-      isOption: plainCard.isOption,
-    }));
+    const opponentDeck: InBattleCardInterface[] = opponentDeckPlain.map(
+      (plainCard) => ({
+        ...plainCard,
+        uniqueId: plainCard.uniqueId,
+        position: plainCard.position,
+        owner: "opponent", // Always "opponent" for opponent's cards
+        isDigimon: plainCard.isDigimon,
+        isOption: plainCard.isOption,
+      }),
+    );
 
     // Apply partner corrections to both decks (preserve uniqueId, position, owner)
     const myCorrectedDeck = transformInBattleDeckWithCorrections(
@@ -469,14 +507,10 @@ export class InBattleScene extends Phaser.Scene {
 
   override update() {
     // Update FPS counter
-    if (this.fpsCounter) {
-      this.fpsCounter.updateFPS();
-    }
+    this.fpsCounter?.updateFPS();
 
     // Update BattleBoard
-    if (this.battleBoard) {
-      this.battleBoard.updateBoard();
-    }
+    this.battleBoard?.updateBoard();
 
     // Game loop - runs every frame
     // TODO: Update animations, check input, etc.

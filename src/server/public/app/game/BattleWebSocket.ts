@@ -15,6 +15,19 @@ import type {
   OpponentSelectingDigimonMessage,
   SetDigimonMessage,
   CardMovedMessage,
+  SelectDPPromptMessage,
+  DPSelectionWaitingMessage,
+  DPCardPlacedMessage,
+  DigivolveOptionPromptMessage,
+  DigivolveOptionWaitingMessage,
+  SupportCardPlacedMessage,
+  SupportCardNotApplicableMessage,
+  SelectDigivolveDigimonPromptMessage,
+  DigivolveDigimonWaitingMessage,
+  DigimonDigivolvedMessage,
+  DigivolvePhaseCompleteMessage,
+  TurnSwitchNotificationMessage,
+  TurnSwitchMessage,
 } from "@plugins/websocketBattle";
 
 /**
@@ -45,6 +58,22 @@ export interface BattleWebSocketHandlers {
   onOpen?: () => void;
   onClose?: () => void;
   onConnectionError?: (error: Error) => void;
+  // Digivolve Phase handlers
+  onSelectDPPrompt?: (data: SelectDPPromptMessage) => void;
+  onDPSelectionWaiting?: (data: DPSelectionWaitingMessage) => void;
+  onDPCardPlaced?: (data: DPCardPlacedMessage) => void;
+  onDigivolveOptionPrompt?: (data: DigivolveOptionPromptMessage) => void;
+  onDigivolveOptionWaiting?: (data: DigivolveOptionWaitingMessage) => void;
+  onSupportCardPlaced?: (data: SupportCardPlacedMessage) => void;
+  onSupportCardNotApplicable?: (data: SupportCardNotApplicableMessage) => void;
+  onSelectDigivolveDigimonPrompt?: (
+    data: SelectDigivolveDigimonPromptMessage,
+  ) => void;
+  onDigivolveDigimonWaiting?: (data: DigivolveDigimonWaitingMessage) => void;
+  onDigimonDigivolved?: (data: DigimonDigivolvedMessage) => void;
+  onDigivolvePhaseComplete?: (data: DigivolvePhaseCompleteMessage) => void;
+  onTurnSwitchNotification?: (data: TurnSwitchNotificationMessage) => void;
+  onTurnSwitch?: (data: TurnSwitchMessage) => void;
 }
 
 /**
@@ -169,13 +198,67 @@ export class BattleWebSocket {
         case "opponent_left":
           this.handlers.onOpponentLeft?.(message.message);
           // Emit event to EventBus for React to handle navigation
-          EventBus.emit('battle:opponent-left', { message: message.message });
+          EventBus.emit("battle:opponent-left", { message: message.message });
           break;
 
         case "error":
           this.handlers.onError?.(message.message);
           // Emit error event to EventBus
-          EventBus.emit('battle:error', { message: message.message });
+          EventBus.emit("battle:error", { message: message.message });
+          break;
+
+        // Digivolve Phase messages
+        case "select_dp_prompt":
+          this.handlers.onSelectDPPrompt?.(message);
+          break;
+
+        case "dp_selection_waiting":
+          this.handlers.onDPSelectionWaiting?.(message);
+          break;
+
+        case "dp_card_placed":
+          console.log("[WebSocket] Received dp_card_placed message:", message);
+          this.handlers.onDPCardPlaced?.(message);
+          break;
+
+        case "digivolve_option_prompt":
+          this.handlers.onDigivolveOptionPrompt?.(message);
+          break;
+
+        case "digivolve_option_waiting":
+          this.handlers.onDigivolveOptionWaiting?.(message);
+          break;
+
+        case "support_card_placed":
+          this.handlers.onSupportCardPlaced?.(message);
+          break;
+
+        case "support_card_not_applicable":
+          this.handlers.onSupportCardNotApplicable?.(message);
+          break;
+
+        case "select_digivolve_digimon_prompt":
+          this.handlers.onSelectDigivolveDigimonPrompt?.(message);
+          break;
+
+        case "digivolve_digimon_waiting":
+          this.handlers.onDigivolveDigimonWaiting?.(message);
+          break;
+
+        case "digimon_digivolved":
+          this.handlers.onDigimonDigivolved?.(message);
+          break;
+
+        case "digivolve_phase_complete":
+          this.handlers.onDigivolvePhaseComplete?.(message);
+          break;
+
+        case "turn_switch_notification":
+          this.handlers.onTurnSwitchNotification?.(message);
+          break;
+
+        case "turn_switch":
+          this.handlers.onTurnSwitch?.(message);
           break;
 
         default:
@@ -202,9 +285,10 @@ export class BattleWebSocket {
       console.error("❌ BattleWebSocket: Error:", error);
       this.isConnected = false;
       // WebSocket error events provide Event objects, convert to Error
-      const err = error instanceof Error
-        ? error
-        : new Error(`WebSocket error: ${error.type || 'Unknown'}`);
+      const err =
+        error instanceof Error
+          ? error
+          : new Error(`WebSocket error: ${error.type || "Unknown"}`);
       this.handlers.onConnectionError?.(err);
     });
 
@@ -232,7 +316,9 @@ export class BattleWebSocket {
    */
   selectTurnOrder(option: "Option A" | "Option B"): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
-      console.error("Cannot send turn selection: missing socketId, playerId, or roomId");
+      console.error(
+        "Cannot send turn selection: missing socketId, playerId, or roomId",
+      );
       return;
     }
 
@@ -271,7 +357,9 @@ export class BattleWebSocket {
    */
   sendInBattleReady(): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
-      console.error("Cannot send in_battle_ready: missing socketId, playerId, or roomId");
+      console.error(
+        "Cannot send in_battle_ready: missing socketId, playerId, or roomId",
+      );
       return;
     }
 
@@ -288,7 +376,9 @@ export class BattleWebSocket {
    */
   sendMulliganResponse(choice: "keep" | "redraw"): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
-      console.error("Cannot send mulligan_response: missing socketId, playerId, or roomId");
+      console.error(
+        "Cannot send mulligan_response: missing socketId, playerId, or roomId",
+      );
       return;
     }
 
@@ -306,7 +396,9 @@ export class BattleWebSocket {
    */
   sendActiveDigimonSelection(handSlot: number): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
-      console.error("Cannot send active_digimon_selected: missing socketId, playerId, or roomId");
+      console.error(
+        "Cannot send active_digimon_selected: missing socketId, playerId, or roomId",
+      );
       return;
     }
 
@@ -324,7 +416,9 @@ export class BattleWebSocket {
    */
   sendPreparationResponse(endPreparation: boolean): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
-      console.error("Cannot send preparation_response: missing socketId, playerId, or roomId");
+      console.error(
+        "Cannot send preparation_response: missing socketId, playerId, or roomId",
+      );
       return;
     }
 
@@ -334,6 +428,67 @@ export class BattleWebSocket {
       playerId: this.playerId,
       roomId: this.roomId,
       endPreparation: endPreparation,
+    });
+  }
+
+  /**
+   * Send DP card selection
+   */
+  sendDPCardSelection(handSlot: number): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send DP card selection: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "dp_card_selected",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      handSlot: handSlot,
+    });
+  }
+
+  /**
+   * Send digivolve option selection
+   */
+  sendDigivolveOptionSelection(handSlot: number): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send digivolve option selection: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "digivolve_option_selected",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      handSlot: handSlot,
+    });
+  }
+
+  /**
+   * Send digivolve digimon selection
+   */
+  sendDigivolveDigimonSelection(handSlot: number, activeSlot: number): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send digivolve digimon selection: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "digivolve_digimon_selected",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+      handSlot: handSlot,
+      activeSlot: activeSlot,
     });
   }
 

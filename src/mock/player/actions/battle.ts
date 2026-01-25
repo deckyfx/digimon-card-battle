@@ -282,6 +282,110 @@ export function createBattleConnectWorkflow(
               );
               break;
 
+            case "select_dp_prompt":
+              console.log(`   🃏 Select DP prompt received`);
+              console.log(
+                `   Selectable slots: ${message.selectableHandSlots.join(", ")}`,
+              );
+
+              // Pick randomly from offered positions
+              const randomDPIndex = Math.floor(
+                Math.random() * message.selectableHandSlots.length,
+              );
+              const selectedDPSlot = message.selectableHandSlots[randomDPIndex]!;
+
+              console.log(
+                `   🤖 Mock player randomly selects DP slot ${selectedDPSlot} (index ${randomDPIndex}/${message.selectableHandSlots.length - 1})`,
+              );
+
+              // Auto-respond after a short delay
+              setTimeout(() => {
+                if (ctx.battleSocketId) {
+                  battle.send({
+                    type: "dp_card_selected",
+                    socketId: ctx.battleSocketId,
+                    playerId: ctx.playerId!,
+                    roomId: ctx.roomId!,
+                    handSlot: selectedDPSlot,
+                  });
+                  console.log(`   📤 Sent dp_card_selected: slot ${selectedDPSlot}`);
+                }
+              }, MULLIGAN_RESPONSE_DELAY_MS);
+              break;
+
+            case "dp_selection_waiting":
+              console.log(`   ⏳ ${message.opponentName} is selecting DP card`);
+              break;
+
+            case "dp_card_placed":
+              console.log(
+                `   📥 DP card placed: hand-${message.handPosition - 1} → ${message.dpPosition}`,
+              );
+              console.log(`   DP Total: ${message.dpTotal}, Count: ${message.dpCount}`);
+              break;
+
+            case "digivolve_option_prompt":
+              console.log(`   🔄 Digivolve option prompt received`);
+              console.log(
+                `   Selectable slots: ${message.selectableHandSlots.join(", ")}`,
+              );
+              // Mock player doesn't auto-select digivolve options
+              break;
+
+            case "digivolve_option_waiting":
+              console.log(
+                `   ⏳ ${message.opponentName} is selecting digivolve option`,
+              );
+              break;
+
+            case "support_card_placed":
+              console.log(`   🎴 Support card placed from hand-${message.handPosition - 1}`);
+              break;
+
+            case "support_card_not_applicable":
+              console.log(`   ⚠️ Support card not applicable: ${message.reason}`);
+              break;
+
+            case "select_digivolve_digimon_prompt":
+              console.log(`   🦖 Select digivolve digimon prompt received`);
+              console.log(
+                `   Selectable hand slots: ${message.selectableHandSlots.join(", ")}`,
+              );
+              console.log(
+                `   Eligible active slots: ${message.eligibleActiveSlots.join(", ")}`,
+              );
+              // Mock player doesn't auto-digivolve
+              break;
+
+            case "digivolve_digimon_waiting":
+              console.log(
+                `   ⏳ ${message.opponentName} is selecting digimon to digivolve`,
+              );
+              break;
+
+            case "digimon_digivolved":
+              console.log(
+                `   🔥 Digimon digivolved: hand-${message.handPosition - 1} → active-${message.activePosition}`,
+              );
+              break;
+
+            case "digivolve_phase_complete":
+              console.log(`   ✅ Digivolve phase complete`);
+              break;
+
+            case "turn_switch_notification":
+              console.log(
+                `   🔄 Turn switch notification: ${message.opponentName} (${message.reason})`,
+              );
+              console.log(
+                `   ${message.receivingTurn ? "You get the turn!" : "Turn switches to opponent"}`,
+              );
+              break;
+
+            case "turn_switch":
+              console.log(`   🔄 Turn switched to: ${message.newTurnPlayer}`);
+              break;
+
             case "opponent_left":
               console.log(`   🚪 ${message.message}`);
               console.log("   Exiting MockPlayer...");

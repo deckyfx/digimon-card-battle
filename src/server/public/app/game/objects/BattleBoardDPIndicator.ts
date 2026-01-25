@@ -12,13 +12,13 @@ export interface DPIndicatorZone {
 
 /**
  * BattleBoardDPIndicator
- * Single DP indicator circle that can be filled/unfilled
+ * Single DP indicator square that can be filled/unfilled
  * Used to visualize DP count in active area (8 indicators total)
  */
 export class BattleBoardDPIndicator extends Phaser.GameObjects.Graphics {
   private zone: DPIndicatorZone;
   private filled: boolean = false;
-  private radius: number = 6;
+  private size: number = 10; // Square size
 
   /**
    * Create DP indicator
@@ -37,7 +37,7 @@ export class BattleBoardDPIndicator extends Phaser.GameObjects.Graphics {
   }
 
   /**
-   * Render the indicator circle
+   * Render the indicator square
    */
   private render(): void {
     this.clear();
@@ -45,14 +45,18 @@ export class BattleBoardDPIndicator extends Phaser.GameObjects.Graphics {
     const centerX = this.zone.x + this.zone.width / 2;
     const centerY = this.zone.y + this.zone.height / 2;
 
+    // Calculate top-left corner for centered square
+    const x = centerX - this.size / 2;
+    const y = centerY - this.size / 2;
+
     if (this.filled) {
-      // Filled circle (active DP)
-      this.fillStyle(0x00ff00, 1); // Green
-      this.fillCircle(centerX, centerY, this.radius);
+      // Filled square (active DP)
+      this.fillStyle(0xffffff, 1); // White
+      this.fillRect(x, y, this.size, this.size);
     } else {
-      // Empty circle (inactive DP)
+      // Empty square (inactive DP)
       this.fillStyle(0x666666, 1); // Gray
-      this.fillCircle(centerX, centerY, this.radius);
+      this.fillRect(x, y, this.size, this.size);
     }
   }
 

@@ -341,8 +341,8 @@ export const UI_ZONES = {
     cardInfoPosition: "top" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_1: {
-    x: 168, // 171 - 3
-    y: 425, // 427 - 2
+    x: 166,
+    y: 425,
     width: 14,
     height: 10,
     color: 0x1abc9c, // Turquoise
@@ -350,7 +350,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_2: {
-    x: 184, // 187 - 3
+    x: 182,
     y: 425,
     width: 14,
     height: 10,
@@ -359,7 +359,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_3: {
-    x: 200, // 203 - 3
+    x: 198,
     y: 425,
     width: 14,
     height: 10,
@@ -368,7 +368,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_4: {
-    x: 216, // 219 - 3
+    x: 214,
     y: 425,
     width: 14,
     height: 10,
@@ -377,8 +377,8 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_5: {
-    x: 168, // 171 - 3
-    y: 438, // 440 - 2
+    x: 166,
+    y: 438,
     width: 14,
     height: 10,
     color: 0x1abc9c,
@@ -386,7 +386,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_6: {
-    x: 184, // 187 - 3
+    x: 182,
     y: 438,
     width: 14,
     height: 10,
@@ -395,7 +395,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_7: {
-    x: 200, // 203 - 3
+    x: 198,
     y: 438,
     width: 14,
     height: 10,
@@ -404,7 +404,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_DP_INDICATOR_8: {
-    x: 216, // 219 - 3
+    x: 214,
     y: 438,
     width: 14,
     height: 10,
@@ -413,8 +413,8 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   PLAYER_ACTIVE_ATTACK_C: {
-    x: 315, // 318 - 5
-    y: 303, // 313 - 10
+    x: 315,
+    y: 303,
     width: 115,
     height: 33,
     color: 0xe74c3c, // Red
@@ -487,8 +487,8 @@ export const UI_ZONES = {
     cardInfoPosition: "top" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_1: {
-    x: 1041, // 1047 - 6
-    y: 425, // 427 - 2
+    x: 1039,
+    y: 425,
     width: 14,
     height: 10,
     color: 0x16a085, // Dark Turquoise
@@ -496,7 +496,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_2: {
-    x: 1057, // 1063 - 6
+    x: 1055,
     y: 425,
     width: 14,
     height: 10,
@@ -505,7 +505,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_3: {
-    x: 1073, // 1079 - 6
+    x: 1071,
     y: 425,
     width: 14,
     height: 10,
@@ -514,7 +514,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_4: {
-    x: 1089, // 1095 - 6
+    x: 1087,
     y: 425,
     width: 14,
     height: 10,
@@ -523,8 +523,8 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_5: {
-    x: 1041, // 1047 - 6
-    y: 438, // 440 - 2
+    x: 1039,
+    y: 438,
     width: 14,
     height: 10,
     color: 0x16a085,
@@ -532,7 +532,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_6: {
-    x: 1057, // 1063 - 6
+    x: 1055,
     y: 438,
     width: 14,
     height: 10,
@@ -541,7 +541,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_7: {
-    x: 1073, // 1079 - 6
+    x: 1071,
     y: 438,
     width: 14,
     height: 10,
@@ -550,7 +550,7 @@ export const UI_ZONES = {
     cardInfoPosition: "none" as CardInfoPosition,
   },
   OPPONENT_ACTIVE_DP_INDICATOR_8: {
-    x: 1089, // 1095 - 6
+    x: 1087,
     y: 438,
     width: 14,
     height: 10,

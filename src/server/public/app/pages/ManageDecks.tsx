@@ -9,6 +9,7 @@ import { MAX_COPIES_PER_CARD, DECK_SIZE } from "@constants/gameRules";
 import { CardView } from "@react-app/components/CardView";
 import { DeckColorBar } from "@react-app/components/DeckColorBar";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import type { MasterCard } from "@db/schema";
 
 /**
  * Manage Decks page
@@ -961,7 +962,7 @@ function DeckEditor({
  * Deck Card Item - Draggable card in the deck
  */
 interface DeckCardItemProps {
-  card: import("@db/schema").MasterCard;
+  card: MasterCard;
   index: number;
   onRemove: () => void;
 }
@@ -992,7 +993,7 @@ function DeckCardItem({ card, index, onRemove }: DeckCardItemProps) {
  * Available Card Item - Draggable available card
  */
 interface AvailableCardItemProps {
-  card: import("@db/schema").MasterCard;
+  card: MasterCard;
   inDeck: number;
   owned: number;
   canAdd: boolean;

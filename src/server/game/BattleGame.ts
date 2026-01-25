@@ -1,12 +1,16 @@
 import type { ElysiaWS } from "elysia/ws";
 import type { PlayerPartner, MasterCard } from "@db/schema";
 import { DeckStore } from "@dbstore/DeckStore";
-import { PlayerPartnerStore, type PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
+import {
+  PlayerPartnerStore,
+  type PlayerPartnerWithDetails,
+} from "@dbstore/PlayerPartnerStore";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import { InBattleCard, type InBattleCardType } from "./InBattleCard";
 import { PlayerCards } from "./PlayerCards";
 import type { CardPosition } from "./types";
+import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 
 /**
  * Battle game stages
@@ -167,6 +171,23 @@ export class BattleGame {
   private preparationConfirmationPlayerKey: PlayerKey | null = null;
   private preparationConfirmationHandSlot: number | null = null;
   private preparationConfirmationCard: InBattleCard | null = null;
+
+  // Digivolve phase state tracking
+  private digivolvePhaseState: {
+    currentSubPhase: "select_dp" | "use_option" | "select_digimon" | null;
+    dpSelectionPending: boolean;
+    optionSelectionPending: boolean;
+    digimonSelectionPending: boolean;
+    selectedOptionPosition: CardPosition | null;
+    selectedDPCard: { handSlot: number; dpSlot: CardPosition } | null;
+  } = {
+    currentSubPhase: null,
+    dpSelectionPending: false,
+    optionSelectionPending: false,
+    digimonSelectionPending: false,
+    selectedOptionPosition: null,
+    selectedDPCard: null,
+  };
 
   constructor(
     roomId: string,
@@ -971,7 +992,9 @@ export class BattleGame {
       if (selectedCard) {
         const moveResult = selectedCard.moveTo("active-0");
         if (!moveResult.success) {
-          console.error(`❌ Failed to move card to active: ${moveResult.error}`);
+          console.error(
+            `❌ Failed to move card to active: ${moveResult.error}`,
+          );
           return;
         }
       }
@@ -982,7 +1005,8 @@ export class BattleGame {
       this.preparationConfirmationHandSlot = null;
       this.preparationConfirmationCard = null;
 
-      // TODO: Proceed to next phase (DigivolvePhase)
+      // Proceed to Digivolve Phase
+      await this.phaseDigivolve();
     } else {
       // Player declines - reset stats only (card never moved on server)
       console.log(
@@ -1000,6 +1024,17 @@ export class BattleGame {
           return;
         }
       }
+
+      // Notify opponent that card is moving back from active to hand
+      const turnPlayer = this.getPlayerByKey(turn);
+      const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+      this.sendToPlayer(idlePlayer.playerId, {
+        type: "card_moved",
+        playerId: turnPlayer.playerId,
+        cardUniqueId: card.uniqueId,
+        fromPosition: "active-0",
+        toPosition: handPosition,
+      });
 
       // Clear preparation confirmation state
       this.preparationConfirmationPending = false;
@@ -1191,6 +1226,521 @@ export class BattleGame {
     } else {
       console.warn(`⚠️ Cannot send to ${playerId}: WebSocket not ready`);
     }
+  }
+
+  // =============================================================================
+  // DIGIVOLVE PHASE (3 Sub-Phases)
+  // =============================================================================
+
+  /**
+   * Digivolve Phase - Entry point after Preparation Phase
+   * Orchestrates 3 sub-phases: Select DP, Use Option, Select Digimon
+   */
+  private async phaseDigivolve(): Promise<void> {
+    console.log(`🔄 Starting Digivolve Phase for ${this.currentTurn}`);
+
+    // Initialize digivolve phase state
+    this.digivolvePhaseState.currentSubPhase = "select_dp";
+
+    // Sub-phase 1: Select DP Card
+    await this.subPhaseSelectDP();
+  }
+
+  /**
+   * Sub-Phase 1: Select DP Card
+   * Player places a Digimon card from hand into DP pile
+   */
+  private async subPhaseSelectDP(): Promise<void> {
+    const turn = this.currentTurn!;
+    const gameState = this.getGameState(turn);
+
+    // Check eligibility: hand has digimon cards AND DP pile < 8
+    const possibleDP = gameState.cards.getPossibleDP();
+    const hasDigimonInHand = possibleDP.length > 0;
+    const dpNotFull = gameState.cards.dpCount < 8;
+
+    if (!hasDigimonInHand || !dpNotFull) {
+      // Skip to next sub-phase
+      console.log(
+        `⏭️ Skipping DP selection (hasDigimon: ${hasDigimonInHand}, dpNotFull: ${dpNotFull})`,
+      );
+      await this.subPhaseUseDigivolveOption();
+      return;
+    }
+
+    // Send selection prompt to turn player
+    const turnPlayer = this.getPlayerByKey(turn);
+    const selectableSlots = possibleDP.map((pos) => {
+      const index = parseInt(pos.split("-")[1]!);
+      return index + 1; // Convert 0-indexed to 1-indexed
+    });
+
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "select_dp_prompt",
+      selectableHandSlots: selectableSlots,
+    });
+
+    // Notify opponent
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "dp_selection_waiting",
+      opponentName: turnPlayerData.displayName,
+    });
+
+    // Set flag
+    this.digivolvePhaseState.dpSelectionPending = true;
+  }
+
+  /**
+   * Handle DP card selection response from client
+   * Client has already animated the card, now move it server-side and notify opponent
+   */
+  async handleDPCardSelection(
+    playerId: string,
+    handSlot: number,
+  ): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for DP selection: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.dpSelectionPending) {
+      console.error(`❌ No DP selection pending`);
+      return;
+    }
+
+    const gameState = this.getGameState(turn);
+    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const card = gameState.cards.getCard(handPosition);
+
+    if (!card || card.type !== "digimon") {
+      console.error(`❌ Invalid card for DP: ${card?.number}`);
+      return;
+    }
+
+    // Find first available DP slot
+    const dpSlots: CardPosition[] = [
+      "dp-0",
+      "dp-1",
+      "dp-2",
+      "dp-3",
+      "dp-4",
+      "dp-5",
+      "dp-6",
+      "dp-7",
+    ];
+    const emptyDPSlot = dpSlots.find((pos) => !gameState.cards.getCard(pos));
+
+    if (!emptyDPSlot) {
+      console.error(`❌ No empty DP slot available`);
+      return;
+    }
+
+    // Move card from hand to DP pile (server-side state update)
+    const moveResult = card.moveTo(emptyDPSlot);
+    if (!moveResult.success) {
+      console.error(`❌ Failed to move card to DP: ${moveResult.error}`);
+      return;
+    }
+
+    // Calculate new DP total and count
+    const dpTotal = gameState.cards.getDPTotal();
+    const dpCount = gameState.cards.dpCount;
+
+    // Send confirmation to turn player (already animated, just confirm)
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "dp_card_placed",
+      handPosition: handSlot,
+      dpPosition: emptyDPSlot,
+      dpTotal: dpTotal,
+      dpCount: dpCount,
+    });
+
+    // Notify opponent about card movement
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "card_moved",
+      playerId: turnPlayer.playerId,
+      cardUniqueId: card.uniqueId,
+      fromPosition: handPosition,
+      toPosition: emptyDPSlot,
+    });
+
+    // Clear flag - ready for next phase
+    this.digivolvePhaseState.dpSelectionPending = false;
+
+    // Store the selection for reference
+    this.digivolvePhaseState.selectedDPCard = {
+      handSlot: handSlot,
+      dpSlot: emptyDPSlot,
+    };
+
+    // DO NOT proceed to next phase yet - wait for explicit signal
+
+    await this.subPhaseUseDigivolveOption();
+  }
+
+  /**
+   * Sub-Phase 2: Use Digivolve Option Card
+   * Player can play a digivolve support card from hand
+   */
+  private async subPhaseUseDigivolveOption(): Promise<void> {
+    const turn = this.currentTurn!;
+    const gameState = this.getGameState(turn);
+
+    // Check if hand has digivolve option cards
+    const possibleOptions = gameState.cards.getPossibleDigivolveOption();
+
+    if (possibleOptions.length === 0) {
+      // Skip to next sub-phase
+      console.log(`⏭️ Skipping digivolve option (no options in hand)`);
+      await this.subPhaseSelectDigivolveDigimon();
+      return;
+    }
+
+    // Send selection prompt to turn player
+    const turnPlayer = this.getPlayerByKey(turn);
+    const selectableSlots = possibleOptions.map((pos) => {
+      const index = parseInt(pos.split("-")[1]!);
+      return index + 1; // Convert 0-indexed to 1-indexed
+    });
+
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "digivolve_option_prompt",
+      selectableHandSlots: selectableSlots,
+    });
+
+    // Notify opponent
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "digivolve_option_waiting",
+      opponentName: turnPlayerData.displayName,
+    });
+
+    // Set flag
+    this.digivolvePhaseState.optionSelectionPending = true;
+  }
+
+  /**
+   * Handle digivolve option selection response from client
+   */
+  async handleDigivolveOptionSelection(
+    playerId: string,
+    handSlot: number,
+  ): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for option selection: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.optionSelectionPending) {
+      console.error(`❌ No option selection pending`);
+      return;
+    }
+
+    const gameState = this.getGameState(turn);
+    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const card = gameState.cards.getCard(handPosition);
+
+    if (!card || !isDigivolveOptionCard(card.number)) {
+      console.error(`❌ Invalid digivolve option card: ${card?.number}`);
+      return;
+    }
+
+    // Move card from hand to support
+    const moveResult = card.moveTo("support");
+    if (!moveResult.success) {
+      console.error(`❌ Failed to move card to support: ${moveResult.error}`);
+      return;
+    }
+
+    // Send confirmation to turn player
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "support_card_placed",
+      handPosition: handSlot,
+      cardData: card,
+    });
+
+    // Notify opponent about card movement
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "card_moved",
+      playerId: turnPlayer.playerId,
+      cardUniqueId: card.uniqueId,
+      fromPosition: handPosition,
+      toPosition: "support",
+    });
+
+    // Digivolve options are always not applicable for now
+    // Move card from support to trash immediately
+    const trashResult = card.moveTo("trash");
+    if (!trashResult.success) {
+      console.error(`❌ Failed to move card to trash: ${trashResult.error}`);
+      return;
+    }
+
+    // Send not applicable notification to both players
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "support_card_not_applicable",
+      reason: "Digivolve option effects not implemented yet",
+    });
+
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "card_moved",
+      playerId: turnPlayer.playerId,
+      cardUniqueId: card.uniqueId,
+      fromPosition: "support",
+      toPosition: "trash",
+    });
+
+    // Clear flag and proceed to next sub-phase
+    this.digivolvePhaseState.optionSelectionPending = false;
+    await this.subPhaseSelectDigivolveDigimon();
+  }
+
+  /**
+   * Sub-Phase 3: Select Digimon to Digivolve
+   * Player selects which active digimon to digivolve with which hand card
+   */
+  private async subPhaseSelectDigivolveDigimon(): Promise<void> {
+    const turn = this.currentTurn!;
+    const gameState = this.getGameState(turn);
+
+    // Get possible digivolve targets using existing logic
+    const possibleDigivolvePositions =
+      gameState.cards.getPossibleDigivolveDigimon();
+
+    if (possibleDigivolvePositions.length === 0) {
+      // No valid digivolution available, end phase
+      console.log(`⏭️ No valid digivolution available, ending Digivolve Phase`);
+      await this.completeDigivolvePhase();
+      return;
+    }
+
+    // Get eligible active digimon slots
+    const activeSlots: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const activePos = `active-${i}` as CardPosition;
+      const activeCard = gameState.cards.getCard(activePos);
+      if (activeCard && activeCard.type === "digimon") {
+        activeSlots.push(i);
+      }
+    }
+
+    // Send selection prompt to turn player
+    const turnPlayer = this.getPlayerByKey(turn);
+    const selectableSlots = possibleDigivolvePositions.map((pos) => {
+      const index = parseInt(pos.split("-")[1]!);
+      return index + 1; // Convert 0-indexed to 1-indexed
+    });
+
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "select_digivolve_digimon_prompt",
+      selectableHandSlots: selectableSlots,
+      eligibleActiveSlots: activeSlots,
+    });
+
+    // Notify opponent
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    const turnPlayerData = this.getPlayerDisplayData(turn);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "digivolve_digimon_waiting",
+      opponentName: turnPlayerData.displayName,
+    });
+
+    // Set flag
+    this.digivolvePhaseState.digimonSelectionPending = true;
+  }
+
+  /**
+   * Handle digivolve digimon selection response from client
+   */
+  async handleDigivolveDigimonSelection(
+    playerId: string,
+    handSlot: number,
+    activeSlot: number,
+  ): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for digivolve selection: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.digimonSelectionPending) {
+      console.error(`❌ No digivolve selection pending`);
+      return;
+    }
+
+    const gameState = this.getGameState(turn);
+    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const handCard = gameState.cards.getCard(handPosition);
+
+    if (!handCard || handCard.type !== "digimon") {
+      console.error(`❌ Invalid hand card for digivolve: ${handCard?.number}`);
+      return;
+    }
+
+    // Validate active slot
+    const activePosition = `active-${activeSlot}` as CardPosition;
+    const activeCard = gameState.cards.getCard(activePosition);
+
+    if (!activeCard || activeCard.type !== "digimon") {
+      console.error(`❌ Invalid active digimon at slot ${activeSlot}`);
+      return;
+    }
+
+    // TODO: Validate digivolution rules (DP requirements, specialty, level progression)
+    // For now, use existing getPossibleDigivolveDigimon logic
+
+    // Find the next available active slot for stacking
+    // Active slots stack in order: active-0, active-1, active-2
+    let targetActiveSlot: CardPosition | null = null;
+    for (let i = 0; i < 3; i++) {
+      const pos = `active-${i}` as CardPosition;
+      if (!gameState.cards.getCard(pos)) {
+        targetActiveSlot = pos;
+        break;
+      }
+    }
+
+    if (!targetActiveSlot) {
+      console.error(`❌ No available active slot for digivolution`);
+      return;
+    }
+
+    // Move hand card to active slot (stacking)
+    const moveResult = handCard.moveTo(targetActiveSlot);
+    if (!moveResult.success) {
+      console.error(`❌ Failed to move card to active: ${moveResult.error}`);
+      return;
+    }
+
+    // Send confirmation to turn player
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "digimon_digivolved",
+      handPosition: handSlot,
+      activePosition: activeSlot,
+      cardData: handCard,
+    });
+
+    // Notify opponent about card movement
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "card_moved",
+      playerId: turnPlayer.playerId,
+      cardUniqueId: handCard.uniqueId,
+      fromPosition: handPosition,
+      toPosition: targetActiveSlot,
+    });
+
+    // Clear flag and complete phase
+    this.digivolvePhaseState.digimonSelectionPending = false;
+    await this.completeDigivolvePhase();
+  }
+
+  /**
+   * Complete Digivolve Phase and check for turn switch
+   */
+  private async completeDigivolvePhase(): Promise<void> {
+    console.log(`✅ Digivolve Phase complete`);
+
+    // Reset digivolve phase state
+    this.digivolvePhaseState = {
+      currentSubPhase: null,
+      dpSelectionPending: false,
+      optionSelectionPending: false,
+      digimonSelectionPending: false,
+      selectedOptionPosition: null,
+      selectedDPCard: null,
+    };
+
+    // Send phase complete notification to both players
+    const turnPlayer = this.getPlayerByKey(this.currentTurn!);
+    const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+
+    this.sendToPlayer(turnPlayer.playerId, {
+      type: "digivolve_phase_complete",
+    });
+
+    this.sendToPlayer(idlePlayer.playerId, {
+      type: "digivolve_phase_complete",
+    });
+
+    // Check if opponent has active digimon
+    const idleGameState = this.getGameState(this.idleTurn!);
+    const opponentHasActiveDigimon =
+      idleGameState.cards.getTopActiveDigimon() !== undefined;
+
+    if (!opponentHasActiveDigimon) {
+      // Notify current turn player about why turn is switching
+      console.log(`🔄 Opponent has no active digimon, switching turns`);
+
+      const turnPlayer = this.getPlayerByKey(this.currentTurn!);
+      const idlePlayer = this.getPlayerByKey(this.idleTurn!);
+      const idlePlayerData = this.getPlayerDisplayData(this.idleTurn!);
+
+      // Send notification to current turn player (losing turn)
+      this.sendToPlayer(turnPlayer.playerId, {
+        type: "turn_switch_notification",
+        opponentName: idlePlayerData.displayName,
+        reason: "no_active_digimon",
+        receivingTurn: false, // Current player is LOSING the turn
+      });
+
+      // Also notify idle player (receiving turn)
+      this.sendToPlayer(idlePlayer.playerId, {
+        type: "turn_switch_notification",
+        opponentName: this.getPlayerDisplayData(this.currentTurn!).displayName,
+        reason: "no_active_digimon",
+        receivingTurn: true, // Idle player is GETTING the turn
+      });
+
+      // Switch turns
+      await this.switchTurn();
+    } else {
+      // Proceed to next phase (TODO: implement next phase)
+      // TODO: implement next phase
+      console.log(`⏭️ Proceeding to next phase (not implemented yet)`);
+    }
+  }
+
+  /**
+   * Switch turn to other player
+   */
+  private async switchTurn(): Promise<void> {
+    // Swap current turn
+    const oldTurn = this.currentTurn!;
+    this.currentTurn = this.currentTurn === P1 ? P2 : P1;
+    this.idleTurn = this.idleTurn === P1 ? P2 : P1;
+
+    const newTurnPlayer = this.getPlayerByKey(this.currentTurn);
+
+    // Notify both players
+    this.sendToPlayer(this.state.player1.playerId, {
+      type: "turn_switch",
+      newTurnPlayer: newTurnPlayer.playerId,
+    });
+
+    this.sendToPlayer(this.state.player2.playerId, {
+      type: "turn_switch",
+      newTurnPlayer: newTurnPlayer.playerId,
+    });
+
+    // Start drawing phase for new turn player
+    console.log(
+      `🎲 Turn switched to ${this.currentTurn}, starting drawing phase`,
+    );
+    await this.phaseDrawing();
   }
 
   /**
