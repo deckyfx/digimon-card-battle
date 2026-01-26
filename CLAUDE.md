@@ -13,28 +13,57 @@ For more information, read the Bun API docs in `node_modules/bun-types/docs/**.m
 - **ALWAYS infer query types from schema** - Use `Static<typeof schemaName.query>` from Elysia to infer TypeScript types from TypeBox schemas instead of manually defining interfaces.
 - **ALWAYS use Store classes for database operations** - Use Store classes from `@dbstore/` for all database operations instead of direct SQL queries. Stores provide business logic, validation, and single source of truth.
 
+## Battle System Architecture
+
+**IMPORTANT**: Before implementing any new battle phases or card interactions, read the comprehensive documentation:
+
+📖 **[Server-Client Card Data Flow Documentation](docs/SERVER_CLIENT_CARD_FLOW.md)**
+
+This documentation defines:
+- **Server as Source of Truth** pattern for game state management
+- **Client as Presentation Layer** pattern for animations and UI
+- **Tentative Move with Confirmation** pattern for user actions
+- **Position Management** rules and validation
+- **Stat Modification** handling and reset patterns
+- **Animation Queue** system for sequential effects
+- **Message Flow Patterns** for all phase types
+- **Error Handling** guidelines for robustness
+
+**Key Principles**:
+1. Server validates all moves and owns card positions
+2. Client animates tentatively before server confirms
+3. Stats are calculated server-side, never client-side
+4. Use typed WebSocket messages from schema (single source of truth)
+5. Always reset stats by reloading from database + applying partner corrections
+
+**For New Phase Implementation**:
+- Follow Pattern 1 (Immediate) for simple state changes (draw, discard)
+- Follow Pattern 2 (Tentative) for user confirmations (digivolve, attack)
+- Follow Pattern 3 (Observer) for opponent notifications
+- See phase-specific examples: Mulligan, Active Selection, Digivolve, Attack
+
 ## Card Display Logic
 
 The `CardImage` component (`src/server/public/app/components/CardImage.tsx`) handles card image rendering with badges and icons. This logic is based on `legacy/src/webgl/objects/Card.ts`.
 
 ### Badge Logic (Top-Left Corner)
 - **Option cards**: No badge displayed
-- **Partner cards**: Display "Rp" badge (`/assets/images/icons/badge-rp.svg`)
-- **Regular Digimon cards**: Display level-based badge (R, C, U, A) from `/assets/images/icons/badge-{level}.svg`
+- **Partner cards**: Display "Rp" badge (`/assets/icons/badge-rp.svg`)
+- **Regular Digimon cards**: Display level-based badge (R, C, U, A) from `/assets/icons/badge-{level}.svg`
 
 ### Icon Logic (Top-Right Corner)
-- **Digivolve options**: Display digivolve icon (`/assets/images/icons/icon-digivolve.svg`)
+- **Digivolve options**: Display digivolve icon (`/assets/icons/icon-digivolve.svg`)
   - Detected by: `card.type === "option"` AND `card.name` contains "digivolve"
-- **Regular options**: Display option icon (`/assets/images/icons/icon-option.svg`)
+- **Regular options**: Display option icon (`/assets/icons/icon-option.svg`)
 - **Digimon cards**: Display specialty icon based on `card.specialty`:
-  - Fire → `/assets/images/icons/icon-fire.svg`
-  - Ice → `/assets/images/icons/icon-ice.svg`
-  - Nature → `/assets/images/icons/icon-nature.svg`
-  - Dark/Darkness → `/assets/images/icons/icon-darkness.svg`
-  - Rare → `/assets/images/icons/icon-rare.svg`
+  - Fire → `/assets/icons/icon-fire.svg`
+  - Ice → `/assets/icons/icon-ice.svg`
+  - Nature → `/assets/icons/icon-nature.svg`
+  - Dark/Darkness → `/assets/icons/icon-darkness.svg`
+  - Rare → `/assets/icons/icon-rare.svg`
 
 ### Available Icon Assets
-Located in `/src/server/public/assets/images/icons/`:
+Located in `/src/server/public/assets/icons/`:
 - Badges: `badge-r.svg`, `badge-c.svg`, `badge-u.svg`, `badge-a.svg`, `badge-rp.svg`
 - Icons: `icon-fire.svg`, `icon-ice.svg`, `icon-nature.svg`, `icon-darkness.svg`, `icon-rare.svg`, `icon-digivolve.svg`, `icon-option.svg`
 - Selection badges: `badge-select-ok.svg`, `badge-select-half.svg`, `badge-select-quarter.svg`

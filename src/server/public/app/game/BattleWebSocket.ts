@@ -452,6 +452,25 @@ export class BattleWebSocket {
   }
 
   /**
+   * Send DP selection skip
+   */
+  sendDPSelectionSkip(): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send DP selection skip: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "dp_selection_skip",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
+    });
+  }
+
+  /**
    * Send digivolve option selection
    */
   sendDigivolveOptionSelection(handSlot: number): void {
@@ -468,6 +487,25 @@ export class BattleWebSocket {
       playerId: this.playerId,
       roomId: this.roomId,
       handSlot: handSlot,
+    });
+  }
+
+  /**
+   * Send digivolve option skip
+   */
+  sendDigivolveOptionSkip(): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send digivolve option skip: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "digivolve_option_skip",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
     });
   }
 
@@ -489,6 +527,25 @@ export class BattleWebSocket {
       roomId: this.roomId,
       handSlot: handSlot,
       activeSlot: activeSlot,
+    });
+  }
+
+  /**
+   * Send digivolve digimon skip
+   */
+  sendDigivolveDigimonSkip(): void {
+    if (!this.socketId || !this.playerId || !this.roomId) {
+      console.error(
+        "Cannot send digivolve digimon skip: missing socketId, playerId, or roomId",
+      );
+      return;
+    }
+
+    this.send({
+      type: "digivolve_digimon_skip",
+      socketId: this.socketId,
+      playerId: this.playerId,
+      roomId: this.roomId,
     });
   }
 
