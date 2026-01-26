@@ -10,11 +10,7 @@ import type { CardOwner, CardPosition } from "@game/types";
 import type {
   GameData,
   AnimationEvent,
-  CardDrawnData,
-  CardDiscardedData,
-  MulliganPromptData,
   SelectActiveDigimonData,
-  TurnSwitchNotificationData,
 } from "./BattleBoardTypes";
 import type {
   CardDrawnMessage,
@@ -364,7 +360,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Animate card draw from deck to hand
    * @param data - Card draw data
    */
-  private async animateCardDraw(data: CardDrawnData): Promise<void> {
+  private async animateCardDraw(data: CardDrawnMessage): Promise<void> {
     const { playerId, cardUniqueId, handSlot } = data;
 
     if (!this.gameData) {
@@ -397,7 +393,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Animate card discard from hand to trash
    * @param data - Card discard data
    */
-  private async animateCardDiscard(data: CardDiscardedData): Promise<void> {
+  private async animateCardDiscard(data: CardDiscardedMessage): Promise<void> {
     const { playerId, cardUniqueId, handSlot } = data;
 
     if (!this.gameData) {
@@ -1846,11 +1842,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueCardDraw(data: CardDrawnMessage): void {
     const event: AnimationEvent = {
       type: "card_drawn",
-      data: {
-        playerId: data.playerId,
-        cardUniqueId: data.cardUniqueId,
-        handSlot: data.handSlot,
-      } as CardDrawnData,
+      data: data,
     };
     this.animationQueue.push(event);
   }
@@ -1862,11 +1854,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueCardDiscard(data: CardDiscardedMessage): void {
     const event: AnimationEvent = {
       type: "card_discarded",
-      data: {
-        playerId: data.playerId,
-        cardUniqueId: data.cardUniqueId,
-        handSlot: data.handSlot,
-      } as CardDiscardedData,
+      data: data,
     };
     this.animationQueue.push(event);
   }
@@ -1878,10 +1866,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueMulliganPrompt(data: MulliganPromptMessage): void {
     const event: AnimationEvent = {
       type: "mulligan_prompt",
-      data: {
-        question: data.question,
-        buttons: data.buttons,
-      } as MulliganPromptData,
+      data: data,
     };
     this.animationQueue.push(event);
   }
@@ -1893,9 +1878,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public queueSelectActiveDigimon(data: SelectActiveDigimonMessage): void {
     const event: AnimationEvent = {
       type: "select_active_digimon",
-      data: {
-        selectableHandSlots: data.selectableHandSlots,
-      } as SelectActiveDigimonData,
+      data: data,
     };
     this.animationQueue.push(event);
   }
@@ -1915,10 +1898,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   /**
    * Handle select active digimon from queue (after animations complete)
    * Adds 500ms delay to ensure tweens are fully finished and transform matrix settled
-   * @param data - Select active digimon data
+   * @param data - Select active digimon message
    */
   private async handleSelectActiveDigimonQueued(
-    data: SelectActiveDigimonData,
+    data: SelectActiveDigimonMessage,
   ): Promise<void> {
     // Wait 500ms for tweens to fully complete and transform matrix to settle
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -1940,7 +1923,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     try {
       switch (event.type) {
         case "card_drawn":
-          await this.animateCardDraw(event.data as CardDrawnData);
+          await this.animateCardDraw(event.data);
           break;
 
         case "card_played":
@@ -1960,31 +1943,27 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           break;
 
         case "card_discarded":
-          await this.animateCardDiscard(event.data as CardDiscardedData);
+          await this.animateCardDiscard(event.data);
           break;
 
         case "mulligan_prompt":
-          await this.showMulliganPrompt(event.data as MulliganPromptData);
+          await this.showMulliganPrompt(event.data);
           break;
 
         case "select_active_digimon":
-          await this.handleSelectActiveDigimonQueued(
-            event.data as SelectActiveDigimonData,
-          );
+          await this.handleSelectActiveDigimonQueued(event.data);
           break;
 
         case "dp_card_placed":
-          await this.handleDPCardPlaced(event.data as DPCardPlacedMessage);
+          await this.handleDPCardPlaced(event.data);
           break;
 
         case "turn_switch_notification":
-          await this.showTurnSwitchNotification(
-            event.data as TurnSwitchNotificationData,
-          );
+          await this.showTurnSwitchNotification(event.data);
           break;
 
         case "card_moved":
-          await this.animateOpponentCardMove(event.data as CardMovedMessage);
+          await this.animateOpponentCardMove(event.data);
           break;
 
         default:
@@ -2001,7 +1980,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Show mulligan prompt with buttons
    * @param data - Mulligan prompt data
    */
-  private async showMulliganPrompt(data: MulliganPromptData): Promise<void> {
+  private async showMulliganPrompt(data: MulliganPromptMessage): Promise<void> {
     const { question, buttons } = data;
 
     // Update phase info
@@ -2678,7 +2657,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * @param data - Turn switch notification data
    */
   private async showTurnSwitchNotification(
-    data: TurnSwitchNotificationData,
+    data: TurnSwitchNotificationMessage,
   ): Promise<void> {
     console.log(`🔄 Turn switch notification: ${data.reason}`);
 
@@ -2733,11 +2712,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   ): void {
     const event: AnimationEvent = {
       type: "turn_switch_notification",
-      data: {
-        opponentName: data.opponentName,
-        reason: data.reason,
-        receivingTurn: data.receivingTurn,
-      } as TurnSwitchNotificationData,
+      data: data,
     };
     this.animationQueue.push(event);
   }

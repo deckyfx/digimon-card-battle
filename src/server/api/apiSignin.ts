@@ -63,14 +63,16 @@ export const apiSignin = async ({
       let banMessage = `Your account has been banned. Reason: ${reason}`;
 
       if (bannedUntil) {
-        const untilDate = bannedUntil instanceof Date ? bannedUntil : new Date(bannedUntil);
+        const untilDate =
+          bannedUntil instanceof Date ? bannedUntil : new Date(bannedUntil);
         const now = new Date();
 
         if (untilDate > now) {
           banMessage += ` (Until: ${untilDate.toLocaleDateString()})`;
         } else {
           // Ban has expired but not yet cleared
-          banMessage = "Your account ban has expired. Please contact an administrator.";
+          banMessage =
+            "Your account ban has expired. Please contact an administrator.";
         }
       } else {
         banMessage += " (Permanent)";

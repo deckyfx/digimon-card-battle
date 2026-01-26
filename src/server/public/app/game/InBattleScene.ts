@@ -11,6 +11,10 @@ import type { InBattleCardInterface } from "@game/types";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { InBattleCard } from "@game/InBattleCard";
 import { PlayerCards } from "@game/PlayerCards";
+import type {
+  InBattleCard as InBattleCardWS,
+  BattleStartMessage,
+} from "@plugins/websocketBattle";
 
 /**
  * Resolve card data with partner corrections applied
@@ -150,7 +154,7 @@ export class InBattleScene extends Phaser.Scene {
     super({ key: "InBattleScene" });
   }
 
-  init(data: { battleWS: BattleWebSocket; battleStartData?: any }) {
+  init(data: { battleWS: BattleWebSocket; battleStartData?: BattleStartMessage }) {
     // Receive WebSocket and battle start data from PreBattleScene
     this.battleWS = data.battleWS;
 
@@ -174,7 +178,7 @@ export class InBattleScene extends Phaser.Scene {
             data.player2Cards,
           );
         },
-        onInBattleWaiting: (message) => {
+        onInBattleWaiting: (_message) => {
           // Waiting for opponent
         },
         onCardDrawn: (data) => {
@@ -368,60 +372,20 @@ export class InBattleScene extends Phaser.Scene {
     this.battleBoard!.setGameData(transformedGameData);
   }
 
-  handleServerMessage(message: any) {
-    switch (message.type) {
-      case "game_state_init":
-        this.handleGameStateInit(
-          message.player1Id,
-          message.player1Cards,
-          message.player2Id,
-          message.player2Cards,
-        );
-        break;
-
-      case "turn_start":
-        // TODO: Update UI, enable/disable actions
-        break;
-
-      case "card_played":
-        // TODO: Animate card play
-        break;
-
-      case "attack":
-        // TODO: Animate attack
-        break;
-
-      case "damage":
-        // TODO: Update HP, animate damage
-        break;
-
-      case "battle_end":
-        // Transition to PostBattleScene
-        this.time.delayedCall(2000, () => {
-          this.transitionToPostBattle(message.data);
-        });
-        break;
-
-      case "error":
-        console.error("❌ Server error:", message.message);
-        break;
-    }
-  }
-
   /**
    * Handle game state initialization from server
-   * Receives shuffled decks as plain objects from WebSocket and converts to class instances
+   * Receives shuffled decks from WebSocket and converts to InBattleCard class instances
    *
    * @param player1Id - Player 1's ID
-   * @param player1Cards - Player 1's shuffled cards (plain objects from WebSocket)
+   * @param player1Cards - Player 1's shuffled cards (InBattleCard from WebSocket schema)
    * @param player2Id - Player 2's ID
-   * @param player2Cards - Player 2's shuffled cards (plain objects from WebSocket)
+   * @param player2Cards - Player 2's shuffled cards (InBattleCard from WebSocket schema)
    */
   handleGameStateInit(
     player1Id: string,
-    player1Cards: any[],
-    player2Id: string,
-    player2Cards: any[],
+    player1Cards: InBattleCardWS[],
+    _player2Id: string,
+    player2Cards: InBattleCardWS[],
   ): void {
     // Get game data from registry
     const gameDataFromAPI = this.registry.get("gameData") as

@@ -4,6 +4,8 @@ import { TurnCard } from "./objects/TurnCard";
 import { SHOW_FPS_COUNTER } from "./config";
 import { FPSCounter } from "./objects/FPSCounter";
 import { FONTS } from "./loaders/fontAssets";
+import type { BattleArenaData } from "@react-app/pages/BattleArena";
+import type { BattleStartMessage } from "@plugins/websocketBattle";
 
 /**
  * Enable/disable randomize of turn selection
@@ -21,7 +23,7 @@ export class PreBattleScene extends Phaser.Scene {
   private statusIcon: Phaser.GameObjects.Text | null = null;
   private statusText: Phaser.GameObjects.Text | null = null;
   private playerId: string | null = null;
-  private battleData: any = null;
+  private battleData: BattleArenaData | null = null;
   private isInitialized: boolean = false; // Guard against duplicate initialization
 
   // Turn selection UI
@@ -46,7 +48,7 @@ export class PreBattleScene extends Phaser.Scene {
   private player2Turn: "1st" | "2nd" | null = null;
 
   // Battle start data to pass to InBattleScene
-  private battleStartData: any = null;
+  private battleStartData: BattleStartMessage | null = null;
 
   constructor() {
     super({ key: "PreBattleScene" });
@@ -328,7 +330,6 @@ export class PreBattleScene extends Phaser.Scene {
       },
 
       onBattleStart: (data) => {
-
         // Store battle start data to pass to InBattleScene
         this.battleStartData = data;
 

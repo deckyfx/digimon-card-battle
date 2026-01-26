@@ -27,7 +27,7 @@
     "logixlysia": "^6.1.0",
     "nanoid": "^5.1.6",
     "phaser": "^3.90.0",
-    "pino": "^10.2.1",
+    "pino": "^10.3.0",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-router-dom": "^7.12.0",

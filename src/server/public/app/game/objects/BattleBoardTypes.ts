@@ -1,5 +1,14 @@
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import type { PlayerCards } from "@game/PlayerCards";
+import type {
+  CardDrawnMessage,
+  CardDiscardedMessage,
+  MulliganPromptMessage,
+  SelectActiveDigimonMessage,
+  TurnSwitchNotificationMessage,
+  DPCardPlacedMessage,
+  CardMovedMessage,
+} from "@plugins/websocketBattle";
 
 /**
  * Game data structure from API (relative perspective)
@@ -75,38 +84,86 @@ export type AnimationEventType =
   | "card_moved";
 
 /**
- * Animation event for queue system
+ * Specific animation event types with properly typed data
+ * Uses WebSocket message types for type safety
  */
-export interface AnimationEvent {
-  type: AnimationEventType;
-  data: any; // Event-specific data
-}
+type CardDrawnEvent = {
+  type: "card_drawn";
+  data: CardDrawnMessage;
+};
+
+type CardPlayedEvent = {
+  type: "card_played";
+  data: CardPlayedData;
+};
+
+type CardAttackedEvent = {
+  type: "card_attacked";
+  data: CardAttackedData;
+};
+
+type CardDamagedEvent = {
+  type: "card_damaged";
+  data: CardDamagedData;
+};
+
+type CardDestroyedEvent = {
+  type: "card_destroyed";
+  data: CardDestroyedData;
+};
+
+type CardDiscardedEvent = {
+  type: "card_discarded";
+  data: CardDiscardedMessage;
+};
+
+type MulliganPromptEvent = {
+  type: "mulligan_prompt";
+  data: MulliganPromptMessage;
+};
+
+type SelectActiveDigimonEvent = {
+  type: "select_active_digimon";
+  data: SelectActiveDigimonMessage;
+};
+
+type DPCardPlacedEvent = {
+  type: "dp_card_placed";
+  data: DPCardPlacedMessage;
+};
+
+type TurnSwitchNotificationEvent = {
+  type: "turn_switch_notification";
+  data: TurnSwitchNotificationMessage;
+};
+
+type CardMovedEvent = {
+  type: "card_moved";
+  data: CardMovedMessage;
+};
 
 /**
- * Card drawn animation data
+ * Animation event for queue system (discriminated union)
+ * Use Extract to get type-safe event data based on event type
+ *
+ * Example usage:
+ * ```typescript
+ * type CardDrawnEvent = Extract<AnimationEvent, { type: "card_drawn" }>;
+ * const event: CardDrawnEvent = { type: "card_drawn", data: { playerId: "1", cardUniqueId: "abc", handSlot: 0 } };
+ * ```
  */
-export interface CardDrawnData {
-  playerId: string;
-  cardUniqueId: string;
-  handSlot: number;
-}
-
-/**
- * Card discarded animation data
- */
-export interface CardDiscardedData {
-  playerId: string;
-  cardUniqueId: string;
-  handSlot: number;
-}
-
-/**
- * Mulligan prompt data
- */
-export interface MulliganPromptData {
-  question: string;
-  buttons: string[];
-}
+export type AnimationEvent =
+  | CardDrawnEvent
+  | CardPlayedEvent
+  | CardAttackedEvent
+  | CardDamagedEvent
+  | CardDestroyedEvent
+  | CardDiscardedEvent
+  | MulliganPromptEvent
+  | SelectActiveDigimonEvent
+  | DPCardPlacedEvent
+  | TurnSwitchNotificationEvent
+  | CardMovedEvent;
 
 /**
  * Select active digimon data
@@ -116,10 +173,32 @@ export interface SelectActiveDigimonData {
 }
 
 /**
- * Turn switch notification data
+ * Card played animation data (placeholder for future implementation)
  */
-export interface TurnSwitchNotificationData {
-  opponentName: string;
-  reason: string;
-  receivingTurn: boolean;
+export interface CardPlayedData {
+  playerId: string;
+  cardUniqueId: string;
+}
+
+/**
+ * Card attacked animation data (placeholder for future implementation)
+ */
+export interface CardAttackedData {
+  attackerId: string;
+  targetId: string;
+}
+
+/**
+ * Card damaged animation data (placeholder for future implementation)
+ */
+export interface CardDamagedData {
+  cardUniqueId: string;
+  damage: number;
+}
+
+/**
+ * Card destroyed animation data (placeholder for future implementation)
+ */
+export interface CardDestroyedData {
+  cardUniqueId: string;
 }

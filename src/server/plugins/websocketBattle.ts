@@ -167,6 +167,12 @@ const inBattleCardSchema = t.Object({
   isOption: t.Boolean(), // Computed: type === "option"
 });
 
+/**
+ * Type definition for InBattleCard (derived from schema)
+ * Use this type in client-side code for type safety
+ */
+export type InBattleCard = Static<typeof inBattleCardSchema>;
+
 const outgoingSchemas = {
   connected: t.Object({
     type: t.Literal("connected"),

@@ -14,6 +14,14 @@ import { FPSCounter } from "./objects/FPSCounter";
 import { cardData } from "./loaders/cardDataLoader";
 import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import type { apiBattleSchemas } from "@api/apiBattle";
+import type { Static } from "elysia";
+
+// Infer the game data type from the API schema
+type GameDataResponse = Static<
+  typeof apiBattleSchemas.getGameData.response["200"]
+>;
+type GameData = GameDataResponse["data"];
 
 /**
  * PreloadScene
@@ -32,7 +40,7 @@ export class PreloadScene extends Phaser.Scene {
   private gameDataLoaded = false;
 
   // Game data (shared between scenes via registry)
-  private gameData: any = null;
+  private gameData: GameData | null = null;
 
   constructor() {
     super({ key: "PreloadScene" });
