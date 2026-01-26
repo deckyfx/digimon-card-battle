@@ -69,12 +69,24 @@ const incomingSchemas = {
     roomId: t.String(),
     handSlot: t.Number(), // 1-4 (1-indexed)
   }),
+  dpSelectionSkip: t.Object({
+    type: t.Literal("dp_selection_skip"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
+  }),
   digivolveOptionSelected: t.Object({
     type: t.Literal("digivolve_option_selected"),
     socketId: t.String(),
     playerId: t.String(),
     roomId: t.String(),
     handSlot: t.Number(), // 1-4 (1-indexed)
+  }),
+  digivolveOptionSkip: t.Object({
+    type: t.Literal("digivolve_option_skip"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
   }),
   digivolveDigimonSelected: t.Object({
     type: t.Literal("digivolve_digimon_selected"),
@@ -83,6 +95,12 @@ const incomingSchemas = {
     roomId: t.String(),
     handSlot: t.Number(), // 1-4 (1-indexed)
     activeSlot: t.Number(), // 0-2 (0-indexed)
+  }),
+  digivolveDigimonSkip: t.Object({
+    type: t.Literal("digivolve_digimon_skip"),
+    socketId: t.String(),
+    playerId: t.String(),
+    roomId: t.String(),
   })
 } as const;
 
@@ -96,8 +114,11 @@ const battleMessageSchema = t.Union([
   incomingSchemas.activeDigimonSelected,
   incomingSchemas.preparationResponse,
   incomingSchemas.dpCardSelected,
+  incomingSchemas.dpSelectionSkip,
   incomingSchemas.digivolveOptionSelected,
-  incomingSchemas.digivolveDigimonSelected
+  incomingSchemas.digivolveOptionSkip,
+  incomingSchemas.digivolveDigimonSelected,
+  incomingSchemas.digivolveDigimonSkip
 ]);
 
 // ============================================

@@ -1385,6 +1385,33 @@ export class BattleGame {
   }
 
   /**
+   * Handle DP selection skip response from client
+   * Player chooses not to add a DP card and proceeds to next phase
+   */
+  async handleDPSelectionSkip(playerId: string): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for DP selection skip: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.dpSelectionPending) {
+      console.error(`❌ No DP selection pending`);
+      return;
+    }
+
+    console.log(`⏭️ Player ${turn} skipped DP selection`);
+
+    // Clear flag - ready for next phase
+    this.digivolvePhaseState.dpSelectionPending = false;
+
+    // Proceed to next sub-phase without adding DP card
+    await this.subPhaseUseDigivolveOption();
+  }
+
+  /**
    * Sub-Phase 2: Use Digivolve Option Card
    * Player can play a digivolve support card from hand
    */
@@ -1503,6 +1530,33 @@ export class BattleGame {
 
     // Clear flag and proceed to next sub-phase
     this.digivolvePhaseState.optionSelectionPending = false;
+    await this.subPhaseSelectDigivolveDigimon();
+  }
+
+  /**
+   * Handle digivolve option selection skip response from client
+   * Player chooses not to use a digivolve option and proceeds to next phase
+   */
+  async handleDigivolveOptionSkip(playerId: string): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for option skip: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.optionSelectionPending) {
+      console.error(`❌ No option selection pending`);
+      return;
+    }
+
+    console.log(`⏭️ Player ${turn} skipped digivolve option`);
+
+    // Clear flag - ready for next phase
+    this.digivolvePhaseState.optionSelectionPending = false;
+
+    // Proceed to next sub-phase without using option card
     await this.subPhaseSelectDigivolveDigimon();
   }
 
@@ -1645,6 +1699,33 @@ export class BattleGame {
 
     // Clear flag and complete phase
     this.digivolvePhaseState.digimonSelectionPending = false;
+    await this.completeDigivolvePhase();
+  }
+
+  /**
+   * Handle digivolve digimon selection skip response from client
+   * Player chooses not to digivolve and completes the digivolve phase
+   */
+  async handleDigivolveDigimonSkip(playerId: string): Promise<void> {
+    const turn = this.currentTurn!;
+    const turnPlayer = this.getPlayerByKey(turn);
+
+    if (turnPlayer.playerId !== playerId) {
+      console.error(`❌ Invalid player for digivolve skip: ${playerId}`);
+      return;
+    }
+
+    if (!this.digivolvePhaseState.digimonSelectionPending) {
+      console.error(`❌ No digivolve selection pending`);
+      return;
+    }
+
+    console.log(`⏭️ Player ${turn} skipped digivolve digimon`);
+
+    // Clear flag - ready to complete phase
+    this.digivolvePhaseState.digimonSelectionPending = false;
+
+    // Complete phase without digivolving
     await this.completeDigivolvePhase();
   }
 

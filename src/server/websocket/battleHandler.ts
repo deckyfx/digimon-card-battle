@@ -219,6 +219,26 @@ export async function handleBattleMessage(
         break;
       }
 
+      case "dp_selection_skip": {
+        // Handle DP selection skip from player
+        const { roomId, playerId } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDPSelectionSkip(playerId);
+        break;
+      }
+
       case "digivolve_option_selected": {
         // Handle digivolve option selection from player
         const { roomId, playerId, handSlot } = message;
@@ -239,6 +259,26 @@ export async function handleBattleMessage(
         break;
       }
 
+      case "digivolve_option_skip": {
+        // Handle digivolve option skip from player
+        const { roomId, playerId } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDigivolveOptionSkip(playerId);
+        break;
+      }
+
       case "digivolve_digimon_selected": {
         // Handle digivolve digimon selection from player
         const { roomId, playerId, handSlot, activeSlot } = message;
@@ -256,6 +296,26 @@ export async function handleBattleMessage(
         }
 
         battle.handleDigivolveDigimonSelection(playerId, handSlot, activeSlot);
+        break;
+      }
+
+      case "digivolve_digimon_skip": {
+        // Handle digivolve digimon skip from player
+        const { roomId, playerId } = message;
+
+        // Look up battle by roomId
+        const battle = battleManager.getBattle(roomId);
+
+        if (!battle) {
+          console.error(`❌ Battle not found for room ${roomId}`);
+          ws.send({
+            type: "error",
+            message: "Battle not found",
+          });
+          return;
+        }
+
+        battle.handleDigivolveDigimonSkip(playerId);
         break;
       }
 

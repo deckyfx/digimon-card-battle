@@ -2264,6 +2264,20 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       } else if (from.startsWith("hand-") && to.startsWith("dp-")) {
         // Hand → DP
         this.moveToDPCard(owner, from);
+      } else if (from.startsWith("hand-") && to === "support") {
+        // Hand → Support (opponent using digivolve option)
+        this.moveHandToSupport(owner, from);
+        // Show opponent support and animate active area
+        this.opponentSupportVisible = true;
+        this.activeAreas?.opponent.setSupportVisible(true, 400);
+        this.background?.setSupportVisible("opponent", true, 400);
+      } else if (from === "support" && to === "trash") {
+        // Support → Trash (option not applicable)
+        this.moveSupportToTrash(owner);
+        // Hide opponent support and animate active area back
+        this.opponentSupportVisible = false;
+        this.activeAreas?.opponent.setSupportVisible(false, 400);
+        this.background?.setSupportVisible("opponent", false, 400);
       }
 
       // Wait for animation duration (400ms standard transition)
@@ -2293,6 +2307,47 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Handle Select DP Prompt
    */
   public handleSelectDPPrompt(data: SelectDPPromptMessage): void {
+    // Create dialog options
+    const dialogOptions: DialogOption[] = [
+      {
+        text: "Yes",
+        callback: () => {
+          // Player wants to add DP card - show card selection UI
+          this.showDPCardSelection(data);
+        },
+      },
+      {
+        text: "Skip",
+        callback: () => {
+          // Player skips DP selection
+          console.log("Player chose to skip DP selection");
+          const battleWS = this.scene.registry.get("battleWS");
+          battleWS.sendDPSelectionSkip();
+        },
+      },
+    ];
+
+    // Show prompt dialog asking if player wants to add a DP card
+    const dialog = new Dialog9Patch(
+      this.scene,
+      this.scene.scale.width / 2,
+      this.scene.scale.height / 2,
+      ["Add a DP card?"],
+      dialogOptions,
+      { fontSize: "24px", fontFamily: FONTS.UI, color: "#ffffff" },
+      undefined, // No onDismiss callback
+    );
+
+    this.add(dialog);
+    dialog.setDepth(10000);
+    dialog.show();
+  }
+
+  /**
+   * Show DP card selection UI
+   * Called after player chooses "Yes" from the DP prompt dialog
+   */
+  private showDPCardSelection(data: SelectDPPromptMessage): void {
     // Update bottom text
     this.textBoxes?.infoBottom.setTextAnimated("Select a DP Card");
 
@@ -2352,11 +2407,54 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Handle Digivolve Option Prompt
    */
   public handleDigivolveOptionPrompt(data: DigivolveOptionPromptMessage): void {
+    // Create dialog options
+    const dialogOptions: DialogOption[] = [
+      {
+        text: "Yes",
+        callback: () => {
+          // Player wants to use digivolve option - show card selection UI
+          this.showDigivolveOptionSelection(data);
+        },
+      },
+      {
+        text: "Skip",
+        callback: () => {
+          // Player skips digivolve option
+          console.log("Player chose to skip digivolve option");
+          const battleWS = this.scene.registry.get("battleWS");
+          battleWS.sendDigivolveOptionSkip();
+        },
+      },
+    ];
+
+    // Show prompt dialog asking if player wants to use a digivolve option
+    const dialog = new Dialog9Patch(
+      this.scene,
+      this.scene.scale.width / 2,
+      this.scene.scale.height / 2,
+      ["Use a Digivolve Option card?"],
+      dialogOptions,
+      { fontSize: "24px", fontFamily: FONTS.UI, color: "#ffffff" },
+      undefined, // No onDismiss callback
+    );
+
+    this.add(dialog);
+    dialog.setDepth(10000);
+    dialog.show();
+  }
+
+  /**
+   * Show digivolve option card selection UI
+   * Called after player chooses "Yes" from the option prompt dialog
+   */
+  private showDigivolveOptionSelection(data: DigivolveOptionPromptMessage): void {
     // Update bottom text
     this.textBoxes?.infoBottom.setTextAnimated("Select an Option Card");
 
-    // Toggle support card visibility
+    // Toggle support card visibility and animate active area
     this.playerSupportVisible = true;
+    this.activeAreas?.me.setSupportVisible(true, 400);
+    this.background?.setSupportVisible("me", true, 400);
 
     // Show OK badges on selectable hand cards
     data.selectableHandSlots.forEach((slot) => {
@@ -2435,8 +2533,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Animate: support → trash
     this.moveSupportToTrash("me");
 
-    // Toggle off support visibility
+    // Toggle off support visibility and animate active area back
     this.playerSupportVisible = false;
+    this.activeAreas?.me.setSupportVisible(false, 400);
+    this.background?.setSupportVisible("me", false, 400);
   }
 
   /**
@@ -2445,6 +2545,47 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public handleSelectDigivolveDigimonPrompt(
     data: SelectDigivolveDigimonPromptMessage,
   ): void {
+    // Create dialog options
+    const dialogOptions: DialogOption[] = [
+      {
+        text: "Yes",
+        callback: () => {
+          // Player wants to digivolve - show card selection UI
+          this.showDigivolveDigimonSelection(data);
+        },
+      },
+      {
+        text: "Skip",
+        callback: () => {
+          // Player skips digivolution
+          console.log("Player chose to skip digivolution");
+          const battleWS = this.scene.registry.get("battleWS");
+          battleWS.sendDigivolveDigimonSkip();
+        },
+      },
+    ];
+
+    // Show prompt dialog asking if player wants to digivolve
+    const dialog = new Dialog9Patch(
+      this.scene,
+      this.scene.scale.width / 2,
+      this.scene.scale.height / 2,
+      ["Digivolve a Digimon?"],
+      dialogOptions,
+      { fontSize: "24px", fontFamily: FONTS.UI, color: "#ffffff" },
+      undefined, // No onDismiss callback
+    );
+
+    this.add(dialog);
+    dialog.setDepth(10000);
+    dialog.show();
+  }
+
+  /**
+   * Show digivolve digimon selection UI
+   * Called after player chooses "Yes" from the digivolve prompt dialog
+   */
+  private showDigivolveDigimonSelection(data: SelectDigivolveDigimonPromptMessage): void {
     // Update bottom text
     this.textBoxes?.infoBottom.setTextAnimated("Select Digivolve Digimon");
 
