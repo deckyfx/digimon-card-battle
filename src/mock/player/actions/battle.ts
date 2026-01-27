@@ -12,6 +12,7 @@ import {
   RANDOM_ACTION_CANCEL_DIGIMON_CHANCE,
   MULLIGAN_RESPONSE_DELAY_MS,
 } from "../parameter";
+import { getHandPosition, getActivePosition } from "@game/types";
 
 /**
  * Create battle connection workflow
@@ -319,7 +320,7 @@ export function createBattleConnectWorkflow(
 
             case "dp_card_placed":
               console.log(
-                `   📥 DP card placed: hand-${message.handPosition - 1} → ${message.dpPosition}`,
+                `   📥 DP card placed: ${getHandPosition(message.handPosition - 1)} → ${message.dpPosition}`,
               );
               console.log(`   DP Total: ${message.dpTotal}, Count: ${message.dpCount}`);
               break;
@@ -339,7 +340,7 @@ export function createBattleConnectWorkflow(
               break;
 
             case "support_card_placed":
-              console.log(`   🎴 Support card placed from hand-${message.handPosition - 1}`);
+              console.log(`   🎴 Support card placed from ${getHandPosition(message.handPosition - 1)}`);
               break;
 
             case "support_card_not_applicable":
@@ -365,7 +366,7 @@ export function createBattleConnectWorkflow(
 
             case "digimon_digivolved":
               console.log(
-                `   🔥 Digimon digivolved: hand-${message.handPosition - 1} → active-${message.activePosition}`,
+                `   🔥 Digimon digivolved: ${getHandPosition(message.handPosition - 1)} → ${getActivePosition(message.activePosition)}`,
               );
               break;
 

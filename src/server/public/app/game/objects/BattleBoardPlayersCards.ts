@@ -1,4 +1,4 @@
-import type { CardOwner, CardPosition } from "@game/types";
+import { CardPosition, type CardPosition as CardPositionType, type CardOwner } from "@game/types";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { UI_ZONES } from "./BattleBoardZones";
 import { SLIDE_DISTANCE, ACTIVE_STACK_OFFSET } from "./BattleBoardConfig";
@@ -220,73 +220,94 @@ export class BattleBoardPlayersCards {
 
     // Player positions (bottom area)
     if (owner === "me") {
-      if (position === "deck") return getCenter(UI_ZONES.PLAYER_DECK_PILE);
-      if (position === "trash") return getCenter(UI_ZONES.PLAYER_TRASH_PILE);
-      if (position === "support")
-        return getCenter(UI_ZONES.PLAYER_SUPPORT_SLOT);
-
-      // Hand positions (4 slots)
-      if (position === "hand-0") return getCenter(UI_ZONES.PLAYER_HAND_1);
-      if (position === "hand-1") return getCenter(UI_ZONES.PLAYER_HAND_2);
-      if (position === "hand-2") return getCenter(UI_ZONES.PLAYER_HAND_3);
-      if (position === "hand-3") return getCenter(UI_ZONES.PLAYER_HAND_4);
-
-      // Active positions - slide left when player support visible, stack horizontally (right-ward)
-      // active-0: -15, active-1: -5, active-2: +5 (each card shifts right by 10)
       const playerOffset = playerSupportVisible ? -SLIDE_DISTANCE : 0;
-      if (position === "active-0")
-        return getCenter(
-          UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD,
-          playerOffset - 12,
-        );
-      if (position === "active-1")
-        return getCenter(
-          UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD,
-          playerOffset - 12 + ACTIVE_STACK_OFFSET,
-        );
-      if (position === "active-2")
-        return getCenter(
-          UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD,
-          playerOffset - 12 + ACTIVE_STACK_OFFSET * 2,
-        );
 
-      // DP positions - slide left when player support visible
-      if (position.startsWith("dp-"))
-        return getCenter(UI_ZONES.PLAYER_ACTIVE_DP_PILE, playerOffset);
+      switch (position) {
+        case CardPosition.Deck:
+          return getCenter(UI_ZONES.PLAYER_DECK_PILE);
+        case CardPosition.Trash:
+          return getCenter(UI_ZONES.PLAYER_TRASH_PILE);
+        case CardPosition.Support:
+          return getCenter(UI_ZONES.PLAYER_SUPPORT_SLOT);
+
+        // Hand positions (4 slots)
+        case CardPosition.Hand0:
+          return getCenter(UI_ZONES.PLAYER_HAND_1);
+        case CardPosition.Hand1:
+          return getCenter(UI_ZONES.PLAYER_HAND_2);
+        case CardPosition.Hand2:
+          return getCenter(UI_ZONES.PLAYER_HAND_3);
+        case CardPosition.Hand3:
+          return getCenter(UI_ZONES.PLAYER_HAND_4);
+
+        // Active positions - slide left when player support visible, stack horizontally (right-ward)
+        case CardPosition.Active0:
+          return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12);
+        case CardPosition.Active1:
+          return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12 + ACTIVE_STACK_OFFSET);
+        case CardPosition.Active2:
+          return getCenter(UI_ZONES.PLAYER_ACTIVE_DIGIMON_CARD, playerOffset - 12 + ACTIVE_STACK_OFFSET * 2);
+
+        // DP positions - slide left when player support visible
+        case CardPosition.Dp0:
+        case CardPosition.Dp1:
+        case CardPosition.Dp2:
+        case CardPosition.Dp3:
+        case CardPosition.Dp4:
+        case CardPosition.Dp5:
+        case CardPosition.Dp6:
+        case CardPosition.Dp7:
+          return getCenter(UI_ZONES.PLAYER_ACTIVE_DP_PILE, playerOffset);
+
+        default:
+          throw new Error(`Invalid CardPosition for player: ${position satisfies never}`);
+      }
     }
 
     // Opponent positions (top area)
     if (owner === "opponent") {
-      if (position === "deck") return getCenter(UI_ZONES.OPPONENT_DECK_PILE);
-      if (position === "trash") return getCenter(UI_ZONES.OPPONENT_TRASH_PILE);
-      if (position === "support")
-        return getCenter(UI_ZONES.OPPONENT_SUPPORT_SLOT);
-
-      // Hand positions (4 slots)
-      if (position === "hand-0") return getCenter(UI_ZONES.OPPONENT_HAND_1);
-      if (position === "hand-1") return getCenter(UI_ZONES.OPPONENT_HAND_2);
-      if (position === "hand-2") return getCenter(UI_ZONES.OPPONENT_HAND_3);
-      if (position === "hand-3") return getCenter(UI_ZONES.OPPONENT_HAND_4);
-
-      // Active positions - slide right when opponent support visible, stack horizontally (left-ward)
-      // active-0: +15, active-1: +5, active-2: -5 (each card shifts left by 10)
       const opponentOffset = opponentSupportVisible ? SLIDE_DISTANCE : 0;
-      if (position === "active-0")
-        return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset);
-      if (position === "active-1")
-        return getCenter(
-          UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD,
-          opponentOffset - ACTIVE_STACK_OFFSET,
-        );
-      if (position === "active-2")
-        return getCenter(
-          UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD,
-          opponentOffset - ACTIVE_STACK_OFFSET * 2,
-        );
 
-      // DP positions - slide right when opponent support visible
-      if (position.startsWith("dp-"))
-        return getCenter(UI_ZONES.OPPONENT_ACTIVE_DP_PILE, opponentOffset);
+      switch (position) {
+        case CardPosition.Deck:
+          return getCenter(UI_ZONES.OPPONENT_DECK_PILE);
+        case CardPosition.Trash:
+          return getCenter(UI_ZONES.OPPONENT_TRASH_PILE);
+        case CardPosition.Support:
+          return getCenter(UI_ZONES.OPPONENT_SUPPORT_SLOT);
+
+        // Hand positions (4 slots)
+        case CardPosition.Hand0:
+          return getCenter(UI_ZONES.OPPONENT_HAND_1);
+        case CardPosition.Hand1:
+          return getCenter(UI_ZONES.OPPONENT_HAND_2);
+        case CardPosition.Hand2:
+          return getCenter(UI_ZONES.OPPONENT_HAND_3);
+        case CardPosition.Hand3:
+          return getCenter(UI_ZONES.OPPONENT_HAND_4);
+
+        // Active positions - slide right when opponent support visible, stack horizontally (left-ward)
+        case CardPosition.Active0:
+          return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset);
+        case CardPosition.Active1:
+          return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset - ACTIVE_STACK_OFFSET);
+        case CardPosition.Active2:
+          return getCenter(UI_ZONES.OPPONENT_ACTIVE_DIGIMON_CARD, opponentOffset - ACTIVE_STACK_OFFSET * 2);
+
+        // DP positions - slide right when opponent support visible
+        case CardPosition.Dp0:
+        case CardPosition.Dp1:
+        case CardPosition.Dp2:
+        case CardPosition.Dp3:
+        case CardPosition.Dp4:
+        case CardPosition.Dp5:
+        case CardPosition.Dp6:
+        case CardPosition.Dp7:
+          return getCenter(UI_ZONES.OPPONENT_ACTIVE_DP_PILE, opponentOffset);
+
+        default:
+          throw new Error(`Invalid CardPosition for opponent: ${position satisfies never}`);
+      }
     }
 
     // Default fallback

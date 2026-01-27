@@ -6,7 +6,19 @@ import { CardInfo } from "./CardInfo";
 import { TurnIndicator } from "./TurnIndicator";
 import { Dialog9Patch, type DialogOption } from "./Dialog9Patch";
 import { BattleBoardEvents } from "../utils/EventEmitter";
-import type { CardOwner, CardPosition } from "@game/types";
+import {
+  type CardOwner,
+  CardPosition,
+  type CardPosition as CardPositionType,
+  CardDisplayState,
+  type CardDisplayState as CardDisplayStateType,
+  isInHand,
+  isInActive,
+  isInDP,
+  getHandPosition,
+  getActivePosition,
+  getDPPosition,
+} from "@game/types";
 import { CardLevel, CardType } from "@src/types";
 import type {
   GameData,
@@ -245,7 +257,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     if (!isFaceUp) {
       // Face-down card: Show blank data with mystery text for support cards
-      const isSupport = card.position === "support";
+      const isSupport = card.position === CardPosition.Support;
       const blankCardData = InBattleCard.createBlank(isSupport);
       this.cardInfo.setCardData(blankCardData, cardInfoPosition);
     } else {
@@ -303,21 +315,21 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       );
 
       // Determine display state based on position
-      let displayState: "normal" | "stocked" | "pilled" = "normal";
-      if (clientCard.position === "deck" || clientCard.position === "trash") {
-        displayState = "pilled";
-      } else if (clientCard.position.startsWith("dp-")) {
-        displayState = "stocked";
+      let displayState: CardDisplayStateType = CardDisplayState.Normal;
+      if (clientCard.position === CardPosition.Deck || clientCard.position === CardPosition.Trash) {
+        displayState = CardDisplayState.Pilled;
+      } else if (isInDP(clientCard.position)) {
+        displayState = CardDisplayState.Stocked;
       }
 
       // Determine face up state based on owner and position
       let faceUp: boolean;
       if (owner === "me") {
         // Player cards: face up except deck
-        faceUp = clientCard.position !== "deck";
+        faceUp = clientCard.position !== CardPosition.Deck;
       } else {
         // Opponent cards: face down except trash
-        faceUp = clientCard.position === "trash";
+        faceUp = clientCard.position === CardPosition.Trash;
       }
 
       // Create Card object
@@ -377,7 +389,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const owner: CardOwner = isPlayer ? "me" : "opponent";
 
     // Convert handSlot (1-4) to CardPosition format (hand-0 to hand-3)
-    const targetPosition: CardPosition = `hand-${handSlot - 1}` as CardPosition;
+    const targetPosition = getHandPosition(handSlot - 1);
 
     // Use existing drawCardToHandTarget method with cardUniqueId
     this.drawCardToHandTarget(owner, targetPosition, cardUniqueId);
@@ -410,7 +422,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const owner: CardOwner = isPlayer ? "me" : "opponent";
 
     // Convert handSlot (1-4) to CardPosition format (hand-0 to hand-3)
-    const sourcePosition: CardPosition = `hand-${handSlot - 1}` as CardPosition;
+    const sourcePosition = getHandPosition(handSlot - 1);
 
     const card = this.playersCards.getCard(owner, sourcePosition);
 
@@ -429,7 +441,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const cardObj = card.cardObject;
 
     // Update position immediately (before animation)
-    card.position = "trash";
+    card.position = CardPosition.Trash;
 
     // Get trash pile zone position
     const trashZoneKey =
@@ -440,7 +452,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Update card depth and rendering order
     const trashCards = this.playersCards.getTrashCards(owner);
-    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Trash, owner, trashCards.length);
 
     // Update visual count text immediately
     this.updateDeckCountText();
@@ -448,7 +460,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Use Card's transition() method to handle movement, flip, and state change
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled",
+      CardDisplayState.Pilled,
       true, // face up
       400, // duration
     );
@@ -539,7 +551,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Use Card's transition() method to handle flip, state change, and movement
     cardObj.transition(
       { x: targetX, y: targetY },
-      "normal", // display state
+      CardDisplayState.Normal, // display state
       true, // face up
       400, // duration
     );
@@ -549,7 +561,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Move a card from a specific source position to DP pile
    * Moves card to DP pile with animation
    * @param owner - "me" or "opponent"
-   * @param source - Source position to move from (e.g., "hand-0", "hand-1", etc.)
+   * @param source - Source position to move from 
    */
   private moveToDPCard(owner: CardOwner, source: CardPosition): void {
     console.log(
@@ -581,7 +593,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       return;
     }
 
-    const nextDPSlot = `dp-${dpCount}` as CardPosition;
+    const nextDPSlot = getDPPosition(dpCount);
 
     // Get DP pile position using getCardPosition (includes support visibility offset)
     const targetPos = this.playersCards.getCardCoordinateByPosition(
@@ -608,7 +620,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     console.log(`[DP] Starting animation to (${targetPos.x}, ${targetPos.y})`);
     cardObj.transition(
       { x: targetPos.x, y: targetPos.y },
-      "stocked", // Change to stocked state
+      CardDisplayState.Stocked, // Change to stocked state
       undefined, // Keep current face state
       400, // duration
     );
@@ -631,7 +643,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Find the top card in DP pile (highest index: dp-7, dp-6, ..., dp-0)
     let topDPCard: ClientCard | null = null;
     for (let i = 7; i >= 0; i--) {
-      const dpPos = `dp-${i}` as CardPosition;
+      const dpPos = getDPPosition(i);
       const card = this.playersCards.getCard(owner, dpPos);
       if (card) {
         topDPCard = card;
@@ -657,11 +669,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = trashZone.y + trashZone.height / 2;
 
     // Update position IMMEDIATELY
-    topDPCard.position = "trash";
+    topDPCard.position = CardPosition.Trash;
 
     // Update card depth and rendering order
     const trashCards = this.playersCards.getTrashCards(owner);
-    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Trash, owner, trashCards.length);
 
     // Update visual counts and DP display immediately
     this.updateDeckCountText();
@@ -671,7 +683,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Trash cards are always face up and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Trash cards use pilled state
+      CardDisplayState.Pilled, // Trash cards use pilled state
       true, // Trash cards are face up
       400, // duration
     );
@@ -705,11 +717,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = deckZone.y + deckZone.height / 2;
 
     // Update position immediately
-    trashCard.position = "deck";
+    trashCard.position = CardPosition.Deck;
 
     // Update card depth and rendering order
     const deckCards = this.playersCards.getDeckCards(owner);
-    this.updateCardDepth(cardObj, "deck", owner, deckCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Deck, owner, deckCards.length);
 
     // Update visual counts immediately
     this.updateDeckCountText();
@@ -718,7 +730,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Deck cards are face down and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Deck cards use pilled state
+      CardDisplayState.Pilled, // Deck cards use pilled state
       false, // Deck cards are face down
       400, // duration
     );
@@ -752,11 +764,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = trashZone.y + trashZone.height / 2;
 
     // Update position immediately
-    deckCard.position = "trash";
+    deckCard.position = CardPosition.Trash;
 
     // Update card depth and rendering order
     const trashCards = this.playersCards.getTrashCards(owner);
-    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Trash, owner, trashCards.length);
 
     // Update visual counts immediately
     this.updateDeckCountText();
@@ -764,7 +776,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Use Card's transition() method - handles flip, state change, and movement
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Trash cards use pilled state
+      CardDisplayState.Pilled, // Trash cards use pilled state
       true, // Trash cards are face up
       400, // duration
     );
@@ -779,7 +791,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Find the top card in DP pile (highest index: dp-7, dp-6, ..., dp-0)
     let topDPCard: ClientCard | null = null;
     for (let i = 7; i >= 0; i--) {
-      const dpPos = `dp-${i}` as CardPosition;
+      const dpPos = getDPPosition(i);
       const card = this.playersCards.getCard(owner, dpPos);
       if (card) {
         topDPCard = card;
@@ -794,7 +806,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Find first empty hand slot
     let emptyHandSlot: CardPosition | null = null;
     for (let i = 0; i < 7; i++) {
-      const handPos = `hand-${i}` as CardPosition;
+      const handPos = getHandPosition(i);
       if (!this.playersCards.getCard(owner, handPos)) {
         emptyHandSlot = handPos;
         break;
@@ -841,7 +853,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Hand cards use normal state and keep their current face state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "normal", // Hand cards use normal state
+      CardDisplayState.Normal, // Hand cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
@@ -851,7 +863,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Move a card from hand to support position
    * Only works if support is visible for that owner
    * @param owner - "me" or "opponent"
-   * @param source - Hand position (e.g., "hand-0")
+   * @param source - Hand position
    */
   private moveHandToSupport(owner: CardOwner, source: CardPosition): void {
     // Check if support is visible
@@ -888,15 +900,15 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = supportZone.y + supportZone.height / 2;
 
     // Update position immediately
-    card.position = "support";
+    card.position = CardPosition.Support;
 
     // Update card depth and rendering order
-    this.updateCardDepth(cardObj, "support", owner);
+    this.updateCardDepth(cardObj, CardPosition.Support, owner);
 
     // Use Card's transition() method - handles movement
     cardObj.transition(
       { x: targetX, y: targetY },
-      "normal", // Support cards use normal state
+      CardDisplayState.Normal, // Support cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
@@ -943,10 +955,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = supportZone.y + supportZone.height / 2;
 
     // Update position immediately
-    deckCard.position = "support";
+    deckCard.position = CardPosition.Support;
 
     // Update card depth and rendering order
-    this.updateCardDepth(cardObj, "support", owner);
+    this.updateCardDepth(cardObj, CardPosition.Support, owner);
 
     // Update visual counts
     this.updateDeckCountText();
@@ -955,7 +967,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Support cards use normal state and keep their current face state (no flip)
     cardObj.transition(
       { x: targetX, y: targetY },
-      "normal", // Support cards use normal state
+      CardDisplayState.Normal, // Support cards use normal state
       undefined, // Keep current face state (no flip)
       400, // duration
     );
@@ -987,11 +999,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = trashZone.y + trashZone.height / 2;
 
     // Update position immediately
-    supportCard.position = "trash";
+    supportCard.position = CardPosition.Trash;
 
     // Update card depth and rendering order
     const trashCards = this.playersCards.getTrashCards(owner);
-    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Trash, owner, trashCards.length);
 
     // Update visual counts
     this.updateDeckCountText();
@@ -1000,7 +1012,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Trash cards are face up and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Trash cards use pilled state
+      CardDisplayState.Pilled, // Trash cards use pilled state
       true, // Trash cards are face up
       400, // duration
     );
@@ -1022,7 +1034,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Find first empty hand slot
     let emptyHandSlot: CardPosition | null = null;
     for (let i = 0; i < 7; i++) {
-      const handPos = `hand-${i}` as CardPosition;
+      const handPos = getHandPosition(i);
       if (!this.playersCards.getCard(owner, handPos)) {
         emptyHandSlot = handPos;
         break;
@@ -1064,7 +1076,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Use Card's transition() method - handles state change and movement
     cardObj.transition(
       { x: targetX, y: targetY },
-      "normal", // Hand cards use normal state
+      CardDisplayState.Normal, // Hand cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
@@ -1096,11 +1108,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = deckZone.y + deckZone.height / 2;
 
     // Update position immediately
-    supportCard.position = "deck";
+    supportCard.position = CardPosition.Deck;
 
     // Update card depth and rendering order
     const deckCards = this.playersCards.getDeckCards(owner);
-    this.updateCardDepth(cardObj, "deck", owner, deckCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Deck, owner, deckCards.length);
 
     // Update visual counts
     this.updateDeckCountText();
@@ -1109,7 +1121,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Deck cards are face down and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Deck cards use pilled state
+      CardDisplayState.Pilled, // Deck cards use pilled state
       false, // Deck cards are face down
       400, // duration
     );
@@ -1136,9 +1148,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Find first available active slot (active-0, active-1, active-2)
     const activePositions: CardPosition[] = [
-      "active-0",
-      "active-1",
-      "active-2",
+      CardPosition.Active0,
+      CardPosition.Active1,
+      CardPosition.Active2,
     ];
     const emptyActiveSlot = activePositions.find((pos) => {
       return !this.playersCards.getCard(owner, pos);
@@ -1177,7 +1189,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Active cards stay in normal state and keep their current face state
     cardObj.transition(
       { x: newPos.x, y: newPos.y },
-      "normal", // Active cards use normal state
+      CardDisplayState.Normal, // Active cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
@@ -1234,7 +1246,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Hand cards stay in normal state and keep their current face state
     cardObj.transition(
       { x: newPos.x, y: newPos.y },
-      "normal", // Hand cards use normal state
+      CardDisplayState.Normal, // Hand cards use normal state
       undefined, // Keep current face state
       400, // duration
     );
@@ -1249,7 +1261,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private moveActiveToTrash(owner: CardOwner): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (card) {
         topActiveCard = card;
@@ -1275,11 +1287,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     const targetY = trashZone.y + trashZone.height / 2;
 
     // Update position immediately
-    topActiveCard.position = "trash";
+    topActiveCard.position = CardPosition.Trash;
 
     // Update card depth and rendering order
     const trashCards = this.playersCards.getTrashCards(owner);
-    this.updateCardDepth(cardObj, "trash", owner, trashCards.length);
+    this.updateCardDepth(cardObj, CardPosition.Trash, owner, trashCards.length);
 
     // Update visual counts
     this.updateDeckCountText();
@@ -1291,7 +1303,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Trash cards are face up and in pilled state
     cardObj.transition(
       { x: targetX, y: targetY },
-      "pilled", // Trash cards use pilled state
+      CardDisplayState.Pilled, // Trash cards use pilled state
       true, // Trash cards are face up
       400, // duration
     );
@@ -1389,7 +1401,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private updateActiveDigimonInfo(owner: CardOwner): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (!card) {
         continue;
@@ -1399,7 +1411,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     // Turn off HP display for ALL active cards first
-    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (!card || !card.cardObject) {
         continue;
@@ -1475,7 +1487,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private setActiveHP(owner: CardOwner, hp: number): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of ["active-2", "active-1", "active-0"] as CardPosition[]) {
+    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (card) {
         topActiveCard = card;
@@ -1510,35 +1522,64 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     owner: CardOwner,
     orderInPile?: number,
   ): number {
-    if (position === "deck") {
-      // Deck: 1000 + order*10
-      const deckCards = this.playersCards.getDeckCards(owner);
-      const order = orderInPile ?? deckCards.length;
-      return 1000 + order * 10;
-    } else if (position.startsWith("hand-")) {
-      // Hand: 2000 + slot*10
-      const slot = parseInt(position.split("-")[1] || "0");
-      return 2000 + slot * 10;
-    } else if (position === "trash") {
-      // Trash: 3000 + order*10
-      const trashCards = this.playersCards.getTrashCards(owner);
-      const order = orderInPile ?? trashCards.length;
-      return 3000 + order * 10;
-    } else if (position.startsWith("dp-")) {
-      // DP: 2000 + slot*10
-      const slot = parseInt(position.split("-")[1] || "0");
-      return 2000 + slot * 10;
-    } else if (position.startsWith("active-")) {
-      // Active: 2000 + slot*10
-      const slot = parseInt(position.split("-")[1] || "0");
-      return 2000 + slot * 10;
-    } else if (position === "support") {
-      // Support: 5000
-      return 2000;
-    }
+    switch (position) {
+      case CardPosition.Deck: {
+        // Deck: 1000 + order*10
+        const deckCards = this.playersCards.getDeckCards(owner);
+        const order = orderInPile ?? deckCards.length;
+        return 1000 + order * 10;
+      }
 
-    // Default fallback
-    return 1000;
+      case CardPosition.Trash: {
+        // Trash: 3000 + order*10
+        const trashCards = this.playersCards.getTrashCards(owner);
+        const order = orderInPile ?? trashCards.length;
+        return 3000 + order * 10;
+      }
+
+      // Hand: 2000 + slot*10
+      case CardPosition.Hand0:
+        return 2000;
+      case CardPosition.Hand1:
+        return 2010;
+      case CardPosition.Hand2:
+        return 2020;
+      case CardPosition.Hand3:
+        return 2030;
+
+      // Active: 2000 + slot*10
+      case CardPosition.Active0:
+        return 2000;
+      case CardPosition.Active1:
+        return 2010;
+      case CardPosition.Active2:
+        return 2020;
+
+      // DP: 2000 + slot*10
+      case CardPosition.Dp0:
+        return 2000;
+      case CardPosition.Dp1:
+        return 2010;
+      case CardPosition.Dp2:
+        return 2020;
+      case CardPosition.Dp3:
+        return 2030;
+      case CardPosition.Dp4:
+        return 2040;
+      case CardPosition.Dp5:
+        return 2050;
+      case CardPosition.Dp6:
+        return 2060;
+      case CardPosition.Dp7:
+        return 2070;
+
+      // Support: 2000
+      case CardPosition.Support:
+        return 2000;
+
+      default:
+        throw new Error(`Invalid CardPosition: ${position satisfies never}`);
+    }
   }
 
   /**
@@ -1616,7 +1657,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private refreshDPCardDepths(owner: CardOwner): void {
     // Get all DP cards and update their depths using systematic mapping
     for (let i = 0; i < 8; i++) {
-      const dpPos = `dp-${i}` as CardPosition;
+      const dpPos = getDPPosition(i);
       const card = this.playersCards.getCard(owner, dpPos);
       if (card && card.cardObject) {
         this.updateCardDepth(card.cardObject, dpPos, owner);
@@ -1739,9 +1780,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // Positions: active-0, active-1, active-2, dp-0 through dp-7, support
       const position = clientCard.position;
       const isAffectedPosition =
-        position.startsWith("active-") ||
-        position.startsWith("dp-") ||
-        position === "support";
+        isInActive(position) ||
+        isInDP(position) ||
+        position === CardPosition.Support;
 
       if (!isAffectedPosition) {
         return;
@@ -2058,7 +2099,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     selectableHandSlots.forEach((handSlot) => {
       // Convert from 1-indexed (server) to 0-indexed (client)
       const handIndex = handSlot - 1;
-      const handPosition = `hand-${handIndex}` as CardPosition as CardPosition;
+      const handPosition = getHandPosition(handIndex);
 
       // Get the card at this position
       const card = this.playersCards.getCard("me", handPosition);
@@ -2087,7 +2128,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
         // Clear all badges and remove click handlers
         selectableHandSlots.forEach((slot) => {
           const idx = slot - 1;
-          const pos: CardPosition = `hand-${idx}` as CardPosition;
+          const pos: CardPosition = getHandPosition(idx);
           const c = this.playersCards.getCard("me", pos);
           if (c?.cardObject) {
             c.cardObject.setBadge(null);
@@ -2127,7 +2168,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   public async handleSetDigimon(data: SetDigimonMessage): Promise<void> {
     // Get the card from hand position
     const handIndex = data.handPosition - 1; // Convert 1-indexed to 0-indexed
-    const handPosition = `hand-${handIndex}` as CardPosition as CardPosition;
+    const handPosition = getHandPosition(handIndex);
     const card = this.playersCards.getCard("me", handPosition);
 
     if (!card || !card.cardObject) {
@@ -2173,10 +2214,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           text: "No",
           callback: () => {
             // Find which active slot the card ended up in
-            const activePositions: CardPosition[] = [
-              "active-0",
-              "active-1",
-              "active-2",
+            const activePositions: CardPositionType[] = [
+              CardPosition.Active0,
+              CardPosition.Active1,
+              CardPosition.Active2,
             ];
             const currentActivePosition = activePositions.find(
               (pos) => this.playersCards.getCard("me", pos) === card,
@@ -2235,23 +2276,23 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Determine movement type and execute appropriate animation
     // Wrap in promise to ensure queue waits for animation to complete
     return new Promise<void>((resolve) => {
-      if (from.startsWith("hand-") && to.startsWith("active-")) {
+      if (isInHand(from) && isInActive(to)) {
         // Hand → Active
         this.moveHandToActive(owner, from);
-      } else if (from.startsWith("active-") && to.startsWith("hand-")) {
+      } else if (isInActive(from) && isInHand(to)) {
         // Active → Hand (canceled)
         this.moveActiveToHand(owner, from, to);
-      } else if (from.startsWith("hand-") && to.startsWith("dp-")) {
+      } else if (isInHand(from) && isInDP(to)) {
         // Hand → DP
         this.moveToDPCard(owner, from);
-      } else if (from.startsWith("hand-") && to === "support") {
+      } else if (isInHand(from) && to === CardPosition.Support) {
         // Hand → Support (opponent using digivolve option)
         this.moveHandToSupport(owner, from);
         // Show opponent support and animate active area
         this.opponentSupportVisible = true;
         this.activeAreas?.opponent.setSupportVisible(true, 400);
         this.background?.setSupportVisible("opponent", true, 400);
-      } else if (from === "support" && to === "trash") {
+      } else if (from === CardPosition.Support && to === CardPosition.Trash) {
         // Support → Trash (option not applicable)
         this.moveSupportToTrash(owner);
         // Hide opponent support and animate active area back
@@ -2334,7 +2375,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Show OK badges on selectable hand cards
     data.selectableHandSlots.forEach((slot) => {
       const handIndex = slot - 1; // Convert 1-indexed to 0-indexed
-      const handPosition = `hand-${handIndex}` as CardPosition;
+      const handPosition = getHandPosition(handIndex);
       const card = this.playersCards.getCard("me", handPosition);
 
       if (!card || !card.cardObject) {
@@ -2439,7 +2480,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Show OK badges on selectable hand cards
     data.selectableHandSlots.forEach((slot) => {
       const handIndex = slot - 1;
-      const handPosition = `hand-${handIndex}` as CardPosition;
+      const handPosition = getHandPosition(handIndex);
       const card = this.playersCards.getCard("me", handPosition);
 
       if (!card || !card.cardObject) {
@@ -2479,7 +2520,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     data: SupportCardPlacedMessage,
   ): Promise<void> {
     const handIndex = data.handPosition - 1;
-    const handPosition = `hand-${handIndex}` as CardPosition;
+    const handPosition = getHandPosition(handIndex);
     const card = this.playersCards.getCard("me", handPosition);
 
     if (!card) {
@@ -2495,7 +2536,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     });
 
     // Update card position
-    card.position = "support";
+    card.position = CardPosition.Support;
 
     // Animate: hand → support
     this.moveHandToSupport("me", handPosition);
@@ -2572,7 +2613,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Show OK badges on selectable hand cards
     data.selectableHandSlots.forEach((slot) => {
       const handIndex = slot - 1;
-      const handPosition = `hand-${handIndex}` as CardPosition;
+      const handPosition = getHandPosition(handIndex);
       const card = this.playersCards.getCard("me", handPosition);
 
       if (!card || !card.cardObject) {
@@ -2616,7 +2657,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     data: DigimonDigivolvedMessage,
   ): Promise<void> {
     const handIndex = data.handPosition - 1;
-    const handPosition = `hand-${handIndex}` as CardPosition;
+    const handPosition = getHandPosition(handIndex);
     const card = this.playersCards.getCard("me", handPosition);
 
     if (!card) {
@@ -2632,8 +2673,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     });
 
     // Find next available active slot for stacking
-    const targetActivePosition =
-      `active-${data.activePosition}` as CardPosition;
+    const targetActivePosition = getActivePosition(data.activePosition);
     card.position = targetActivePosition;
 
     // Animate: hand → active (with stacking offset)
@@ -2744,7 +2784,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    */
   private clearAllSelectionBadges(): void {
     for (let i = 0; i < 4; i++) {
-      const handPosition = `hand-${i}` as CardPosition;
+      const handPosition = getHandPosition(i);
       const card = this.playersCards.getCard("me", handPosition);
       if (!card || !card.cardObject) {
         continue;

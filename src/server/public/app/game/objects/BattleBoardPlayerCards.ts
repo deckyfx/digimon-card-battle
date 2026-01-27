@@ -1,4 +1,4 @@
-import type { CardPosition } from "@src/server/game/types";
+import { CardPosition, type CardPosition as CardPositionType, isInHand, isInActive, isInDP } from "@src/server/game/types";
 import type { ClientCard } from "./Card";
 
 /**
@@ -9,27 +9,27 @@ export class BattleBoardPlayerCards {
   public cards: ClientCard[] = [];
 
   get deckCount(): number {
-    return this.cards.filter((c) => c.position === "deck").length;
+    return this.cards.filter((c) => c.position === CardPosition.Deck).length;
   }
 
   get trashCount(): number {
-    return this.cards.filter((c) => c.position === "trash").length;
+    return this.cards.filter((c) => c.position === CardPosition.Trash).length;
   }
 
   get dpCount(): number {
-    return this.cards.filter((c) => c.position.startsWith("dp-")).length;
+    return this.cards.filter((c) => isInDP(c.position)).length;
   }
 
   get handCount(): number {
-    return this.cards.filter((c) => c.position.startsWith("hand-")).length;
+    return this.cards.filter((c) => isInHand(c.position)).length;
   }
 
   getDeckCards(): ClientCard[] {
-    return this.cards.filter((c) => c.position === "deck");
+    return this.cards.filter((c) => c.position === CardPosition.Deck);
   }
 
   getHandCards(): ClientCard[] {
-    return this.cards.filter((c) => c.position.startsWith("hand-"));
+    return this.cards.filter((c) => isInHand(c.position));
   }
 
   getCard(position: CardPosition): ClientCard | undefined {
@@ -37,19 +37,19 @@ export class BattleBoardPlayerCards {
   }
 
   getDPCards(): ClientCard[] {
-    return this.cards.filter((c) => c.position.startsWith("dp-"));
+    return this.cards.filter((c) => isInDP(c.position));
   }
 
   getActiveCards(): ClientCard[] {
-    return this.cards.filter((c) => c.position.startsWith("active-"));
+    return this.cards.filter((c) => isInActive(c.position));
   }
 
   getSupportCard(): ClientCard | undefined {
-    return this.cards.find((c) => c.position === "support");
+    return this.cards.find((c) => c.position === CardPosition.Support);
   }
 
   getTrashCards(): ClientCard[] {
-    return this.cards.filter((c) => c.position === "trash");
+    return this.cards.filter((c) => c.position === CardPosition.Trash);
   }
 
   getDPTotal(): number {

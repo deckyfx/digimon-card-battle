@@ -6,17 +6,17 @@ import {
 } from "@src/system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
 import { BattleBoardEvents } from "../utils/EventEmitter";
-import type { CardOwner } from "@game/types";
+import {
+  type CardOwner,
+  CardDisplayState,
+  type CardDisplayState as CardDisplayStateType,
+} from "@game/types";
 import { CardType, CardSpecialty, CardLevel } from "@src/types";
 
 /**
  * Card Object
  * Represents a playable card with face up/down states and flip animation
  */
-/**
- * Card display states (affects dimensions)
- */
-export type CardDisplayState = "normal" | "stocked" | "pilled";
 
 /**
  * ClientCard - InBattleCard with optional Phaser Card object reference
@@ -56,18 +56,18 @@ const MOVE_FLIP_DURATION = 300;
 export interface CardOptions {
   cardData?: InBattleCardType; // Initial card data
   faceUp?: boolean; // Initial face up state (default: false)
-  displayState?: CardDisplayState; // Initial display state (default: "normal")
+  displayState?: CardDisplayStateType; // Initial display state (default: CardDisplayState.Normal)
   listenToEventBus?: boolean; // Whether to set up event bus listeners (default: false, only for debug)
   unique_id?: string; // Unique identifier for this card instance (for duplicate cards in deck)
   owner?: CardOwner; // Card owner for BattleBoard integration
-  cardPosition?: string; // Card position for BattleBoard integration (e.g., "hand-0", "active-0", "trash")
+  cardPosition?: string; // Card position for BattleBoard integration
 }
 
 export class Card extends Phaser.GameObjects.Container {
   // Base dimensions (mutable based on display state)
   private cardWidth: number = CardDimensions.normal.width; // 160
   private cardHeight: number = CardDimensions.normal.height; // 145
-  private currentDisplayState: CardDisplayState = "normal";
+  private currentDisplayState: CardDisplayStateType = CardDisplayState.Normal;
   private isFaceUp = false;
 
   // Card properties
@@ -353,27 +353,29 @@ export class Card extends Phaser.GameObjects.Container {
     const width = dimensions.width;
 
     switch (state) {
-      case "normal":
+      case CardDisplayState.Normal:
         return {
           iconSize: 40,
           badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 10,
           rankIconX: -width / 2 + 25,
           modifierIconX: width / 2 - 20,
         };
-      case "stocked":
+      case CardDisplayState.Stocked:
         return {
           iconSize: 20,
           badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 32,
           rankIconX: -width / 2 + 10,
           modifierIconX: width / 2 - 10,
         };
-      case "pilled":
+      case CardDisplayState.Pilled:
         return {
           iconSize: 15,
           badgeY: this.CARD_IMAGE_Y - this.CARD_IMAGE_HEIGHT / 2 + 25,
           rankIconX: -width / 2 + 10,
           modifierIconX: width / 2 - 8,
         };
+      default:
+        throw new Error(`Invalid CardDisplayState: ${state satisfies never}`);
     }
   }
 
@@ -528,7 +530,7 @@ export class Card extends Phaser.GameObjects.Container {
     if (!this.hpBar || !this.hpText) return;
 
     const shouldShow =
-      this._displayHP && this.isFaceUp && this.currentDisplayState === "normal";
+      this._displayHP && this.isFaceUp && this.currentDisplayState === CardDisplayState.Normal;
 
     this.hpBar.setVisible(shouldShow);
     this.hpText.setVisible(shouldShow);
@@ -835,7 +837,7 @@ export class Card extends Phaser.GameObjects.Container {
     }
 
     // Turn off HP display flag if changing to non-normal state
-    if (state !== "normal" && this._displayHP) {
+    if (state !== CardDisplayState.Normal && this._displayHP) {
       this._displayHP = false;
     }
 
@@ -1046,7 +1048,7 @@ export class Card extends Phaser.GameObjects.Container {
     // Get target dimensions for the new state
     const targetDimensions = CardDimensions[state];
     const targetImageDimensions = CardImageDimensions[state];
-    const targetRotation = state === "pilled" ? -90 : 0;
+    const targetRotation = state === CardDisplayState.Pilled ? -90 : 0;
 
     // Get icon layout for target state
     const {

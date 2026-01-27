@@ -3,6 +3,7 @@ import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { CardType } from "@src/types";
+import { CardPosition } from "@src/server/game/types";
 
 /**
  * CardInfo - Card information display panel
@@ -483,7 +484,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         wordWrap: { width: supportZone.width - 10 },
       },
     );
-    this.cardDataTexts.set("support", supportText);
+    this.cardDataTexts.set(CardPosition.Support, supportText);
     this.add(supportText);
   }
 

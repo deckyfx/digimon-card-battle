@@ -1,5 +1,5 @@
 import type { InBattleCardType } from "./InBattleCard";
-import type { CardPosition } from "./types";
+import { CardPosition, type CardPosition as CardPositionType, isInHand, isInActive, isInDP, getHandPosition, getActivePosition } from "./types";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { CardLevel, CardType } from "@src/types";
 
@@ -19,42 +19,42 @@ export class PlayerCards {
    * Count of cards in deck position
    */
   public get deckCount(): number {
-    return this.cards.filter((c) => c.position === "deck").length;
+    return this.cards.filter((c) => c.position === CardPosition.Deck).length;
   }
 
   /**
    * Count of cards in trash position
    */
   public get trashCount(): number {
-    return this.cards.filter((c) => c.position === "trash").length;
+    return this.cards.filter((c) => c.position === CardPosition.Trash).length;
   }
 
   /**
    * Count of cards in DP positions (dp-0 through dp-7)
    */
   public get dpCount(): number {
-    return this.cards.filter((c) => c.position.startsWith("dp-")).length;
+    return this.cards.filter((c) => isInDP(c.position)).length;
   }
 
   /**
    * Count of cards in hand positions (hand-0 through hand-3)
    */
   public get handCount(): number {
-    return this.cards.filter((c) => c.position.startsWith("hand-")).length;
+    return this.cards.filter((c) => isInHand(c.position)).length;
   }
 
   /**
    * Get all cards in deck position
    */
   public getDeckCards(): InBattleCardType[] {
-    return this.cards.filter((c) => c.position === "deck");
+    return this.cards.filter((c) => c.position === CardPosition.Deck);
   }
 
   /**
    * Get all cards in hand positions
    */
   public getHandCards(): InBattleCardType[] {
-    return this.cards.filter((c) => c.position.startsWith("hand-"));
+    return this.cards.filter((c) => isInHand(c.position));
   }
 
   /**
@@ -70,14 +70,14 @@ export class PlayerCards {
    * Get all cards in DP positions
    */
   public getDPCards(): InBattleCardType[] {
-    return this.cards.filter((c) => c.position.startsWith("dp-"));
+    return this.cards.filter((c) => isInDP(c.position));
   }
 
   /**
    * Get all cards in active positions (active-0 through active-2)
    */
   public getActiveCards(): InBattleCardType[] {
-    return this.cards.filter((c) => c.position.startsWith("active-"));
+    return this.cards.filter((c) => isInActive(c.position));
   }
 
   /**
@@ -87,7 +87,7 @@ export class PlayerCards {
    */
   public getTopActiveDigimon(): InBattleCardType | undefined {
     for (let i = 0; i < 3; i++) {
-      const position = `active-${i}` as CardPosition;
+      const position = getActivePosition(i);
       const card = this.getCard(position);
       if (card && card.type === CardType.Digimon) {
         return card;
@@ -100,14 +100,14 @@ export class PlayerCards {
    * Get card in support position
    */
   public getSupportCard(): InBattleCardType | undefined {
-    return this.cards.find((c) => c.position === "support");
+    return this.cards.find((c) => c.position === CardPosition.Support);
   }
 
   /**
    * Get all cards in trash position
    */
   public getTrashCards(): InBattleCardType[] {
-    return this.cards.filter((c) => c.position === "trash");
+    return this.cards.filter((c) => c.position === CardPosition.Trash);
   }
 
   /**
@@ -146,7 +146,11 @@ export class PlayerCards {
    * @param handSlot - Hand slot number (1-4)
    * @returns Success object with card or error
    */
-  public drawCardToHand(handSlot: number): { success: boolean; card?: InBattleCardType; error?: string } {
+  public drawCardToHand(handSlot: number): {
+    success: boolean;
+    card?: InBattleCardType;
+    error?: string;
+  } {
     // Validate hand slot number
     if (handSlot < 1 || handSlot > 4) {
       return { success: false, error: "Invalid hand slot (must be 1-4)" };
@@ -159,10 +163,13 @@ export class PlayerCards {
     }
 
     // Check if target hand slot is occupied
-    const targetPosition = `hand-${handSlot - 1}` as CardPosition;
+    const targetPosition = getHandPosition(handSlot - 1);
     const existingCard = this.getCard(targetPosition);
     if (existingCard) {
-      return { success: false, error: `Hand slot ${handSlot} is already occupied` };
+      return {
+        success: false,
+        error: `Hand slot ${handSlot} is already occupied`,
+      };
     }
 
     // Get top card from deck (last index is top, for O(1) pop and natural render order)
@@ -185,20 +192,23 @@ export class PlayerCards {
    * @param handSlot - Hand slot number (1-4)
    * @returns Success object with error if failed
    */
-  public discardFromHand(handSlot: number): { success: boolean; error?: string } {
+  public discardFromHand(handSlot: number): {
+    success: boolean;
+    error?: string;
+  } {
     // Validate hand slot number
     if (handSlot < 1 || handSlot > 4) {
       return { success: false, error: "Invalid hand slot (must be 1-4)" };
     }
 
     // Get card at hand slot
-    const card = this.getCard(`hand-${handSlot - 1}` as CardPosition);
+    const card = this.getCard(getHandPosition(handSlot - 1));
     if (!card) {
       return { success: false, error: `No card in hand slot ${handSlot}` };
     }
 
     // Move card to trash
-    const moveResult = card.moveTo("trash");
+    const moveResult = card.moveTo(CardPosition.Trash);
     if (!moveResult.success) {
       return { success: false, error: moveResult.error };
     }
@@ -209,14 +219,14 @@ export class PlayerCards {
   /**
    * Get available positions where support can be played from
    * Returns occupied hand slots + deck (if deck has cards)
-   * @returns Array of positions (e.g., ["hand-0", "hand-2", "deck"])
+   * @returns Array of positions
    */
   public getPossibleSupportPositions(): CardPosition[] {
     const positions: CardPosition[] = [];
 
     // Add all occupied hand slots (hand-0 through hand-3)
     for (let i = 0; i < 4; i++) {
-      const position = `hand-${i}` as CardPosition;
+      const position = getHandPosition(i);
       if (this.getCard(position)) {
         positions.push(position);
       }
@@ -224,7 +234,7 @@ export class PlayerCards {
 
     // Add deck if it has cards
     if (this.deckCount > 0) {
-      positions.push("deck");
+      positions.push(CardPosition.Deck);
     }
 
     return positions;
@@ -233,14 +243,14 @@ export class PlayerCards {
   /**
    * Get hand positions that contain Digimon cards
    * Returns hand slots where Digimon can be played as active
-   * @returns Array of positions (e.g., ["hand-0", "hand-2"])
+   * @returns Array of positions
    */
   public getPossibleActiveDigimon(): CardPosition[] {
     const positions: CardPosition[] = [];
 
     // Check all hand slots for Digimon cards
     for (let i = 0; i < 4; i++) {
-      const position = `hand-${i}` as CardPosition;
+      const position = getHandPosition(i);
       const card = this.getCard(position);
       if (card && card.type === CardType.Digimon) {
         positions.push(position);
@@ -253,7 +263,7 @@ export class PlayerCards {
   /**
    * Get hand positions that contain Digimon cards for DP placement
    * Same as getPossibleActiveDigimon (only Digimon can be placed in DP)
-   * @returns Array of positions (e.g., ["hand-0", "hand-2"])
+   * @returns Array of positions
    */
   public getPossibleDP(): CardPosition[] {
     return this.getPossibleActiveDigimon();
@@ -262,16 +272,20 @@ export class PlayerCards {
   /**
    * Get hand positions that contain Digivolve option cards
    * Returns hand slots with option cards that are digivolve cards (using PartnerConfig)
-   * @returns Array of positions (e.g., ["hand-1", "hand-3"])
+   * @returns Array of positions
    */
   public getPossibleDigivolveOption(): CardPosition[] {
     const positions: CardPosition[] = [];
 
     // Check all hand slots for Digivolve option cards
     for (let i = 0; i < 4; i++) {
-      const position = `hand-${i}` as CardPosition;
+      const position = getHandPosition(i);
       const card = this.getCard(position);
-      if (card && card.type === CardType.Option && isDigivolveOptionCard(card.number)) {
+      if (
+        card &&
+        card.type === CardType.Option &&
+        isDigivolveOptionCard(card.number)
+      ) {
         positions.push(position);
       }
     }
@@ -286,15 +300,22 @@ export class PlayerCards {
    * @param options.bypassSpeciality - Skip specialty matching check
    * @param options.forceUltimate - Force R → U digivolution (active must be R, hand must be U)
    * @param options.sameLevel - Hand digimon must be same level as active digimon
-   * @returns Array of positions (e.g., ["hand-0", "hand-2"])
+   * @returns Array of positions
    */
-  public getPossibleDigivolveDigimon(options: {
-    bypassDP?: boolean;
-    bypassSpeciality?: boolean;
-    forceUltimate?: boolean;
-    sameLevel?: boolean;
-  } = {}): CardPosition[] {
-    const { bypassDP = false, bypassSpeciality = false, forceUltimate = false, sameLevel = false } = options;
+  public getPossibleDigivolveDigimon(
+    options: {
+      bypassDP?: boolean;
+      bypassSpeciality?: boolean;
+      forceUltimate?: boolean;
+      sameLevel?: boolean;
+    } = {},
+  ): CardPosition[] {
+    const {
+      bypassDP = false,
+      bypassSpeciality = false,
+      forceUltimate = false,
+      sameLevel = false,
+    } = options;
 
     const positions: CardPosition[] = [];
 
@@ -313,7 +334,7 @@ export class PlayerCards {
 
     // Check all hand slots for valid digivolution candidates
     for (let i = 0; i < 4; i++) {
-      const position = `hand-${i}` as CardPosition;
+      const position = getHandPosition(i);
       const handCard = this.getCard(position);
 
       // Skip if no card or not a Digimon
@@ -340,7 +361,10 @@ export class PlayerCards {
         let validLevel = false;
         if (activeLevel === CardLevel.R && handCard.level === CardLevel.C) {
           validLevel = true;
-        } else if (activeLevel === CardLevel.C && handCard.level === CardLevel.U) {
+        } else if (
+          activeLevel === CardLevel.C &&
+          handCard.level === CardLevel.U
+        ) {
           validLevel = true;
         }
         if (!validLevel) {

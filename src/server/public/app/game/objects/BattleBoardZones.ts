@@ -1,4 +1,4 @@
-import type { CardOwner, CardPosition } from "@game/types";
+import { CardPosition, type CardPosition as CardPositionType, type CardOwner, isInActive, isInDP } from "@game/types";
 import type { CardInfoPosition } from "./BattleBoardTypes";
 
 /**
@@ -616,39 +616,37 @@ export function getZoneKeyForPosition(
   position: CardPosition,
 ): keyof typeof UI_ZONES | undefined {
   // Map position to zone key
-  if (position === "deck") {
-    return owner === "me" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+  switch (position) {
+    case CardPosition.Deck:
+      return owner === "me" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+    case CardPosition.Trash:
+      return owner === "me" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+    case CardPosition.Support:
+      return owner === "me" ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
+    case CardPosition.Hand0:
+      return owner === "me" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
+    case CardPosition.Hand1:
+      return owner === "me" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
+    case CardPosition.Hand2:
+      return owner === "me" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
+    case CardPosition.Hand3:
+      return owner === "me" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
+    case CardPosition.Active0:
+    case CardPosition.Active1:
+    case CardPosition.Active2:
+      return owner === "me"
+        ? "PLAYER_ACTIVE_DIGIMON_CARD"
+        : "OPPONENT_ACTIVE_DIGIMON_CARD";
+    case CardPosition.Dp0:
+    case CardPosition.Dp1:
+    case CardPosition.Dp2:
+    case CardPosition.Dp3:
+    case CardPosition.Dp4:
+    case CardPosition.Dp5:
+    case CardPosition.Dp6:
+    case CardPosition.Dp7:
+      return owner === "me" ? "PLAYER_ACTIVE_DP_PILE" : "OPPONENT_ACTIVE_DP_PILE";
+    default:
+      throw new Error(`Invalid CardPosition: ${position satisfies never}`);
   }
-  if (position === "trash") {
-    return owner === "me" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
-  }
-  if (position === "support") {
-    return owner === "me"
-      ? "PLAYER_SUPPORT_SLOT"
-      : "OPPONENT_SUPPORT_SLOT";
-  }
-  if (position === "hand-0") {
-    return owner === "me" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
-  }
-  if (position === "hand-1") {
-    return owner === "me" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
-  }
-  if (position === "hand-2") {
-    return owner === "me" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
-  }
-  if (position === "hand-3") {
-    return owner === "me" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
-  }
-  if (position.startsWith("active-")) {
-    return owner === "me"
-      ? "PLAYER_ACTIVE_DIGIMON_CARD"
-      : "OPPONENT_ACTIVE_DIGIMON_CARD";
-  }
-  if (position.startsWith("dp-")) {
-    return owner === "me"
-      ? "PLAYER_ACTIVE_DP_PILE"
-      : "OPPONENT_ACTIVE_DP_PILE";
-  }
-
-  return undefined;
 }

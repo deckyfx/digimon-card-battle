@@ -7,7 +7,7 @@ import type { GameDataFromAPI, GameData } from "./objects/BattleBoardTypes";
 import { CardInfo } from "./objects/CardInfo";
 import { cardData } from "./loaders/cardDataLoader";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
-import type { InBattleCardInterface } from "@game/types";
+import { CardPosition, type InBattleCardInterface } from "@game/types";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { InBattleCard } from "@game/InBattleCard";
 import { PlayerCards } from "@game/PlayerCards";
@@ -154,7 +154,10 @@ export class InBattleScene extends Phaser.Scene {
     super({ key: "InBattleScene" });
   }
 
-  init(data: { battleWS: BattleWebSocket; battleStartData?: BattleStartMessage }) {
+  init(data: {
+    battleWS: BattleWebSocket;
+    battleStartData?: BattleStartMessage;
+  }) {
     // Receive WebSocket and battle start data from PreBattleScene
     this.battleWS = data.battleWS;
 
@@ -333,7 +336,12 @@ export class InBattleScene extends Phaser.Scene {
       playerDeckCardIds,
       gameDataFromAPI.me.partners,
     ).map((card, index) => {
-      const newCard = new InBattleCard(card, `temp_me_${index}`, "deck", "me");
+      const newCard = new InBattleCard(
+        card,
+        `temp_me_${index}`,
+        CardPosition.Deck,
+        "me",
+      );
       return newCard;
     });
 
@@ -344,7 +352,7 @@ export class InBattleScene extends Phaser.Scene {
       const newCard = new InBattleCard(
         card,
         `temp_opp_${index}`,
-        "deck",
+        CardPosition.Deck,
         "opponent",
       );
       return newCard;
