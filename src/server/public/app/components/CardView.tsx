@@ -4,6 +4,7 @@
  */
 import { type MasterCard } from "@db/schema";
 import { CardImage } from "./CardImage";
+import { CardSpecialty } from "@src/types";
 
 interface CardViewProps {
   card: MasterCard;
@@ -13,20 +14,19 @@ interface CardViewProps {
   showBack?: boolean;
 }
 
-const getSpecialtyColor = (specialty: string | null): string => {
-  switch (specialty?.toLowerCase()) {
-    case "fire":
+const getSpecialtyColor = (specialty: CardSpecialty | null): string => {
+  switch (specialty) {
+    case CardSpecialty.Fire:
       return "#ef4444"; // red
-    case "water":
-      return "#3b82f6"; // blue
-    case "nature":
-      return "#22c55e"; // green
-    case "ice":
+    case CardSpecialty.Ice:
       return "#06b6d4"; // cyan
-    case "dark":
+    case CardSpecialty.Nature:
+      return "#22c55e"; // green
+    case CardSpecialty.Darkness:
       return "#8b5cf6"; // purple
-    case "rare":
+    case CardSpecialty.Rare:
       return "#f59e0b"; // amber
+    case CardSpecialty.None:
     default:
       return "#6b7280"; // gray
   }

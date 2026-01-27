@@ -11,6 +11,7 @@ import { InBattleCard, type InBattleCardType } from "./InBattleCard";
 import { PlayerCards } from "./PlayerCards";
 import type { CardPosition } from "./types";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardLevel, CardType } from "@src/types";
 
 /**
  * Battle game stages
@@ -885,7 +886,7 @@ export class BattleGame {
     }
 
     // Verify it's a Digimon card
-    if (selectedCard.type !== "digimon") {
+    if (selectedCard.type !== CardType.Digimon) {
       console.error(`❌ Selected card is not a Digimon: ${selectedCard.type}`);
       return;
     }
@@ -903,10 +904,10 @@ export class BattleGame {
     let penaltyFlag: "half" | "quarter" | null = null;
     let penaltyMultiplier = 1;
 
-    if (selectedCard.level === "C") {
+    if (selectedCard.level === CardLevel.C) {
       penaltyFlag = "half";
       penaltyMultiplier = 0.5;
-    } else if (selectedCard.level === "U") {
+    } else if (selectedCard.level === CardLevel.U) {
       penaltyFlag = "quarter";
       penaltyMultiplier = 0.25;
     }
@@ -1317,7 +1318,7 @@ export class BattleGame {
     const handPosition = `hand-${handSlot - 1}` as CardPosition;
     const card = gameState.cards.getCard(handPosition);
 
-    if (!card || card.type !== "digimon") {
+    if (!card || card.type !== CardType.Digimon) {
       console.error(`❌ Invalid card for DP: ${card?.number}`);
       return;
     }
@@ -1584,7 +1585,7 @@ export class BattleGame {
     for (let i = 0; i < 3; i++) {
       const activePos = `active-${i}` as CardPosition;
       const activeCard = gameState.cards.getCard(activePos);
-      if (activeCard && activeCard.type === "digimon") {
+      if (activeCard && activeCard.type === CardType.Digimon) {
         activeSlots.push(i);
       }
     }
@@ -1639,7 +1640,7 @@ export class BattleGame {
     const handPosition = `hand-${handSlot - 1}` as CardPosition;
     const handCard = gameState.cards.getCard(handPosition);
 
-    if (!handCard || handCard.type !== "digimon") {
+    if (!handCard || handCard.type !== CardType.Digimon) {
       console.error(`❌ Invalid hand card for digivolve: ${handCard?.number}`);
       return;
     }
@@ -1648,7 +1649,7 @@ export class BattleGame {
     const activePosition = `active-${activeSlot}` as CardPosition;
     const activeCard = gameState.cards.getCard(activePosition);
 
-    if (!activeCard || activeCard.type !== "digimon") {
+    if (!activeCard || activeCard.type !== CardType.Digimon) {
       console.error(`❌ Invalid active digimon at slot ${activeSlot}`);
       return;
     }

@@ -17,6 +17,8 @@ import {
   type SortDirection as SortDirectionType,
   CardSortBy,
   type CardSortBy as CardSortByType,
+  CardType,
+  CardSpecialty,
 } from "@src/types";
 
 /**
@@ -555,18 +557,18 @@ function DeckEditor({
 
     const [typeValue, subValue] = filter.split(":");
 
-    if (typeValue === "digimon") {
+    if (typeValue === CardType.Digimon) {
       if (subValue === "all") {
-        return { type: "digimon", specialty: undefined, optionType: undefined };
+        return { type: CardType.Digimon, specialty: undefined, optionType: undefined };
       }
-      return { type: "digimon", specialty: subValue, optionType: undefined };
+      return { type: CardType.Digimon, specialty: subValue, optionType: undefined };
     }
 
-    if (typeValue === "option") {
+    if (typeValue === CardType.Option) {
       if (subValue === "all") {
-        return { type: "option", specialty: undefined, optionType: undefined };
+        return { type: CardType.Option, specialty: undefined, optionType: undefined };
       }
-      return { type: "option", specialty: undefined, optionType: subValue };
+      return { type: CardType.Option, specialty: undefined, optionType: subValue };
     }
 
     return { type: undefined, specialty: undefined, optionType: undefined };
@@ -706,13 +708,26 @@ function DeckEditor({
       const playerCard = playerCards.find((c) => c.cardId === cardId);
       if (!playerCard) return;
 
-      const specialty = playerCard.card.specialty?.toLowerCase();
-      if (specialty === "fire") stats.fireCount++;
-      else if (specialty === "ice") stats.iceCount++;
-      else if (specialty === "nature") stats.natureCount++;
-      else if (specialty === "dark" || specialty === "darkness")
-        stats.darknessCount++;
-      else if (specialty === "rare") stats.rareCount++;
+      switch (playerCard.card.specialty) {
+        case CardSpecialty.Fire:
+          stats.fireCount++;
+          break;
+        case CardSpecialty.Ice:
+          stats.iceCount++;
+          break;
+        case CardSpecialty.Nature:
+          stats.natureCount++;
+          break;
+        case CardSpecialty.Darkness:
+          stats.darknessCount++;
+          break;
+        case CardSpecialty.Rare:
+          stats.rareCount++;
+          break;
+        case CardSpecialty.None:
+          // No specialty to count
+          break;
+      }
     });
 
     return stats;
@@ -1053,10 +1068,10 @@ function AvailableCardItem({
       <div className="absolute top-1 left-1">
         <span
           className={`badge badge-xs ${
-            card.type === "digimon" ? "badge-primary" : "badge-secondary"
+            card.type === CardType.Digimon ? "badge-primary" : "badge-secondary"
           }`}
         >
-          {card.type === "digimon" ? "D" : "O"}
+          {card.type === CardType.Digimon ? "D" : "O"}
         </span>
       </div>
 

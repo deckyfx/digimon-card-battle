@@ -6,6 +6,7 @@ import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import type { Player } from "@db/schema";
 import { getPartnerArmors } from "@constants/PartnerConfig";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import { CardLevel } from "@src/types";
 
 /**
  * Manage Partners page - Admin tool to register and manage player partners
@@ -166,7 +167,7 @@ function ManagePartners() {
     const [data, error] = await tryEdenApi(() =>
       Eden.api["master-cards"].get({
         query: {
-          rank: "A",
+          rank: CardLevel.A,
           limit: 100,
         },
       }),

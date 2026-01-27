@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardType } from "@src/types";
 
 /**
  * CardInfo - Card information display panel
@@ -285,7 +286,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
     // Determine icon type based on card properties
     const cardIcon = isDigivolveOptionCard(card.number)
       ? "digivolve"
-      : card.type === "option"
+      : card.type === CardType.Option
         ? "option"
         : card.specialty.toLowerCase();
 
@@ -320,7 +321,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
 
     // Determine rank based on card properties
     const cardRank =
-      card.type === "option"
+      card.type === CardType.Option
         ? "none" // Don't render badge for options
         : card.isPartner
           ? "rp"

@@ -1,3 +1,5 @@
+import { eq, and, count, inArray } from "drizzle-orm";
+import { nanoid } from "nanoid";
 import { db } from "@db/index";
 import {
   playerDecks,
@@ -6,13 +8,14 @@ import {
   playerCards,
   masterCards,
 } from "@db/schema";
-import { eq, and, count, inArray } from "drizzle-orm";
-import { nanoid } from "nanoid";
 import type { PlayerDeck } from "@db/schema";
 import {
   SortDeckBy,
   SortDeckByValues,
   type SortDeckBy as SortDeckByType,
+  CardType,
+  CardSpecialty,
+  CardLevel,
 } from "@src/types";
 
 /**
@@ -173,7 +176,7 @@ export class DeckStore {
         case SortDeckBy.Type:
           // Sort by type (Digimon first, then Option)
           if (cardA.type !== cardB.type) {
-            return cardA.type === "digimon" ? -1 : 1;
+            return cardA.type === CardType.Digimon ? -1 : 1;
           }
           // Secondary sort by name
           return cardA.name.localeCompare(cardB.name);
@@ -228,29 +231,63 @@ export class DeckStore {
       if (!card) continue;
 
       // Type counts
-      if (card.type === "digimon") {
+      if (card.type === CardType.Digimon) {
         stats.digimonCount++;
-      } else if (card.type === "option") {
+      } else if (card.type === CardType.Option) {
         stats.optionCount++;
       }
 
       // Specialty counts (for digimon)
-      if (card.type === "digimon") {
-        const specialty = card.specialty.toLowerCase();
-        if (specialty === "fire") stats.fireCount++;
-        else if (specialty === "ice") stats.iceCount++;
-        else if (specialty === "nature") stats.natureCount++;
-        else if (specialty === "darkness" || specialty === "dark")
-          stats.darknessCount++;
-        else if (specialty === "rare") stats.rareCount++;
+      if (card.type === CardType.Digimon) {
+        switch (card.specialty) {
+          case CardSpecialty.Fire:
+            stats.fireCount++;
+            break;
+          case CardSpecialty.Ice:
+            stats.iceCount++;
+            break;
+          case CardSpecialty.Nature:
+            stats.natureCount++;
+            break;
+          case CardSpecialty.Darkness:
+            stats.darknessCount++;
+            break;
+          case CardSpecialty.Rare:
+            stats.rareCount++;
+            break;
+          case CardSpecialty.None:
+            // No specialty to count
+            break;
+          default:
+            throw new Error(
+              `Invalid Card Specialty: ${card.specialty satisfies never}`,
+            );
+        }
       }
 
       // Level counts (for digimon)
-      if (card.type === "digimon") {
-        const level = card.level.toUpperCase();
-        if (level === "R") stats.rCount++;
-        else if (level === "C") stats.cCount++;
-        else if (level === "U") stats.uCount++;
+      if (card.type === CardType.Digimon) {
+        switch (card.level) {
+          case CardLevel.R:
+            stats.rCount++;
+            break;
+          case CardLevel.C:
+            stats.cCount++;
+            break;
+          case CardLevel.U:
+            stats.uCount++;
+            break;
+          case CardLevel.A:
+            // Armor level not counted in stats
+            break;
+          case CardLevel.None:
+            // No level to count
+            break;
+          default:
+            throw new Error(
+              `Invalid Card Level: ${card.level satisfies never}`,
+            );
+        }
       }
     }
 
@@ -477,7 +514,7 @@ export class DeckStore {
 
     const digimonCount = cardIds.filter((cardId) => {
       const card = uniqueCards.find((c) => c.number === cardId);
-      return card?.type === "digimon";
+      return card?.type === CardType.Digimon;
     }).length;
 
     if (digimonCount < MIN_DIGIMON_CARDS) {

@@ -9,6 +9,7 @@ import {
   type SortDirection as SortDirectionType,
   CardSortBy,
   type CardSortBy as CardSortByType,
+  CardType,
 } from "@src/types";
 
 /**
@@ -76,7 +77,7 @@ export class MasterCardStore {
     if (params.specialty && params.specialty !== "all") {
       conditions.push(
         and(
-          eq(masterCards.type, "digimon"),
+          eq(masterCards.type, CardType.Digimon),
           sql`LOWER(${masterCards.specialty}) = LOWER(${params.specialty})`,
         ),
       );
@@ -86,12 +87,12 @@ export class MasterCardStore {
     if (params.rank && params.rank !== "all") {
       if (params.rank === "partner") {
         conditions.push(
-          and(eq(masterCards.type, "digimon"), eq(masterCards.isPartner, true)),
+          and(eq(masterCards.type, CardType.Digimon), eq(masterCards.isPartner, true)),
         );
       } else {
         conditions.push(
           and(
-            eq(masterCards.type, "digimon"),
+            eq(masterCards.type, CardType.Digimon),
             sql`UPPER(${masterCards.level}) = UPPER(${params.rank})`,
           ),
         );
@@ -103,14 +104,14 @@ export class MasterCardStore {
       if (params.optionType === "digivolve") {
         conditions.push(
           and(
-            eq(masterCards.type, "option"),
+            eq(masterCards.type, CardType.Option),
             like(masterCards.name, "%digivolve%"),
           ),
         );
       } else if (params.optionType === "regular") {
         conditions.push(
           and(
-            eq(masterCards.type, "option"),
+            eq(masterCards.type, CardType.Option),
             sql`${masterCards.name} NOT LIKE '%digivolve%'`,
           ),
         );

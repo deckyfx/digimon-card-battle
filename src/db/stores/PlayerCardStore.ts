@@ -7,6 +7,10 @@ import {
   type SortDirection as SortDirectionType,
   CardSortBy,
   type CardSortBy as CardSortByType,
+  CardType,
+  type CardType as CardTypeType,
+  CardSpecialty,
+  type CardSpecialty as CardSpecialtyType,
 } from "@src/types";
 
 /**
@@ -269,20 +273,20 @@ export class PlayerCardStore {
     }
 
     if (specialty) {
-      conditions.push(eq(masterCards.specialty, specialty));
+      conditions.push(eq(masterCards.specialty, specialty as CardSpecialtyType));
     }
 
     if (type) {
-      conditions.push(eq(masterCards.type, type));
+      conditions.push(eq(masterCards.type, type as CardTypeType));
     }
 
     // Option type filter
     if (optionType && optionType !== "all") {
       if (optionType === "digivolve") {
-        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(eq(masterCards.type, CardType.Option));
         conditions.push(like(masterCards.name, "%digivolve%"));
       } else if (optionType === "regular") {
-        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(eq(masterCards.type, CardType.Option));
         conditions.push(sql`${masterCards.name} NOT LIKE '%digivolve%'`);
       }
     }

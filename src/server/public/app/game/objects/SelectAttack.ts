@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
 import type { CardOwner } from "@game/types";
+import { CardType } from "@src/types";
 
 /**
  * SelectAttack - Attack selection display panel
@@ -451,7 +452,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     // Determine icon type based on card properties
     const cardIcon =
-      card.type === "option" ? "option" : card.specialty.toLowerCase();
+      card.type === CardType.Option ? "option" : card.specialty.toLowerCase();
     const iconKey = `assets/icons/icon-${cardIcon}.svg`;
 
     if (this.scene.textures.exists(iconKey)) {
@@ -491,7 +492,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     // Determine rank based on card properties
     const cardRank =
-      card.type === "option"
+      card.type === CardType.Option
         ? "none"
         : card.isPartner
           ? "rp"

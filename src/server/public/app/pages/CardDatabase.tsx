@@ -10,6 +10,11 @@ import {
   type SortDirection as SortDirectionType,
   CardSortBy,
   type CardSortBy as CardSortByType,
+  CardType,
+  FilterCardSpecialty,
+  type FilterCardSpecialty as FilterCardSpecialtyType,
+  FilterCardLevel,
+  type FilterCardLevel as FilterCardLevelType,
 } from "@src/types";
 
 /**
@@ -29,8 +34,10 @@ function CardDatabase() {
   // Filter state
   const [searchInput, setSearchInput] = useState(""); // Immediate input value
   const [search, setSearch] = useState(""); // Debounced search value
-  const [specialty, setSpecialty] = useState("all");
-  const [rank, setRank] = useState("all");
+  const [specialty, setSpecialty] = useState<FilterCardSpecialtyType>(
+    FilterCardSpecialty.All,
+  );
+  const [rank, setRank] = useState<FilterCardLevelType>(FilterCardLevel.All);
   const [optionType, setOptionType] = useState("all");
 
   // Sort state
@@ -62,8 +69,8 @@ function CardDatabase() {
           page,
           limit: 50,
           search: search || undefined,
-          specialty: specialty !== "all" ? specialty : undefined,
-          rank: rank !== "all" ? rank : undefined,
+          specialty: specialty !== FilterCardSpecialty.All ? specialty : undefined,
+          rank: rank !== FilterCardLevel.All ? rank : undefined,
           optionType: optionType !== "all" ? optionType : undefined,
           sortBy,
           sortOrder,
@@ -90,10 +97,10 @@ function CardDatabase() {
 
     switch (filterType) {
       case "specialty":
-        setSpecialty(value);
+        setSpecialty(value as FilterCardSpecialtyType);
         break;
       case "rank":
-        setRank(value);
+        setRank(value as FilterCardLevelType);
         break;
       case "optionType":
         setOptionType(value);
@@ -163,12 +170,12 @@ function CardDatabase() {
             onChange={(e) => handleFilterChange("specialty", e.target.value)}
             className="select select-bordered"
           >
-            <option value="all">All Specialties</option>
-            <option value="fire">Fire</option>
-            <option value="ice">Ice</option>
-            <option value="nature">Nature</option>
-            <option value="dark">Dark</option>
-            <option value="rare">Rare</option>
+            <option value={FilterCardSpecialty.All}>All Specialties</option>
+            <option value={FilterCardSpecialty.Fire}>Fire</option>
+            <option value={FilterCardSpecialty.Ice}>Ice</option>
+            <option value={FilterCardSpecialty.Nature}>Nature</option>
+            <option value={FilterCardSpecialty.Darkness}>Darkness</option>
+            <option value={FilterCardSpecialty.Rare}>Rare</option>
           </select>
 
           <select
@@ -176,12 +183,12 @@ function CardDatabase() {
             onChange={(e) => handleFilterChange("rank", e.target.value)}
             className="select select-bordered"
           >
-            <option value="all">All Ranks</option>
-            <option value="R">Rookie (R)</option>
-            <option value="C">Champion (C)</option>
-            <option value="U">Ultimate (U)</option>
-            <option value="A">Armor (A)</option>
-            <option value="partner">Partner</option>
+            <option value={FilterCardLevel.All}>All Ranks</option>
+            <option value={FilterCardLevel.Partner}>Partner</option>
+            <option value={FilterCardLevel.R}>Rookie (R)</option>
+            <option value={FilterCardLevel.C}>Champion (C)</option>
+            <option value={FilterCardLevel.U}>Ultimate (U)</option>
+            <option value={FilterCardLevel.A}>Armor (A)</option>
           </select>
 
           {/* Option Filters */}
@@ -271,7 +278,7 @@ function CardDatabase() {
                 <span className="col-span-1">
                   <span
                     className={`badge badge-sm ${
-                      card.type === "digimon"
+                      card.type === CardType.Digimon
                         ? "badge-primary"
                         : "badge-secondary"
                     }`}

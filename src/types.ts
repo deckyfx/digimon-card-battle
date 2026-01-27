@@ -93,3 +93,154 @@ export type CardSortBy = (typeof CardSortBy)[keyof typeof CardSortBy];
  * Array of valid CardSortBy values for validation
  */
 export const CardSortByValues = Object.values(CardSortBy) as readonly CardSortBy[];
+
+// ============================================================================
+// CARD TYPE ENUMS
+// ============================================================================
+
+/**
+ * Card types
+ *
+ * @property Digimon - Digimon character card
+ * @property Option - Option/action card
+ */
+export const CardType = {
+  Digimon: "digimon",
+  Option: "option",
+} as const;
+
+/**
+ * Type representing valid card types
+ */
+export type CardType = (typeof CardType)[keyof typeof CardType];
+
+/**
+ * Array of valid CardType values for validation
+ */
+export const CardTypeValues = Object.values(CardType) as readonly CardType[];
+
+// ============================================================================
+// CARD LEVEL ENUMS
+// ============================================================================
+
+/**
+ * Card levels (ranks)
+ *
+ * @property R - Rookie level
+ * @property C - Champion level
+ * @property U - Ultimate level
+ * @property A - Armor level
+ * @property None - No level (for option cards)
+ */
+export const CardLevel = {
+  R: "R",
+  C: "C",
+  U: "U",
+  A: "A",
+  None: "",
+} as const;
+
+/**
+ * Type representing valid card levels
+ */
+export type CardLevel = (typeof CardLevel)[keyof typeof CardLevel];
+
+/**
+ * Array of valid CardLevel values for validation
+ */
+export const CardLevelValues = Object.values(CardLevel) as readonly CardLevel[];
+
+// ============================================================================
+// CARD SPECIALTY ENUMS
+// ============================================================================
+
+/**
+ * Card specialties (colors)
+ *
+ * @property Fire - Fire specialty
+ * @property Ice - Ice specialty
+ * @property Nature - Nature specialty
+ * @property Darkness - Darkness specialty
+ * @property Rare - Rare specialty
+ * @property None - No specialty (for option cards)
+ */
+export const CardSpecialty = {
+  Fire: "Fire",
+  Ice: "Ice",
+  Nature: "Nature",
+  Darkness: "Darkness",
+  Rare: "Rare",
+  None: "",
+} as const;
+
+/**
+ * Type representing valid card specialties
+ */
+export type CardSpecialty = (typeof CardSpecialty)[keyof typeof CardSpecialty];
+
+/**
+ * Array of valid CardSpecialty values for validation
+ */
+export const CardSpecialtyValues = Object.values(CardSpecialty) as readonly CardSpecialty[];
+
+// ============================================================================
+// CARD FILTER ENUMS (with "all" option)
+// ============================================================================
+
+/**
+ * Card specialty filter options (extends CardSpecialty with "all")
+ *
+ * @property All - Show all specialties (no filter)
+ * @property Fire - Fire specialty
+ * @property Ice - Ice specialty
+ * @property Nature - Nature specialty
+ * @property Darkness - Darkness specialty
+ * @property Rare - Rare specialty
+ */
+export const FilterCardSpecialty = {
+  All: "all",
+  Fire: "Fire",
+  Ice: "Ice",
+  Nature: "Nature",
+  Darkness: "Darkness",
+  Rare: "Rare",
+} as const;
+
+/**
+ * Type representing valid card specialty filter options
+ */
+export type FilterCardSpecialty = (typeof FilterCardSpecialty)[keyof typeof FilterCardSpecialty];
+
+/**
+ * Array of valid FilterCardSpecialty values for validation
+ */
+export const FilterCardSpecialtyValues = Object.values(FilterCardSpecialty) as readonly FilterCardSpecialty[];
+
+/**
+ * Card level filter options (extends CardLevel with "all" and "partner")
+ *
+ * @property All - Show all levels (no filter)
+ * @property Partner - Partner Digimon
+ * @property R - Rookie level
+ * @property C - Champion level
+ * @property U - Ultimate level
+ * @property A - Armor level
+ */
+export const FilterCardLevel = {
+  All: "all",
+  Partner: "partner",
+  R: "R",
+  C: "C",
+  U: "U",
+  A: "A",
+} as const;
+
+/**
+ * Type representing valid card level filter options
+ */
+export type FilterCardLevel = (typeof FilterCardLevel)[keyof typeof FilterCardLevel];
+
+/**
+ * Array of valid FilterCardLevel values for validation
+ */
+export const FilterCardLevelValues = Object.values(FilterCardLevel) as readonly FilterCardLevel[];

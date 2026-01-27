@@ -1,5 +1,13 @@
 import type { MasterCard } from "@db/schema";
 import type { InBattleCardInterface, CardPosition, CardOwner } from "./types";
+import {
+  CardType,
+  type CardType as CardTypeType,
+  CardLevel,
+  type CardLevel as CardLevelType,
+  CardSpecialty,
+  type CardSpecialty as CardSpecialtyType,
+} from "@src/types";
 
 /**
  * InBattleCard Class
@@ -13,10 +21,10 @@ export class InBattleCard implements InBattleCardInterface {
   isDigimon!: boolean;
   isOption!: boolean;
   number!: string;
-  type!: string;
+  type!: CardTypeType;
   name!: string;
-  level!: string;
-  specialty!: string;
+  level!: CardLevelType;
+  specialty!: CardSpecialtyType;
   hp!: number;
   dpr!: number;
   dpb!: number;
@@ -56,8 +64,8 @@ export class InBattleCard implements InBattleCardInterface {
     Object.assign(this, masterCard);
 
     // Add computed properties
-    this.isDigimon = masterCard.type !== "option";
-    this.isOption = masterCard.type === "option";
+    this.isDigimon = masterCard.type !== CardType.Option;
+    this.isOption = masterCard.type === CardType.Option;
 
     // Set battle-specific properties
     this.uniqueId = uniqueId || masterCard.number;
@@ -113,11 +121,11 @@ export class InBattleCard implements InBattleCardInterface {
     owner: CardOwner = "opponent"
   ): InBattleCard {
     const blankData: MasterCard = {
-      number: "???",
-      name: "???",
-      level: "???",
-      type: "digimon",
-      specialty: "Fire",
+      number: "",
+      name: "",
+      level: CardLevel.None,
+      type: CardType.Digimon,
+      specialty: CardSpecialty.None,
       hp: 0,
       dpr: 0,
       dpb: 0,

@@ -1,6 +1,7 @@
 import type { InBattleCardType } from "./InBattleCard";
 import type { CardPosition } from "./types";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardLevel, CardType } from "@src/types";
 
 /**
  * PlayerCards
@@ -88,7 +89,7 @@ export class PlayerCards {
     for (let i = 0; i < 3; i++) {
       const position = `active-${i}` as CardPosition;
       const card = this.getCard(position);
-      if (card && card.type === "digimon") {
+      if (card && card.type === CardType.Digimon) {
         return card;
       }
     }
@@ -241,7 +242,7 @@ export class PlayerCards {
     for (let i = 0; i < 4; i++) {
       const position = `hand-${i}` as CardPosition;
       const card = this.getCard(position);
-      if (card && card.type === "digimon") {
+      if (card && card.type === CardType.Digimon) {
         positions.push(position);
       }
     }
@@ -270,7 +271,7 @@ export class PlayerCards {
     for (let i = 0; i < 4; i++) {
       const position = `hand-${i}` as CardPosition;
       const card = this.getCard(position);
-      if (card && card.type === "option" && isDigivolveOptionCard(card.number)) {
+      if (card && card.type === CardType.Option && isDigivolveOptionCard(card.number)) {
         positions.push(position);
       }
     }
@@ -316,13 +317,13 @@ export class PlayerCards {
       const handCard = this.getCard(position);
 
       // Skip if no card or not a Digimon
-      if (!handCard || handCard.type !== "digimon") {
+      if (!handCard || handCard.type !== CardType.Digimon) {
         continue;
       }
 
       // Rule: forceUltimate - active must be R, hand must be U
       if (forceUltimate) {
-        if (activeLevel !== "R" || handCard.level !== "U") {
+        if (activeLevel !== CardLevel.R || handCard.level !== CardLevel.U) {
           continue;
         }
       }
@@ -337,9 +338,9 @@ export class PlayerCards {
       // Rule: Normal level progression (if not forceUltimate or sameLevel)
       if (!forceUltimate && !sameLevel) {
         let validLevel = false;
-        if (activeLevel === "R" && handCard.level === "C") {
+        if (activeLevel === CardLevel.R && handCard.level === CardLevel.C) {
           validLevel = true;
-        } else if (activeLevel === "C" && handCard.level === "U") {
+        } else if (activeLevel === CardLevel.C && handCard.level === CardLevel.U) {
           validLevel = true;
         }
         if (!validLevel) {

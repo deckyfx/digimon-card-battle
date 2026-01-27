@@ -7,6 +7,7 @@ import { TurnIndicator } from "./TurnIndicator";
 import { Dialog9Patch, type DialogOption } from "./Dialog9Patch";
 import { BattleBoardEvents } from "../utils/EventEmitter";
 import type { CardOwner, CardPosition } from "@game/types";
+import { CardLevel, CardType } from "@src/types";
 import type {
   GameData,
   AnimationEvent,
@@ -2067,11 +2068,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
       // Determine badge type based on card level
       let badgeType: "ok" | "half" | "quarter";
-      if (card.level === "R" || card.isPartner) {
+      if (card.level === CardLevel.R || card.isPartner) {
         badgeType = "ok"; // Rookie or Partner - no penalty
-      } else if (card.level === "C") {
+      } else if (card.level === CardLevel.C) {
         badgeType = "half"; // Champion - 50% penalty
-      } else if (card.level === "U") {
+      } else if (card.level === CardLevel.U) {
         badgeType = "quarter"; // Ultimate - 25% penalty
       } else {
         // Armor (A) - treat as Rookie (no penalty)
@@ -2141,8 +2142,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Card position is still in hand - server sends signal before moving
     Object.assign(card, {
       ...data.cardData,
-      isDigimon: data.cardData.type !== "option",
-      isOption: data.cardData.type === "option",
+      isDigimon: data.cardData.type !== CardType.Option,
+      isOption: data.cardData.type === CardType.Option,
     });
 
     // Update Card object's internal data (including _HP for display)
@@ -2489,8 +2490,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update card data from server
     Object.assign(card, {
       ...data.cardData,
-      isDigimon: data.cardData.type !== "option",
-      isOption: data.cardData.type === "option",
+      isDigimon: data.cardData.type !== CardType.Option,
+      isOption: data.cardData.type === CardType.Option,
     });
 
     // Update card position
@@ -2626,8 +2627,8 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update card data from server
     Object.assign(card, {
       ...data.cardData,
-      isDigimon: data.cardData.type !== "option",
-      isOption: data.cardData.type === "option",
+      isDigimon: data.cardData.type !== CardType.Option,
+      isOption: data.cardData.type === CardType.Option,
     });
 
     // Find next available active slot for stacking

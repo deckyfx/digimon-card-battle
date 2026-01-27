@@ -1,38 +1,13 @@
 import Phaser from "phaser";
 import type { InBattleCardType } from "@game/InBattleCard";
-import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import {
+  isDigivolveOptionCard,
+  isPartnerCard,
+} from "@src/system/PartnerConfig";
 import { FONTS } from "../loaders/fontAssets";
 import { BattleBoardEvents } from "../utils/EventEmitter";
 import type { CardOwner } from "@game/types";
-
-/**
- * Card type - determines frame border asset
- */
-export type CardType =
-  | "Fire"
-  | "Ice"
-  | "Nature"
-  | "Darkness"
-  | "Rare"
-  | "Option";
-
-/**
- * Card rank - determines badge icon on top left
- */
-export type CardRank = "R" | "C" | "U" | "A" | "Rp" | "None";
-
-/**
- * Card icon - determines modifier icon on top right
- */
-export type CardIcon =
-  | "Fire"
-  | "Ice"
-  | "Nature"
-  | "Darkness"
-  | "Rare"
-  | "Digivolve"
-  | "Option"
-  | "None";
+import { CardType, CardSpecialty, CardLevel } from "@src/types";
 
 /**
  * Card Object
@@ -97,9 +72,9 @@ export class Card extends Phaser.GameObjects.Container {
 
   // Card properties
   private _cardId: string = "002";
-  private _cardType: CardType = "Fire"; // Determines frame border asset
-  private _cardRank: CardRank = "R"; // Determines badge icon
-  private _cardIcon: CardIcon = "Fire"; // Determines modifier icon (top right)
+  private _cardType: CardType = CardType.Digimon;
+  private _cardLevel: CardLevel = CardLevel.R;
+  private _cardSpecialty: CardSpecialty = CardSpecialty.Fire;
   private _rankIconVisible: boolean = true; // Track rank icon visibility
   private _iconVisible: boolean = true; // Track modifier icon visibility
   private _displayHP: boolean = false; // Whether to display HP bar
@@ -283,7 +258,7 @@ export class Card extends Phaser.GameObjects.Container {
       this.currentDisplayState,
     );
 
-    const rankIconPath = this.getRankIconPath(this._cardRank);
+    const rankIconPath = this.getLevelIconPath();
     // Create rank icon with placeholder texture (will be updated based on rank)
     const initialRankTexture = rankIconPath || "assets/icons/badge-r.svg";
     this.rankIcon = this.scene.add.image(rankIconX, badgeY, initialRankTexture);
@@ -407,21 +382,25 @@ export class Card extends Phaser.GameObjects.Container {
    */
   private getFramePath(): string {
     // Map card type to frame assets
-    switch (this._cardType) {
-      case "Fire":
+    if (this._cardType === CardType.Option) {
+      return "assets/card-frames/card-option.png";
+    }
+    switch (this._cardSpecialty) {
+      case CardSpecialty.None:
+      case CardSpecialty.Fire:
         return "assets/card-frames/card-fire.png";
-      case "Ice":
+      case CardSpecialty.Ice:
         return "assets/card-frames/card-ice.png";
-      case "Nature":
+      case CardSpecialty.Nature:
         return "assets/card-frames/card-nature.png";
-      case "Darkness":
+      case CardSpecialty.Darkness:
         return "assets/card-frames/card-darkness.png";
-      case "Rare":
+      case CardSpecialty.Rare:
         return "assets/card-frames/card-rare.png";
-      case "Option":
-        return "assets/card-frames/card-option.png";
       default:
-        return "assets/card-frames/card-fire.png";
+        throw new Error(
+          `Invalid Card Speciality: ${this._cardSpecialty satisfies never}`,
+        );
     }
   }
 
@@ -430,25 +409,28 @@ export class Card extends Phaser.GameObjects.Container {
    * None type shows no modifier icon
    */
   private getIconPath(): string | null {
-    switch (this._cardIcon) {
-      case "Fire":
-        return "assets/icons/icon-fire.svg";
-      case "Ice":
-        return "assets/icons/icon-ice.svg";
-      case "Nature":
-        return "assets/icons/icon-nature.svg";
-      case "Darkness":
-        return "assets/icons/icon-darkness.svg";
-      case "Rare":
-        return "assets/icons/icon-rare.svg";
-      case "Digivolve":
+    if (this._cardType === CardType.Option) {
+      if (isDigivolveOptionCard(this._cardId)) {
         return "assets/icons/icon-digivolve.svg";
-      case "Option":
-        return "assets/icons/icon-option.svg";
-      case "None":
-        return null; // None type shows no modifier icon
-      default:
+      }
+      return "assets/icons/icon-option.svg";
+    }
+    switch (this._cardSpecialty) {
+      case CardSpecialty.None:
+      case CardSpecialty.Fire:
         return "assets/icons/icon-fire.svg";
+      case CardSpecialty.Ice:
+        return "assets/icons/icon-ice.svg";
+      case CardSpecialty.Nature:
+        return "assets/icons/icon-nature.svg";
+      case CardSpecialty.Darkness:
+        return "assets/icons/icon-darkness.svg";
+      case CardSpecialty.Rare:
+        return "assets/icons/icon-rare.svg";
+      default:
+        throw new Error(
+          `Invalid Card Speciality: ${this._cardSpecialty satisfies never}`,
+        );
     }
   }
 
@@ -480,26 +462,38 @@ export class Card extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Get icon path for card rank
-   * Returns null for "None" rank (no badge shown)
+   * Get icon path for card level
+   * Returns null for "None" level (no badge shown)
    */
-  private getRankIconPath(rank: CardRank): string | null {
-    const rankMap: Record<CardRank, string | null> = {
-      R: "assets/icons/badge-r.svg",
-      C: "assets/icons/badge-c.svg",
-      U: "assets/icons/badge-u.svg",
-      A: "assets/icons/badge-a.svg",
-      Rp: "assets/icons/badge-rp.svg",
-      None: null, // No badge for None rank
-    };
-    return rankMap[rank];
+  private getLevelIconPath(): string | null {
+    if (this._cardType === CardType.Option) {
+      return null;
+    }
+    switch (this._cardLevel) {
+      case CardLevel.None:
+      case CardLevel.R:
+        if (isPartnerCard(this._cardId)) {
+          return "assets/icons/badge-rp.svg";
+        }
+        return "assets/icons/badge-r.svg";
+      case CardLevel.C:
+        return "assets/icons/badge-c.svg";
+      case CardLevel.U:
+        return "assets/icons/badge-u.svg";
+      case CardLevel.A:
+        return "assets/icons/badge-a.svg";
+      default:
+        throw new Error(
+          `Invalid Card Level: ${this._cardLevel satisfies never}`,
+        );
+    }
   }
 
   /**
    * Update rank icon when card rank changes
    */
   private updateRankIcon(): void {
-    const rankPath = this.getRankIconPath(this._cardRank);
+    const rankPath = this.getLevelIconPath();
     // Only show if face up, visibility enabled, and rank exists (will be scaled in non-normal states)
     const shouldShow =
       this.isFaceUp && this._rankIconVisible && rankPath !== null;
@@ -765,9 +759,7 @@ export class Card extends Phaser.GameObjects.Container {
     // Icons visible when face up (will be scaled down in non-normal states)
     // Respect visibility state for icons
     this.rankIcon.setAlpha(
-      this._rankIconVisible && this.getRankIconPath(this._cardRank) !== null
-        ? 1
-        : 0,
+      this._rankIconVisible && this.getLevelIconPath() !== null ? 1 : 0,
     );
     this.modifierIcon.setAlpha(
       this._iconVisible && this.getIconPath() !== null ? 1 : 0,
@@ -1338,21 +1330,11 @@ export class Card extends Phaser.GameObjects.Container {
     // Set card ID (number)
     this._cardId = cardData.number;
 
-    this._cardType =
-      cardData.type === "option" ? "Option" : (cardData.specialty as CardType);
+    this._cardType = cardData.type;
 
-    this._cardIcon = isDigivolveOptionCard(cardData.number)
-      ? "Digivolve"
-      : cardData.type === "option"
-        ? "Option"
-        : (cardData.specialty as CardIcon);
+    this._cardSpecialty = cardData.specialty;
 
-    this._cardRank =
-      cardData.type === "option"
-        ? "None"
-        : cardData.isPartner
-          ? "Rp"
-          : (cardData.level as CardRank);
+    this._cardLevel = cardData.level;
 
     // Note: HP is NOT set here - use setHP() method to set HP with animation
     // This allows HP counting animation to work properly
