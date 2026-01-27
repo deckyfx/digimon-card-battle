@@ -8,7 +8,12 @@ import {
 } from "@db/schema";
 import { eq, and, count, inArray } from "drizzle-orm";
 import { nanoid } from "nanoid";
-import type { PlayerDeck, MasterCard } from "@db/schema";
+import type { PlayerDeck } from "@db/schema";
+import {
+  SortDeckBy,
+  SortDeckByValues,
+  type SortDeckBy as SortDeckByType,
+} from "@src/types";
 
 /**
  * Deck validation constants
@@ -90,7 +95,10 @@ export class DeckStore {
    * @param sortMode - Sort mode to apply (optional, will fetch from deck if not provided)
    * @returns Array of card IDs sorted according to sortMode
    */
-  static async getDeckCards(deckId: string, sortMode?: string): Promise<string[]> {
+  static async getDeckCards(
+    deckId: string,
+    sortMode?: SortDeckByType,
+  ): Promise<string[]> {
     // Get deck's sortMode if not provided
     if (!sortMode) {
       const deck = await db
@@ -99,7 +107,7 @@ export class DeckStore {
         .where(eq(playerDecks.id, deckId))
         .limit(1);
 
-      sortMode = deck[0]?.sortMode || "id";
+      sortMode = (deck[0]?.sortMode as SortDeckByType) || SortDeckBy.Id;
     }
 
     // Get card IDs from deck
@@ -112,7 +120,7 @@ export class DeckStore {
     const cardIds = deckCardsList.map((c) => c.cardId);
 
     // If sorting by ID (position), return as is
-    if (sortMode === "id") {
+    if (sortMode === SortDeckBy.Id) {
       return cardIds;
     }
 
@@ -137,7 +145,7 @@ export class DeckStore {
       if (!cardA || !cardB) return 0;
 
       switch (sortMode) {
-        case "rank":
+        case SortDeckBy.Rank:
           // Sort by level (rank): Partner < Rookie < Champion < Ultimate < Mega
           const rankOrder: Record<string, number> = {
             partner: 0,
@@ -152,7 +160,7 @@ export class DeckStore {
           // Secondary sort by name
           return cardA.name.localeCompare(cardB.name);
 
-        case "specialty":
+        case SortDeckBy.Specialty:
           // Sort by specialty (type/color)
           const specialtyA = cardA.specialty || "";
           const specialtyB = cardB.specialty || "";
@@ -162,7 +170,7 @@ export class DeckStore {
           // Secondary sort by name
           return cardA.name.localeCompare(cardB.name);
 
-        case "type":
+        case SortDeckBy.Type:
           // Sort by type (Digimon first, then Option)
           if (cardA.type !== cardB.type) {
             return cardA.type === "digimon" ? -1 : 1;
@@ -171,7 +179,7 @@ export class DeckStore {
           return cardA.name.localeCompare(cardB.name);
 
         default:
-          return 0;
+          throw new Error(`Invalid sort mode: ${sortMode satisfies never}`);
       }
     });
 
@@ -373,12 +381,13 @@ export class DeckStore {
    */
   static async updateDeckSortMode(
     deckId: string,
-    sortMode: string,
+    sortMode: SortDeckByType,
   ): Promise<DeckWithDetails> {
     // Validate sortMode
-    const validSortModes = ["id", "rank", "specialty", "type"];
-    if (!validSortModes.includes(sortMode)) {
-      throw new Error(`Invalid sort mode. Must be one of: ${validSortModes.join(", ")}`);
+    if (!SortDeckByValues.includes(sortMode)) {
+      throw new Error(
+        `Invalid sort mode. Must be one of: ${SortDeckByValues.join(", ")}`,
+      );
     }
 
     // Update deck sortMode

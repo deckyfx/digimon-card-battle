@@ -10,6 +10,7 @@ import { CardView } from "@react-app/components/CardView";
 import { DeckColorBar } from "@react-app/components/DeckColorBar";
 import { tryEdenApi } from "@utils/tryEdenApi";
 import type { MasterCard } from "@db/schema";
+import { SortDeckBy, type SortDeckBy as SortDeckByType } from "@src/types";
 
 /**
  * Manage Decks page
@@ -42,16 +43,18 @@ function ManageDecks() {
     setLoading(true);
 
     const [decksData, decksError] = await tryEdenApi(() =>
-      Eden.api.decks.player({ playerId: player.id }).get()
+      Eden.api.decks.player({ playerId: player.id }).get(),
     );
     const [cardsData, cardsError] = await tryEdenApi(() =>
-      Eden.api["player-cards"]({ playerId: player.id }).get()
+      Eden.api["player-cards"]({ playerId: player.id }).get(),
     );
 
     setLoading(false);
 
     if (decksError || cardsError) {
-      setError(decksError?.message || cardsError?.message || "Failed to load data");
+      setError(
+        decksError?.message || cardsError?.message || "Failed to load data",
+      );
       return;
     }
 
@@ -101,9 +104,7 @@ function ManageDecks() {
 
     if (data?.data) {
       setDecks(
-        decks.map((d) =>
-          d.id === deckId ? { ...d, ...data.data } : d,
-        ),
+        decks.map((d) => (d.id === deckId ? { ...d, ...data.data } : d)),
       );
       return true;
     }
@@ -135,11 +136,9 @@ function ManageDecks() {
     if (!player || !user) return;
 
     const [data, error] = await tryEdenApi(() =>
-      Eden.api.decks
-        .player({ playerId: player.id })
-        .active.post({
-          deckId,
-        }),
+      Eden.api.decks.player({ playerId: player.id }).active.post({
+        deckId,
+      }),
     );
 
     if (error) {
@@ -391,7 +390,9 @@ function DeckCard({
                 >
                   <i className="fa-solid fa-pen-to-square"></i>
                 </button>
-                {isActive && <span className="badge badge-primary">Active</span>}
+                {isActive && (
+                  <span className="badge badge-primary">Active</span>
+                )}
               </div>
             )}
             <div className="flex gap-4 text-sm opacity-70 mt-1">
@@ -517,13 +518,14 @@ function DeckEditor({
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Deck sort mode state
-  const [deckSortMode, setDeckSortMode] = useState<"id" | "rank" | "specialty" | "type">(
-    (deck.sortMode as "id" | "rank" | "specialty" | "type") || "id"
+  const [deckSortMode, setDeckSortMode] = useState<SortDeckByType>(
+    deck.sortMode || SortDeckBy.Id,
   );
   const [updatingSortMode, setUpdatingSortMode] = useState(false);
 
   // Pagination state
-  const [availableCards, setAvailableCards] = useState<PlayerCardWithDetails[]>(playerCards);
+  const [availableCards, setAvailableCards] =
+    useState<PlayerCardWithDetails[]>(playerCards);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCards, setTotalCards] = useState(0);
@@ -533,7 +535,9 @@ function DeckEditor({
   // Filter and search state
   const [searchQuery, setSearchQuery] = useState("");
   const [combinedFilter, setCombinedFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<"number" | "name" | "type" | "specialty" | "level">("number");
+  const [sortBy, setSortBy] = useState<
+    "number" | "name" | "type" | "specialty" | "level"
+  >("number");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   // Parse combined filter into type, specialty, and optionType
@@ -628,7 +632,7 @@ function DeckEditor({
     }
   };
 
-  const handleSortModeChange = async (newSortMode: "id" | "rank" | "specialty" | "type") => {
+  const handleSortModeChange = async (newSortMode: SortDeckByType) => {
     setUpdatingSortMode(true);
     const [data, error] = await tryEdenApi(() =>
       Eden.api.decks.update({ deckId: deck.id }).sortmode.put({
@@ -699,7 +703,8 @@ function DeckEditor({
       if (specialty === "fire") stats.fireCount++;
       else if (specialty === "ice") stats.iceCount++;
       else if (specialty === "nature") stats.natureCount++;
-      else if (specialty === "dark" || specialty === "darkness") stats.darknessCount++;
+      else if (specialty === "dark" || specialty === "darkness")
+        stats.darknessCount++;
       else if (specialty === "rare") stats.rareCount++;
     });
 
@@ -740,14 +745,16 @@ function DeckEditor({
             <label className="text-sm font-medium">Deck Sort:</label>
             <select
               value={deckSortMode}
-              onChange={(e) => handleSortModeChange(e.target.value as "id" | "rank" | "specialty" | "type")}
+              onChange={(e) =>
+                handleSortModeChange(e.target.value as SortDeckByType)
+              }
               disabled={updatingSortMode}
               className="select select-sm select-bordered"
             >
-              <option value="id">Position (ID)</option>
-              <option value="rank">Rank (Level)</option>
-              <option value="specialty">Specialty</option>
-              <option value="type">Type</option>
+              <option value={SortDeckBy.Id}>Position (ID)</option>
+              <option value={SortDeckBy.Rank}>Rank (Level)</option>
+              <option value={SortDeckBy.Specialty}>Specialty</option>
+              <option value={SortDeckBy.Type}>Type</option>
             </select>
             {updatingSortMode && (
               <i className="fa-solid fa-spinner fa-spin"></i>
@@ -786,7 +793,9 @@ function DeckEditor({
               ) : (
                 <div className="grid grid-cols-3 gap-2 justify-items-center">
                   {deckCards.map((cardId, index) => {
-                    const playerCard = playerCards.find((c) => c.cardId === cardId);
+                    const playerCard = playerCards.find(
+                      (c) => c.cardId === cardId,
+                    );
                     if (!playerCard) return null;
                     return (
                       <DeckCardItem
@@ -851,7 +860,16 @@ function DeckEditor({
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as "number" | "name" | "type" | "specialty" | "level")}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as
+                        | "number"
+                        | "name"
+                        | "type"
+                        | "specialty"
+                        | "level",
+                    )
+                  }
                   className="select select-sm select-bordered w-full"
                 >
                   <option value="number">Sort: Card ID</option>
@@ -863,7 +881,9 @@ function DeckEditor({
 
                 <select
                   value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as "asc" | "desc")}
+                  onChange={(e) =>
+                    setSortOrder(e.target.value as "asc" | "desc")
+                  }
                   className="select select-sm select-bordered w-full"
                 >
                   <option value="asc">Ascending</option>
@@ -884,7 +904,10 @@ function DeckEditor({
                 <div className="grid grid-cols-3 gap-2 justify-items-center">
                   {availableCards.map((playerCard) => {
                     const inDeck = getInDeckCount(playerCard.cardId);
-                    const maxAllowed = Math.min(playerCard.numOwned, MAX_COPIES_PER_CARD);
+                    const maxAllowed = Math.min(
+                      playerCard.numOwned,
+                      MAX_COPIES_PER_CARD,
+                    );
 
                     return (
                       <AvailableCardItem
@@ -893,8 +916,7 @@ function DeckEditor({
                         inDeck={inDeck}
                         owned={playerCard.numOwned}
                         canAdd={
-                          inDeck < maxAllowed &&
-                          deckCards.length < DECK_SIZE
+                          inDeck < maxAllowed && deckCards.length < DECK_SIZE
                         }
                         onAdd={() => addCard(playerCard.cardId)}
                       />
@@ -920,7 +942,9 @@ function DeckEditor({
                 </span>
 
                 <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  onClick={() =>
+                    setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  }
                   disabled={currentPage === totalPages || loadingCards}
                   className="btn btn-sm btn-ghost"
                 >
@@ -1016,7 +1040,9 @@ function AvailableCardItem({
     <div
       {...dragProps}
       className={`relative group transition-opacity ${
-        canAdd ? "cursor-grab active:cursor-grabbing" : "cursor-not-allowed opacity-60"
+        canAdd
+          ? "cursor-grab active:cursor-grabbing"
+          : "cursor-not-allowed opacity-60"
       } ${isDragging ? "opacity-50" : ""}`}
     >
       <CardView card={card} size="md" className={!canAdd ? "opacity-60" : ""} />

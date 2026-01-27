@@ -39,7 +39,7 @@
       "@db/*": ["src/db/*"],
       "@dbstore/*": ["src/db/stores/*"],
       "@constants/*": ["src/server/constants/*"],
-      "@game/*": ["src/server/game/*"]
+      "@game/*": ["src/server/game/*"],
     }
   },
   "exclude": ["legacy"]

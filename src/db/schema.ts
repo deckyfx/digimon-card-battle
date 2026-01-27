@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { sql, relations } from "drizzle-orm";
+import { SortDeckBy } from "@src/types";
 
 /**
  * Users table
@@ -162,7 +163,11 @@ export const playerDecks = sqliteTable("player_decks", {
   updatedAt: text("updated_at").notNull(),
   winCount: integer("win_count").notNull().default(0),
   loseCount: integer("lose_count").notNull().default(0),
-  sortMode: text("sort_mode").notNull().default("id"), // "id" | "rank" | "specialty" | "type"
+  sortMode: text("sort_mode", {
+    enum: [SortDeckBy.Id, SortDeckBy.Rank, SortDeckBy.Specialty, SortDeckBy.Type],
+  })
+    .notNull()
+    .default(SortDeckBy.Id),
 });
 
 /**

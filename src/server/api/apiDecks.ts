@@ -5,7 +5,7 @@ import { t, type Static } from "elysia";
 import { DeckStore } from "@dbstore/DeckStore";
 import { dbModel } from "@db/model";
 import { tryError } from "@utils/tryError";
-
+import { SortDeckBy } from "@src/types";
 /**
  * All schemas for deck endpoints
  */
@@ -165,7 +165,12 @@ export const apiDecksSchemas = {
       deckId: t.String(),
     }),
     body: t.Object({
-      sortMode: t.Union([t.Literal("id"), t.Literal("rank"), t.Literal("specialty"), t.Literal("type")]),
+      sortMode: t.Union([
+        t.Literal(SortDeckBy.Id),
+        t.Literal(SortDeckBy.Rank),
+        t.Literal(SortDeckBy.Specialty),
+        t.Literal(SortDeckBy.Type),
+      ]),
     }),
     response: {
       200: t.Object({
@@ -197,10 +202,14 @@ export const apiDecksSchemas = {
   },
 };
 
-type GetPlayerDecksParams = Static<typeof apiDecksSchemas.getPlayerDecks.params>;
+type GetPlayerDecksParams = Static<
+  typeof apiDecksSchemas.getPlayerDecks.params
+>;
 type CreateDeckParams = Static<typeof apiDecksSchemas.createDeck.params>;
 type CreateDeckBody = Static<typeof apiDecksSchemas.createDeck.body>;
-type UpdateDeckCardsParams = Static<typeof apiDecksSchemas.updateDeckCards.params>;
+type UpdateDeckCardsParams = Static<
+  typeof apiDecksSchemas.updateDeckCards.params
+>;
 type UpdateDeckCardsBody = Static<typeof apiDecksSchemas.updateDeckCards.body>;
 type RenameDeckParams = Static<typeof apiDecksSchemas.renameDeck.params>;
 type RenameDeckBody = Static<typeof apiDecksSchemas.renameDeck.body>;
@@ -208,8 +217,14 @@ type DeleteDeckParams = Static<typeof apiDecksSchemas.deleteDeck.params>;
 type DeleteDeckBody = Static<typeof apiDecksSchemas.deleteDeck.body>;
 type SetActiveDeckParams = Static<typeof apiDecksSchemas.setActiveDeck.params>;
 type SetActiveDeckBody = Static<typeof apiDecksSchemas.setActiveDeck.body>;
-type UpdateDeckSortModeParams = Static<typeof apiDecksSchemas.updateDeckSortMode.params>;
-type UpdateDeckSortModeBody = Static<typeof apiDecksSchemas.updateDeckSortMode.body>;
+type UpdateDeckSortModeParams = Static<
+  typeof apiDecksSchemas.updateDeckSortMode.params
+>;
+type UpdateDeckSortModeBody = Static<
+  typeof apiDecksSchemas.updateDeckSortMode.body
+>;
+// ✅ Type check: UpdateDeckSortModeBody["sortMode"] is now properly typed as "id" | "rank" | "specialty" | "type"
+// This matches SortDeckBy type from @src/types, so no type cast needed!
 
 /**
  * Get all decks for a player with cards and statistics
@@ -257,7 +272,6 @@ export const apiGetPlayerDecks = async ({
  * Schema for creating a new deck
  */
 
-
 /**
  * Create a new deck for player
  */
@@ -296,8 +310,7 @@ export const apiCreateDeck = async ({
     console.error("Create deck error:", error);
     return {
       success: false,
-      message:
-        error instanceof Error ? error.message : "Failed to create deck",
+      message: error instanceof Error ? error.message : "Failed to create deck",
       data: undefined,
     };
   }
@@ -308,7 +321,6 @@ export const apiCreateDeck = async ({
 /**
  * Schema for updating deck cards
  */
-
 
 /**
  * Update deck cards with validation
@@ -352,8 +364,7 @@ export const apiUpdateDeckCards = async ({
     console.error("Update deck cards error:", error);
     return {
       success: false,
-      message:
-        error instanceof Error ? error.message : "Failed to update deck",
+      message: error instanceof Error ? error.message : "Failed to update deck",
       data: undefined,
     };
   }
@@ -364,7 +375,6 @@ export const apiUpdateDeckCards = async ({
 /**
  * Schema for renaming a deck
  */
-
 
 /**
  * Rename a deck
@@ -424,7 +434,6 @@ export const apiRenameDeck = async ({
  * Schema for deleting a deck
  */
 
-
 /**
  * Delete a deck
  */
@@ -469,8 +478,7 @@ export const apiDeleteDeck = async ({
     console.error("Delete deck error:", error);
     return {
       success: false,
-      message:
-        error instanceof Error ? error.message : "Failed to delete deck",
+      message: error instanceof Error ? error.message : "Failed to delete deck",
     };
   }
 
@@ -480,7 +488,6 @@ export const apiDeleteDeck = async ({
 /**
  * Schema for setting active deck
  */
-
 
 /**
  * Set active deck for player
@@ -557,7 +564,10 @@ export const apiUpdateDeckSortMode = async ({
     }
 
     // Update deck sort mode using DeckStore
-    const updatedDeck = await DeckStore.updateDeckSortMode(params.deckId, body.sortMode);
+    const updatedDeck = await DeckStore.updateDeckSortMode(
+      params.deckId,
+      body.sortMode,
+    );
 
     return {
       success: true,
@@ -575,7 +585,9 @@ export const apiUpdateDeckSortMode = async ({
     return {
       success: false,
       message:
-        error instanceof Error ? error.message : "Failed to update deck sort mode",
+        error instanceof Error
+          ? error.message
+          : "Failed to update deck sort mode",
       data: undefined,
     };
   }

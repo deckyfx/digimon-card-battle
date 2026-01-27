@@ -55,10 +55,12 @@ export const spread = <
           : createSelectSchema(schema);
 
       break;
-
-    default:
-      if (!(Kind in schema)) throw new Error("Expect a schema");
+    case undefined:
+      if (!(Kind in schema)) throw new Error(`Expect a schema`);
       table = schema;
+      break;
+    default:
+      throw new Error(`Mode ${mode satisfies never}, is invalid`);
   }
 
   for (const key of Object.keys(table.properties))
