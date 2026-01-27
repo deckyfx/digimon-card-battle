@@ -5,7 +5,7 @@ import type { ElysiaAuthContext } from "@serverTypes/index";
 import { t, type Static } from "elysia";
 import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { tryError } from "@utils/tryError";
-import { SortDirection } from "@src/types";
+import { SortDirection, CardSortBy } from "@src/types";
 
 /**
  * Schema for getting all master cards
@@ -18,7 +18,15 @@ export const apiGetAllMasterCardsSchema = {
     rank: t.Optional(t.String()),
     optionType: t.Optional(t.String()),
     search: t.Optional(t.String()),
-    sortBy: t.Optional(t.String()),
+    sortBy: t.Optional(t.Union([
+      t.Literal(CardSortBy.Number),
+      t.Literal(CardSortBy.Name),
+      t.Literal(CardSortBy.Type),
+      t.Literal(CardSortBy.Specialty),
+      t.Literal(CardSortBy.Level),
+      t.Literal(CardSortBy.Hp),
+      t.Literal(CardSortBy.Dpr),
+    ])),
     sortOrder: t.Optional(
       t.Union([t.Literal(SortDirection.Asc), t.Literal(SortDirection.Desc)]),
     ),

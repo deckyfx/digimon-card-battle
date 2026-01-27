@@ -58,3 +58,38 @@ export type SortDirection = (typeof SortDirection)[keyof typeof SortDirection];
  * Array of valid SortDirection values for validation
  */
 export const SortDirectionValues = Object.values(SortDirection) as readonly SortDirection[];
+
+// ============================================================================
+// CARD SORT ENUMS
+// ============================================================================
+
+/**
+ * Sort fields for card ordering
+ *
+ * @property Number - Sort by card number/ID
+ * @property Name - Sort by card name (alphabetical)
+ * @property Type - Sort by card type (digimon, option)
+ * @property Specialty - Sort by card specialty/color (fire, ice, nature, dark, rare)
+ * @property Level - Sort by card level/rank (rookie, champion, ultimate, mega)
+ * @property Hp - Sort by HP (hit points)
+ * @property Dpr - Sort by DPR (DP per round)
+ */
+export const CardSortBy = {
+  Number: "number",
+  Name: "name",
+  Type: "type",
+  Specialty: "specialty",
+  Level: "level",
+  Hp: "hp",
+  Dpr: "dpr",
+} as const;
+
+/**
+ * Type representing valid card sort fields
+ */
+export type CardSortBy = (typeof CardSortBy)[keyof typeof CardSortBy];
+
+/**
+ * Array of valid CardSortBy values for validation
+ */
+export const CardSortByValues = Object.values(CardSortBy) as readonly CardSortBy[];

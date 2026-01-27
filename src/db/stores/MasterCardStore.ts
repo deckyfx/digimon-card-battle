@@ -7,6 +7,8 @@ import { getCardImageUrl } from "@utils/card-image";
 import {
   SortDirection,
   type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
 } from "@src/types";
 
 /**
@@ -24,7 +26,7 @@ export interface MasterCardSearchParams {
   specialty?: string;
   rank?: string;
   optionType?: string;
-  sortBy?: string;
+  sortBy?: CardSortByType;
   sortOrder?: SortDirectionType;
 }
 
@@ -123,28 +125,30 @@ export class MasterCardStore {
     let orderByClause: SQL;
 
     switch (params.sortBy) {
-      case "name":
+      case CardSortBy.Name:
         orderByClause = sortOrder(masterCards.name);
         break;
-      case "type":
+      case CardSortBy.Type:
         orderByClause = sortOrder(masterCards.type);
         break;
-      case "level":
+      case CardSortBy.Level:
         orderByClause = sortOrder(masterCards.level);
         break;
-      case "specialty":
+      case CardSortBy.Specialty:
         orderByClause = sortOrder(masterCards.specialty);
         break;
-      case "hp":
+      case CardSortBy.Hp:
         orderByClause = sortOrder(masterCards.hp);
         break;
-      case "dpr":
+      case CardSortBy.Dpr:
         orderByClause = sortOrder(masterCards.dpr);
         break;
-      case "number":
-      default:
+      case CardSortBy.Number:
+      case undefined:
         orderByClause = sortOrder(masterCards.number);
         break;
+      default:
+        throw new Error(`Invalid sort field: ${params.sortBy satisfies never}`);
     }
 
     // Get total count

@@ -5,6 +5,8 @@ import type { PlayerCard, MasterCard } from "@db/schema";
 import {
   SortDirection,
   type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
 } from "@src/types";
 
 /**
@@ -244,7 +246,7 @@ export class PlayerCardStore {
       specialty?: string;
       type?: string;
       optionType?: string;
-      sortBy?: "number" | "name" | "type" | "specialty" | "level";
+      sortBy?: CardSortByType;
       sortOrder?: SortDirectionType;
     } = {},
   ): Promise<PaginatedPlayerCards> {
@@ -255,7 +257,7 @@ export class PlayerCardStore {
       specialty = "",
       type = "",
       optionType = "",
-      sortBy = "number",
+      sortBy = CardSortBy.Number,
       sortOrder = SortDirection.Asc,
     } = options;
 
@@ -288,22 +290,29 @@ export class PlayerCardStore {
     // Determine sort column with explicit mapping
     let orderColumn;
     switch (sortBy) {
-      case "number":
+      case CardSortBy.Number:
         orderColumn = masterCards.number;
         break;
-      case "type":
+      case CardSortBy.Type:
         orderColumn = masterCards.type;
         break;
-      case "specialty":
+      case CardSortBy.Specialty:
         orderColumn = masterCards.specialty;
         break;
-      case "level":
+      case CardSortBy.Level:
         orderColumn = masterCards.level;
         break;
-      case "name":
-      default:
+      case CardSortBy.Name:
         orderColumn = masterCards.name;
         break;
+      case CardSortBy.Hp:
+        orderColumn = masterCards.hp;
+        break;
+      case CardSortBy.Dpr:
+        orderColumn = masterCards.dpr;
+        break;
+      default:
+        throw new Error(`Invalid sort field: ${sortBy satisfies never}`);
     }
 
     // Build query with all conditions and sorting

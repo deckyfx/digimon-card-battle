@@ -8,6 +8,8 @@ import { tryEdenApi } from "@utils/tryEdenApi";
 import {
   SortDirection,
   type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
 } from "@src/types";
 
 /**
@@ -32,7 +34,7 @@ function CardDatabase() {
   const [optionType, setOptionType] = useState("all");
 
   // Sort state
-  const [sortBy, setSortBy] = useState("number");
+  const [sortBy, setSortBy] = useState<CardSortByType>(CardSortBy.Number);
   const [sortOrder, setSortOrder] = useState<SortDirectionType>(
     SortDirection.Asc,
   );
@@ -100,7 +102,7 @@ function CardDatabase() {
   };
 
   // Handle column header click for sorting
-  const handleSort = (column: string) => {
+  const handleSort = (column: CardSortByType) => {
     if (sortBy === column) {
       // Toggle sort order if same column
       setSortOrder(
@@ -114,7 +116,7 @@ function CardDatabase() {
   };
 
   // Get sort icon for column header
-  const getSortIcon = (column: string) => {
+  const getSortIcon = (column: CardSortByType) => {
     if (sortBy !== column) {
       return <i className="fa-solid fa-sort opacity-30 ml-1"></i>;
     }
@@ -201,46 +203,46 @@ function CardDatabase() {
             <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-base-200 rounded-lg font-semibold text-sm">
               <span className="col-span-1">Preview</span>
               <button
-                onClick={() => handleSort("number")}
+                onClick={() => handleSort(CardSortBy.Number)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                #{getSortIcon("number")}
+                #{getSortIcon(CardSortBy.Number)}
               </button>
               <button
-                onClick={() => handleSort("name")}
+                onClick={() => handleSort(CardSortBy.Name)}
                 className="col-span-2 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Name{getSortIcon("name")}
+                Name{getSortIcon(CardSortBy.Name)}
               </button>
               <button
-                onClick={() => handleSort("type")}
+                onClick={() => handleSort(CardSortBy.Type)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Type{getSortIcon("type")}
+                Type{getSortIcon(CardSortBy.Type)}
               </button>
               <button
-                onClick={() => handleSort("level")}
+                onClick={() => handleSort(CardSortBy.Level)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Level{getSortIcon("level")}
+                Level{getSortIcon(CardSortBy.Level)}
               </button>
               <button
-                onClick={() => handleSort("specialty")}
+                onClick={() => handleSort(CardSortBy.Specialty)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Specialty{getSortIcon("specialty")}
+                Specialty{getSortIcon(CardSortBy.Specialty)}
               </button>
               <button
-                onClick={() => handleSort("hp")}
+                onClick={() => handleSort(CardSortBy.Hp)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                HP{getSortIcon("hp")}
+                HP{getSortIcon(CardSortBy.Hp)}
               </button>
               <button
-                onClick={() => handleSort("dpr")}
+                onClick={() => handleSort(CardSortBy.Dpr)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                DPR{getSortIcon("dpr")}
+                DPR{getSortIcon(CardSortBy.Dpr)}
               </button>
               <span className="col-span-3 text-right">Actions</span>
             </div>

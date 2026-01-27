@@ -15,6 +15,8 @@ import {
   type SortDeckBy as SortDeckByType,
   SortDirection,
   type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
 } from "@src/types";
 
 /**
@@ -540,9 +542,7 @@ function DeckEditor({
   // Filter and search state
   const [searchQuery, setSearchQuery] = useState("");
   const [combinedFilter, setCombinedFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<
-    "number" | "name" | "type" | "specialty" | "level"
-  >("number");
+  const [sortBy, setSortBy] = useState<CardSortByType>(CardSortBy.Number);
   const [sortOrder, setSortOrder] = useState<SortDirectionType>(
     SortDirection.Asc,
   );
@@ -868,22 +868,17 @@ function DeckEditor({
                 <select
                   value={sortBy}
                   onChange={(e) =>
-                    setSortBy(
-                      e.target.value as
-                        | "number"
-                        | "name"
-                        | "type"
-                        | "specialty"
-                        | "level",
-                    )
+                    setSortBy(e.target.value as CardSortByType)
                   }
                   className="select select-sm select-bordered w-full"
                 >
-                  <option value="number">Sort: Card ID</option>
-                  <option value="name">Sort: Name</option>
-                  <option value="type">Sort: Type</option>
-                  <option value="specialty">Sort: Specialty</option>
-                  <option value="level">Sort: Level</option>
+                  <option value={CardSortBy.Number}>Sort: Card ID</option>
+                  <option value={CardSortBy.Name}>Sort: Name</option>
+                  <option value={CardSortBy.Type}>Sort: Type</option>
+                  <option value={CardSortBy.Specialty}>Sort: Specialty</option>
+                  <option value={CardSortBy.Level}>Sort: Level</option>
+                  <option value={CardSortBy.Hp}>Sort: HP</option>
+                  <option value={CardSortBy.Dpr}>Sort: DPR</option>
                 </select>
 
                 <select
