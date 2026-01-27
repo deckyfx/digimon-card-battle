@@ -5,6 +5,10 @@ import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard } from "@db/schema";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+} from "@src/types";
 
 /**
  * Card Database page - Server-side pagination and filtering
@@ -29,7 +33,9 @@ function CardDatabase() {
 
   // Sort state
   const [sortBy, setSortBy] = useState("number");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortOrder, setSortOrder] = useState<SortDirectionType>(
+    SortDirection.Asc,
+  );
 
   // Debounce search input
   useEffect(() => {
@@ -97,11 +103,13 @@ function CardDatabase() {
   const handleSort = (column: string) => {
     if (sortBy === column) {
       // Toggle sort order if same column
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+      setSortOrder(
+        sortOrder === SortDirection.Asc ? SortDirection.Desc : SortDirection.Asc,
+      );
     } else {
       // Set new column with ascending order
       setSortBy(column);
-      setSortOrder("asc");
+      setSortOrder(SortDirection.Asc);
     }
   };
 
@@ -110,7 +118,7 @@ function CardDatabase() {
     if (sortBy !== column) {
       return <i className="fa-solid fa-sort opacity-30 ml-1"></i>;
     }
-    return sortOrder === "asc" ? (
+    return sortOrder === SortDirection.Asc ? (
       <i className="fa-solid fa-sort-up ml-1"></i>
     ) : (
       <i className="fa-solid fa-sort-down ml-1"></i>

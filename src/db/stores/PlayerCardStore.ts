@@ -2,6 +2,10 @@ import { db } from "@db/index";
 import { playerCards, masterCards, playerDecks, deckCards } from "@db/schema";
 import { eq, and, count, like, or, asc, desc, sql } from "drizzle-orm";
 import type { PlayerCard, MasterCard } from "@db/schema";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+} from "@src/types";
 
 /**
  * Extended player card with deck usage information
@@ -241,7 +245,7 @@ export class PlayerCardStore {
       type?: string;
       optionType?: string;
       sortBy?: "number" | "name" | "type" | "specialty" | "level";
-      sortOrder?: "asc" | "desc";
+      sortOrder?: SortDirectionType;
     } = {},
   ): Promise<PaginatedPlayerCards> {
     const {
@@ -252,7 +256,7 @@ export class PlayerCardStore {
       type = "",
       optionType = "",
       sortBy = "number",
-      sortOrder = "asc",
+      sortOrder = SortDirection.Asc,
     } = options;
 
     // Build all conditions first
@@ -308,7 +312,7 @@ export class PlayerCardStore {
       .from(playerCards)
       .innerJoin(masterCards, eq(playerCards.cardId, masterCards.number))
       .where(and(...conditions))
-      .orderBy(sortOrder === "asc" ? asc(orderColumn) : desc(orderColumn));
+      .orderBy(sortOrder === SortDirection.Asc ? asc(orderColumn) : desc(orderColumn));
     const total = allCards.length;
 
     // Apply pagination

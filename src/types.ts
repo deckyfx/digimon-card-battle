@@ -33,3 +33,28 @@ export type SortDeckBy = (typeof SortDeckBy)[keyof typeof SortDeckBy];
  * Array of valid SortDeckBy values for validation
  */
 export const SortDeckByValues = Object.values(SortDeckBy) as readonly SortDeckBy[];
+
+// ============================================================================
+// SORT DIRECTION ENUMS
+// ============================================================================
+
+/**
+ * Sort direction for ordering results
+ *
+ * @property Asc - Ascending order (A-Z, 0-9, oldest-newest)
+ * @property Desc - Descending order (Z-A, 9-0, newest-oldest)
+ */
+export const SortDirection = {
+  Asc: "asc",
+  Desc: "desc",
+} as const;
+
+/**
+ * Type representing valid sort directions
+ */
+export type SortDirection = (typeof SortDirection)[keyof typeof SortDirection];
+
+/**
+ * Array of valid SortDirection values for validation
+ */
+export const SortDirectionValues = Object.values(SortDirection) as readonly SortDirection[];

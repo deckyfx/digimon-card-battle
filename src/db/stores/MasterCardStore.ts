@@ -4,6 +4,10 @@ import { asc, desc, eq, and, like, sql, count } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { MasterCard } from "@db/schema";
 import { getCardImageUrl } from "@utils/card-image";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+} from "@src/types";
 
 /**
  * MasterCard with computed image URL
@@ -21,7 +25,7 @@ export interface MasterCardSearchParams {
   rank?: string;
   optionType?: string;
   sortBy?: string;
-  sortOrder?: "asc" | "desc";
+  sortOrder?: SortDirectionType;
 }
 
 /**
@@ -115,7 +119,7 @@ export class MasterCardStore {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     // Build sort order
-    const sortOrder = params.sortOrder === "desc" ? desc : asc;
+    const sortOrder = params.sortOrder === SortDirection.Desc ? desc : asc;
     let orderByClause: SQL;
 
     switch (params.sortBy) {

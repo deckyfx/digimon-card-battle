@@ -10,7 +10,12 @@ import { CardView } from "@react-app/components/CardView";
 import { DeckColorBar } from "@react-app/components/DeckColorBar";
 import { tryEdenApi } from "@utils/tryEdenApi";
 import type { MasterCard } from "@db/schema";
-import { SortDeckBy, type SortDeckBy as SortDeckByType } from "@src/types";
+import {
+  SortDeckBy,
+  type SortDeckBy as SortDeckByType,
+  SortDirection,
+  type SortDirection as SortDirectionType,
+} from "@src/types";
 
 /**
  * Manage Decks page
@@ -538,7 +543,9 @@ function DeckEditor({
   const [sortBy, setSortBy] = useState<
     "number" | "name" | "type" | "specialty" | "level"
   >("number");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortOrder, setSortOrder] = useState<SortDirectionType>(
+    SortDirection.Asc,
+  );
 
   // Parse combined filter into type, specialty, and optionType
   const parseFilter = (filter: string) => {
@@ -882,12 +889,12 @@ function DeckEditor({
                 <select
                   value={sortOrder}
                   onChange={(e) =>
-                    setSortOrder(e.target.value as "asc" | "desc")
+                    setSortOrder(e.target.value as SortDirectionType)
                   }
                   className="select select-sm select-bordered w-full"
                 >
-                  <option value="asc">Ascending</option>
-                  <option value="desc">Descending</option>
+                  <option value={SortDirection.Asc}>Ascending</option>
+                  <option value={SortDirection.Desc}>Descending</option>
                 </select>
               </div>
             </div>

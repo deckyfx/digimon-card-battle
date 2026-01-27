@@ -5,6 +5,7 @@ import { t, type Static } from "elysia";
 import { PlayerCardStore, type PaginatedPlayerCards } from "@dbstore/PlayerCardStore";
 import { dbModel } from "@db/model";
 import { tryError } from "@utils/tryError";
+import { SortDirection } from "@src/types";
 
 /**
  * Schema for getting player's card inventory
@@ -90,7 +91,9 @@ export const apiGetPlayerCardsPaginatedSchema = {
     type: t.Optional(t.String()),
     optionType: t.Optional(t.String()),
     sortBy: t.Optional(t.Union([t.Literal("number"), t.Literal("name"), t.Literal("type"), t.Literal("specialty"), t.Literal("level")])),
-    sortOrder: t.Optional(t.Union([t.Literal("asc"), t.Literal("desc")])),
+    sortOrder: t.Optional(
+      t.Union([t.Literal(SortDirection.Asc), t.Literal(SortDirection.Desc)]),
+    ),
   }),
   response: {
     200: t.Object({
