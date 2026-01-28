@@ -1,4 +1,4 @@
-import { CardPosition, type CardPosition as CardPositionType, type CardOwner } from "@game/types";
+import { CardPosition, type CardPosition as CardPositionType, CardOwner, type CardOwner as CardOwnerType } from "@game/types";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { UI_ZONES } from "./BattleBoardZones";
 import { SLIDE_DISTANCE, ACTIVE_STACK_OFFSET } from "./BattleBoardConfig";
@@ -18,7 +18,7 @@ export class BattleBoardPlayersCards {
    * Get the card collection for a specific owner
    */
   private getCollection(owner: CardOwner): BattleBoardPlayerCards {
-    return owner === "me" ? this.playerCards : this.opponentCards;
+    return owner === CardOwner.Me ? this.playerCards : this.opponentCards;
   }
 
   /**
@@ -219,7 +219,7 @@ export class BattleBoardPlayersCards {
     });
 
     // Player positions (bottom area)
-    if (owner === "me") {
+    if (owner === CardOwner.Me) {
       const playerOffset = playerSupportVisible ? -SLIDE_DISTANCE : 0;
 
       switch (position) {
@@ -265,7 +265,7 @@ export class BattleBoardPlayersCards {
     }
 
     // Opponent positions (top area)
-    if (owner === "opponent") {
+    if (owner === CardOwner.Opponent) {
       const opponentOffset = opponentSupportVisible ? SLIDE_DISTANCE : 0;
 
       switch (position) {

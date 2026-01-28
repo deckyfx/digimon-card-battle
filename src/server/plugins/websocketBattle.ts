@@ -6,7 +6,7 @@ import {
 } from "../websocket/battleHandler";
 import { treaty } from "@elysiajs/eden";
 import { dbModel } from "@src/db/model";
-import { CardPosition } from "@game/types";
+import { CardPosition, CardOwner } from "@game/types";
 
 /**
  * WebSocket message schemas
@@ -134,7 +134,7 @@ const battlePlayerInfoSchema = t.Object({
 });
 
 // CardOwner schema
-const cardOwnerSchema = t.Union([t.Literal("me"), t.Literal("opponent")]);
+const cardOwnerSchema = t.Union([t.Literal(CardOwner.Me), t.Literal(CardOwner.Opponent)]);
 
 // CardPosition schema
 const cardPositionSchema = t.Union([

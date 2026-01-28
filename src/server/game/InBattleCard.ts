@@ -3,7 +3,8 @@ import {
   type InBattleCardInterface,
   CardPosition,
   type CardPosition as CardPositionType,
-  type CardOwner,
+  CardOwner,
+  type CardOwner as CardOwnerType,
   isInHand,
   isInActive,
   isInDP,
@@ -60,13 +61,13 @@ export class InBattleCard implements InBattleCardInterface {
    * @param masterCard - Card data from database
    * @param uniqueId - Optional unique identifier (if not provided, uses card number)
    * @param position - Optional card position (defaults to CardPosition.Deck)
-   * @param owner - Optional card owner (defaults to "me")
+   * @param owner - Optional card owner (defaults to CardOwner.Me)
    */
   constructor(
     masterCard: MasterCard,
     uniqueId?: string,
     position: CardPositionType = CardPosition.Deck,
-    owner: CardOwner = "me"
+    owner: CardOwner = CardOwner.Me
   ) {
     // Copy all properties from MasterCard
     Object.assign(this, masterCard);
@@ -86,14 +87,14 @@ export class InBattleCard implements InBattleCardInterface {
    * @param masterCard - Card data from database
    * @param playerKey - Player identifier (p1 or p2)
    * @param index - Card index in deck/collection
-   * @param owner - Card owner (defaults to "me")
+   * @param owner - Card owner (defaults to CardOwner.Me)
    * @returns New InBattleCard instance
    */
   static fromDBMasterCard(
     masterCard: MasterCard,
     playerKey: string,
     index: number,
-    owner: CardOwner = "me"
+    owner: CardOwner = CardOwner.Me
   ): InBattleCard {
     const uniqueId = `${masterCard.number}_${playerKey}_${index}`;
     return new InBattleCard(masterCard, uniqueId, CardPosition.Deck, owner);
@@ -103,13 +104,13 @@ export class InBattleCard implements InBattleCardInterface {
    * Create multiple InBattleCards from MasterCard array (deck)
    * @param deck - Array of MasterCard from database
    * @param playerKey - Player identifier (p1 or p2)
-   * @param owner - Card owner (defaults to "me")
+   * @param owner - Card owner (defaults to CardOwner.Me)
    * @returns Array of InBattleCard instances (all in CardPosition.Deck)
    */
   static fromDBDeck(
     deck: MasterCard[],
     playerKey: string,
-    owner: CardOwner = "me"
+    owner: CardOwner = CardOwner.Me
   ): InBattleCard[] {
     return deck.map((card, index) =>
       InBattleCard.fromDBMasterCard(card, playerKey, index, owner),
@@ -120,13 +121,13 @@ export class InBattleCard implements InBattleCardInterface {
    * Create blank card data for face-down cards
    * @param isSupport - Whether this is a support card (shows mystery text)
    * @param position - Card position (defaults to CardPosition.Deck)
-   * @param owner - Card owner (defaults to "opponent")
+   * @param owner - Card owner (defaults to CardOwner.Opponent)
    * @returns Blank InBattleCard instance
    */
   static createBlank(
     isSupport: boolean,
     position: CardPositionType = CardPosition.Deck,
-    owner: CardOwner = "opponent"
+    owner: CardOwner = CardOwner.Opponent
   ): InBattleCard {
     const blankData: MasterCard = {
       number: "",

@@ -7,7 +7,7 @@ import type { GameDataFromAPI, GameData } from "./objects/BattleBoardTypes";
 import { CardInfo } from "./objects/CardInfo";
 import { cardData } from "./loaders/cardDataLoader";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
-import { CardPosition, type InBattleCardInterface } from "@game/types";
+import { CardPosition, CardOwner, type InBattleCardInterface } from "@game/types";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { InBattleCard } from "@game/InBattleCard";
 import { PlayerCards } from "@game/PlayerCards";
@@ -340,7 +340,7 @@ export class InBattleScene extends Phaser.Scene {
         card,
         `temp_me_${index}`,
         CardPosition.Deck,
-        "me",
+        CardOwner.Me,
       );
       return newCard;
     });
@@ -353,7 +353,7 @@ export class InBattleScene extends Phaser.Scene {
         card,
         `temp_opp_${index}`,
         CardPosition.Deck,
-        "opponent",
+        CardOwner.Opponent,
       );
       return newCard;
     });
@@ -404,7 +404,7 @@ export class InBattleScene extends Phaser.Scene {
       return;
     }
 
-    // Determine which player is "me" by comparing IDs
+    // Determine which player is CardOwner.Me by comparing IDs
     const iAmPlayer1 = gameDataFromAPI.me.id === player1Id;
 
     // Assign decks and partners correctly
@@ -419,7 +419,7 @@ export class InBattleScene extends Phaser.Scene {
       ...plainCard,
       uniqueId: plainCard.uniqueId,
       position: plainCard.position,
-      owner: "me", // Always "me" for my cards
+      owner: CardOwner.Me, // Always CardOwner.Me for my cards
       isDigimon: plainCard.isDigimon,
       isOption: plainCard.isOption,
     }));
@@ -429,7 +429,7 @@ export class InBattleScene extends Phaser.Scene {
         ...plainCard,
         uniqueId: plainCard.uniqueId,
         position: plainCard.position,
-        owner: "opponent", // Always "opponent" for opponent's cards
+        owner: CardOwner.Opponent, // Always CardOwner.Opponent for opponent's cards
         isDigimon: plainCard.isDigimon,
         isOption: plainCard.isOption,
       }),

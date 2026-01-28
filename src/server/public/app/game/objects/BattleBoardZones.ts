@@ -1,4 +1,4 @@
-import { CardPosition, type CardPosition as CardPositionType, type CardOwner, isInActive, isInDP } from "@game/types";
+import { CardPosition, type CardPosition as CardPositionType, CardOwner, type CardOwner as CardOwnerType, isInActive, isInDP } from "@game/types";
 import type { CardInfoPosition } from "./BattleBoardTypes";
 
 /**
@@ -618,23 +618,23 @@ export function getZoneKeyForPosition(
   // Map position to zone key
   switch (position) {
     case CardPosition.Deck:
-      return owner === "me" ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
+      return owner === CardOwner.Me ? "PLAYER_DECK_PILE" : "OPPONENT_DECK_PILE";
     case CardPosition.Trash:
-      return owner === "me" ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
+      return owner === CardOwner.Me ? "PLAYER_TRASH_PILE" : "OPPONENT_TRASH_PILE";
     case CardPosition.Support:
-      return owner === "me" ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
+      return owner === CardOwner.Me ? "PLAYER_SUPPORT_SLOT" : "OPPONENT_SUPPORT_SLOT";
     case CardPosition.Hand0:
-      return owner === "me" ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
+      return owner === CardOwner.Me ? "PLAYER_HAND_1" : "OPPONENT_HAND_1";
     case CardPosition.Hand1:
-      return owner === "me" ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
+      return owner === CardOwner.Me ? "PLAYER_HAND_2" : "OPPONENT_HAND_2";
     case CardPosition.Hand2:
-      return owner === "me" ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
+      return owner === CardOwner.Me ? "PLAYER_HAND_3" : "OPPONENT_HAND_3";
     case CardPosition.Hand3:
-      return owner === "me" ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
+      return owner === CardOwner.Me ? "PLAYER_HAND_4" : "OPPONENT_HAND_4";
     case CardPosition.Active0:
     case CardPosition.Active1:
     case CardPosition.Active2:
-      return owner === "me"
+      return owner === CardOwner.Me
         ? "PLAYER_ACTIVE_DIGIMON_CARD"
         : "OPPONENT_ACTIVE_DIGIMON_CARD";
     case CardPosition.Dp0:
@@ -645,7 +645,7 @@ export function getZoneKeyForPosition(
     case CardPosition.Dp5:
     case CardPosition.Dp6:
     case CardPosition.Dp7:
-      return owner === "me" ? "PLAYER_ACTIVE_DP_PILE" : "OPPONENT_ACTIVE_DP_PILE";
+      return owner === CardOwner.Me ? "PLAYER_ACTIVE_DP_PILE" : "OPPONENT_ACTIVE_DP_PILE";
     default:
       throw new Error(`Invalid CardPosition: ${position satisfies never}`);
   }

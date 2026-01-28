@@ -563,7 +563,7 @@ export class PreBattleScene extends Phaser.Scene {
 
   /**
    * Store turn order data (for VS animation) with perspective transformation
-   * Determines which turn "I" get and which turn "opponent" gets
+   * Determines which turn "I" get and which turn CardOwner.Opponent gets
    */
   updatePlayerTurnLabels(firstPlayerName: string) {
     if (!this.battleData?.matchData) return;
@@ -582,7 +582,7 @@ export class PreBattleScene extends Phaser.Scene {
     const myTurn = firstPlayerName === myName ? "1st" : "2nd";
     const opponentTurn = firstPlayerName === opponentName ? "1st" : "2nd";
 
-    // Store in class properties (player1Label refers to "me", player2Label refers to "opponent")
+    // Store in class properties (player1Label refers to CardOwner.Me, player2Label refers to CardOwner.Opponent)
     this.player1Turn = myTurn;
     this.player2Turn = opponentTurn;
   }

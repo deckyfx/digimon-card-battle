@@ -1,7 +1,6 @@
 import Phaser from "phaser";
 import { BattleAnimations } from "../helpers/BattleAnimations";
-import type { AttackType } from "../helpers/BattleAnimations";
-import type { CardOwner } from "@game/types";
+import { AttackType, type AttackType as AttackTypeType, CardOwner, type CardOwner as CardOwnerType } from "@game/types";
 
 /**
  * Attack Object - Animation display for battle attacks
@@ -87,7 +86,7 @@ export class Attack extends Phaser.GameObjects.Container {
       this.reset();
 
       // Set starting positions based on slide direction
-      const circleStartY = this.owner === "me" ? this.SLIDE_OFFSET : -this.SLIDE_OFFSET;
+      const circleStartY = this.owner === CardOwner.Me ? this.SLIDE_OFFSET : -this.SLIDE_OFFSET;
       this.triangleImage.setPosition(-this.SLIDE_OFFSET, 0);
       this.crossImage.setPosition(this.SLIDE_OFFSET, 0);
       this.circleImage.setPosition(0, circleStartY);
@@ -157,10 +156,10 @@ export class Attack extends Phaser.GameObjects.Container {
   /**
    * Show only the selected attack, hide others
    */
-  private showSelectedAttack(attackType: "circle" | "triangle" | "cross"): void {
-    this.circleImage.setVisible(attackType === "circle");
-    this.triangleImage.setVisible(attackType === "triangle");
-    this.crossImage.setVisible(attackType === "cross");
+  private showSelectedAttack(attackType: AttackType): void {
+    this.circleImage.setVisible(attackType === AttackType.CIRCLE);
+    this.triangleImage.setVisible(attackType === AttackType.TRIANGLE);
+    this.crossImage.setVisible(attackType === AttackType.CROSS);
   }
 
   /**

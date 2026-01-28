@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { BattleBoardActiveArea } from "./BattleBoardActiveArea";
+import { CardOwner } from "@game/types";
 
 /**
  * BattleBoardActiveAreas
@@ -19,8 +20,8 @@ export class BattleBoardActiveAreas {
     scene: Phaser.Scene,
     container: Phaser.GameObjects.Container,
   ) {
-    this.me = new BattleBoardActiveArea(scene, container, "me");
-    this.opponent = new BattleBoardActiveArea(scene, container, "opponent");
+    this.me = new BattleBoardActiveArea(scene, container, CardOwner.Me);
+    this.opponent = new BattleBoardActiveArea(scene, container, CardOwner.Opponent);
   }
 
   /**

@@ -285,7 +285,7 @@ export async function apiGetCurrentBattle({ jwt, cookie }: ElysiaAuthContext) {
 /**
  * GET /api/battle/game-data/:roomId
  * Get game data for battle with relative perspective
- * Requester is always "me", opponent is always "opponent"
+ * Requester is always CardOwner.me, opponent is always CardOwner.oponent
  */
 export async function apiGetGameData({
   jwt,
@@ -320,7 +320,7 @@ export async function apiGetGameData({
     throw new UnauthorizedError("You are not a participant in this battle");
   }
 
-  // Determine perspective: requester is "me", other player is "opponent"
+  // Determine perspective: requester is CardOwner.me, other player is CardOwner.opponent
   const isPlayer1 = room.player1Id === requesterId;
   const myPlayerId = requesterId;
   const opponentPlayerId = isPlayer1 ? room.player2Id : room.player1Id;
@@ -333,7 +333,8 @@ export async function apiGetGameData({
 
   // Get socket IDs from battleManager
   const mySocketId = battleManager.getSocketIdByPlayerId(myPlayerId);
-  const opponentSocketId = battleManager.getSocketIdByPlayerId(opponentPlayerId);
+  const opponentSocketId =
+    battleManager.getSocketIdByPlayerId(opponentPlayerId);
 
   // Determine turn state (default false if battle not started)
   let myTurn = false;
@@ -350,14 +351,15 @@ export async function apiGetGameData({
   const myPartners = await PlayerPartnerStore.getPlayerPartners(myPlayerId);
 
   // Get opponent partners
-  const opponentPartners = await PlayerPartnerStore.getPlayerPartners(opponentPlayerId);
+  const opponentPartners =
+    await PlayerPartnerStore.getPlayerPartners(opponentPlayerId);
 
   // Get my active deck name
   const myPlayer = await PlayerStore.findById(myPlayerId);
   let myDeckName = "Unknown Deck";
   if (myPlayer?.activeDeckId) {
     const myDecks = await DeckStore.getPlayerDecks(myPlayerId);
-    const myActiveDeck = myDecks.find(d => d.id === myPlayer.activeDeckId);
+    const myActiveDeck = myDecks.find((d) => d.id === myPlayer.activeDeckId);
     if (myActiveDeck) {
       myDeckName = myActiveDeck.name;
     }
@@ -368,7 +370,9 @@ export async function apiGetGameData({
   let opponentDeckName = "Unknown Deck";
   if (opponentPlayer?.activeDeckId) {
     const opponentDecks = await DeckStore.getPlayerDecks(opponentPlayerId);
-    const opponentActiveDeck = opponentDecks.find(d => d.id === opponentPlayer.activeDeckId);
+    const opponentActiveDeck = opponentDecks.find(
+      (d) => d.id === opponentPlayer.activeDeckId,
+    );
     if (opponentActiveDeck) {
       opponentDeckName = opponentActiveDeck.name;
     }

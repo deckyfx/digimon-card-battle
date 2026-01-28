@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
-import type { CardOwner } from "@game/types";
+import { AttackType, type AttackType as AttackTypeType, CardOwner, type CardOwner as CardOwnerType } from "@game/types";
 import { CardType } from "@src/types";
 
 /**
@@ -140,7 +140,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   private currentCardData?: InBattleCardType;
   private currentHP?: number; // Current HP (can differ from card.hp)
   private turnIndicator?: "1st" | "2nd"; // Turn indicator state
-  private selectedAttack?: "circle" | "triangle" | "cross"; // Selected attack
+  private selectedAttack?: AttackType; // Selected attack
 
   // Card data text/image objects
   private cardDataTexts: Map<
@@ -151,7 +151,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
   // Attack interactive zones
   private attackZones: Map<
-    "circle" | "triangle" | "cross",
+    AttackType,
     Phaser.GameObjects.Zone
   > = new Map();
 
@@ -166,13 +166,13 @@ export class SelectAttack extends Phaser.GameObjects.Container {
    * @param scene - Phaser scene
    * @param x - X position
    * @param y - Y position
-   * @param owner - Panel owner ("opponent" or "me")
+   * @param owner - Panel owner
    */
   constructor(
     scene: Phaser.Scene,
     x: number,
     y: number,
-    owner: "opponent" | "me",
+    owner: CardOwner,
   ) {
     super(scene, x, y);
     this.owner = owner;
@@ -314,9 +314,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   }
 
   /**
-   * Select an attack (circle, triangle, or cross)
+   * Select an attack (CIRCLE, TRIANGLE, or CROSS)
    */
-  public selectAttack(attack: "circle" | "triangle" | "cross"): void {
+  public selectAttack(attack: AttackType): void {
     if (this.selectedAttack) {
       console.warn(
         `⚠️ [SelectAttack-${this.owner}] Attack already selected: ${this.selectedAttack}`,
@@ -393,17 +393,17 @@ export class SelectAttack extends Phaser.GameObjects.Container {
 
     // Render Circle Attack
     if (card.cAttack) {
-      this.renderAttack("CIRCLE", card.cAttack, card.cPow.toString());
+      this.renderAttack(AttackType.CIRCLE, card.cAttack, card.cPow.toString());
     }
 
     // Render Triangle Attack
     if (card.tAttack) {
-      this.renderAttack("TRIANGLE", card.tAttack, card.tPow.toString());
+      this.renderAttack(AttackType.TRIANGLE, card.tAttack, card.tPow.toString());
     }
 
     // Render Cross Attack
     if (card.xAttack) {
-      this.renderAttack("CROSS", card.xAttack, card.xPow.toString());
+      this.renderAttack(AttackType.CROSS, card.xAttack, card.xPow.toString());
 
       // Render Cross Effect if available
       if (card.xEffect) {
@@ -532,7 +532,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
    * Render attack name and power
    */
   private renderAttack(
-    type: "CIRCLE" | "TRIANGLE" | "CROSS",
+    type: AttackType,
     attackName: string,
     power: string,
   ): void {
@@ -647,9 +647,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
-      zone.on("pointerdown", () => this.onAttackZoneClick("circle"));
+      zone.on("pointerdown", () => this.onAttackZoneClick(AttackType.CIRCLE));
       this.add(zone);
-      this.attackZones.set("circle", zone);
+      this.attackZones.set(AttackType.CIRCLE, zone);
     }
 
     // Create triangle attack zone
@@ -663,9 +663,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
-      zone.on("pointerdown", () => this.onAttackZoneClick("triangle"));
+      zone.on("pointerdown", () => this.onAttackZoneClick(AttackType.TRIANGLE));
       this.add(zone);
-      this.attackZones.set("triangle", zone);
+      this.attackZones.set(AttackType.TRIANGLE, zone);
     }
 
     // Create cross attack zone
@@ -679,9 +679,9 @@ export class SelectAttack extends Phaser.GameObjects.Container {
       );
       zone.setOrigin(0, 0);
       zone.setInteractive({ useHandCursor: true });
-      zone.on("pointerdown", () => this.onAttackZoneClick("cross"));
+      zone.on("pointerdown", () => this.onAttackZoneClick(AttackType.CROSS));
       this.add(zone);
-      this.attackZones.set("cross", zone);
+      this.attackZones.set(AttackType.CROSS, zone);
     }
   }
 
@@ -717,7 +717,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
   /**
    * Handle attack zone click
    */
-  private onAttackZoneClick(attack: "circle" | "triangle" | "cross"): void {
+  private onAttackZoneClick(attack: AttackType): void {
     if (this.selectedAttack) return; // Already selected
 
     this.selectAttack(attack);
@@ -794,7 +794,7 @@ export class SelectAttack extends Phaser.GameObjects.Container {
     const finalY = this.y;
 
     // Set initial position based on owner
-    if (this.owner === "opponent") {
+    if (this.owner === CardOwner.Opponent) {
       // Opponent: start above, slide down
       this.y = finalY - this.selectAttackHeight - 20;
     } else {

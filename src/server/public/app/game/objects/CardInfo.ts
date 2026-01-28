@@ -3,7 +3,7 @@ import type { InBattleCardType } from "@game/InBattleCard";
 import { FONTS } from "../loaders/fontAssets";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { CardType } from "@src/types";
-import { CardPosition } from "@src/server/game/types";
+import { AttackType, CardPosition } from "@src/server/game/types";
 
 /**
  * CardInfo - Card information display panel
@@ -393,7 +393,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         color: "#ffffff",
       },
     );
-    this.cardDataTexts.set("circle", circleText);
+    this.cardDataTexts.set(AttackType.CIRCLE, circleText);
     this.add(circleText);
 
     // Render Triangle Attack (just number)
@@ -408,7 +408,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         color: "#ffffff",
       },
     );
-    this.cardDataTexts.set("triangle", triangleText);
+    this.cardDataTexts.set(AttackType.TRIANGLE, triangleText);
     this.add(triangleText);
 
     // Render Cross Attack (just number)
@@ -423,7 +423,7 @@ export class CardInfo extends Phaser.GameObjects.Container {
         color: "#ffffff",
       },
     );
-    this.cardDataTexts.set("cross", crossText);
+    this.cardDataTexts.set(AttackType.CROSS, crossText);
     this.add(crossText);
 
     // Render X Effect

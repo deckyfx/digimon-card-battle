@@ -9,7 +9,7 @@ import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import { InBattleCard, type InBattleCardType } from "./InBattleCard";
 import { PlayerCards } from "./PlayerCards";
-import { CardPosition, type CardPosition as CardPositionType, isInHand, isInActive, isInDP, getHandPosition, getActivePosition } from "./types";
+import { CardPosition, type CardPosition as CardPositionType, isInHand, isInActive, isInDP, getHandPosition, getActivePosition, AttackType, type AttackType as AttackTypeType } from "./types";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
 import { CardLevel, CardType } from "@src/types";
 
@@ -103,7 +103,7 @@ interface PlayerGameState {
   dpTotal: number; // Total DP accumulated (max 90)
 
   // Battle state
-  selectedAttack: "c" | "t" | "x" | null;
+  selectedAttack: AttackType | null;
   supportCard: InBattleCardType | null;
 }
 

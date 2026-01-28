@@ -26,10 +26,30 @@ export interface Card extends MasterCard {
   readonly isOption: boolean;
 }
 
+// ============================================================================
+// CARD OWNER ENUMS
+// ============================================================================
+
 /**
- * Card ownership type
+ * Card ownership - which player owns the card
+ *
+ * @property Me - Current player (you)
+ * @property Opponent - Opposing player
  */
-export type CardOwner = "me" | "opponent";
+export const CardOwner = {
+  Me: "me",
+  Opponent: "opponent",
+} as const;
+
+/**
+ * Type representing valid card owners
+ */
+export type CardOwner = (typeof CardOwner)[keyof typeof CardOwner];
+
+/**
+ * Array of valid CardOwner values for validation
+ */
+export const CardOwnerValues = Object.values(CardOwner) as readonly CardOwner[];
 
 // ============================================================================
 // CARD POSITION ENUMS
@@ -217,6 +237,33 @@ export type CardDisplayState = (typeof CardDisplayState)[keyof typeof CardDispla
  * Array of valid CardDisplayState values for validation
  */
 export const CardDisplayStateValues = Object.values(CardDisplayState) as readonly CardDisplayState[];
+
+// ============================================================================
+// ATTACK TYPE ENUMS
+// ============================================================================
+
+/**
+ * Attack types - battle actions
+ *
+ * @property CIRCLE - Circle attack (◯)
+ * @property TRIANGLE - Triangle attack (△)
+ * @property CROSS - Cross attack (✕)
+ */
+export const AttackType = {
+  CIRCLE: "CIRCLE",
+  TRIANGLE: "TRIANGLE",
+  CROSS: "CROSS",
+} as const;
+
+/**
+ * Type representing valid attack types
+ */
+export type AttackType = (typeof AttackType)[keyof typeof AttackType];
+
+/**
+ * Array of valid AttackType values for validation
+ */
+export const AttackTypeValues = Object.values(AttackType) as readonly AttackType[];
 
 /**
  * InBattleCard interface
