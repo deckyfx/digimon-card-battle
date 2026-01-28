@@ -6,6 +6,7 @@ import { FPSCounter } from "./objects/FPSCounter";
 import { FONTS } from "./loaders/fontAssets";
 import type { BattleArenaData } from "@react-app/pages/BattleArena";
 import type { BattleStartMessage } from "@plugins/websocketBattle";
+import { TurnSelectionOption, type TurnSelectionOption as TurnSelectionOptionType, TurnOrder, type TurnOrder as TurnOrderType } from "@game/types";
 
 /**
  * Enable/disable randomize of turn selection
@@ -35,8 +36,8 @@ export class PreBattleScene extends Phaser.Scene {
 
   // Turn order options from server (maps Option A/B to first/second)
   private turnOrderOptions: Array<{
-    label: "Option A" | "Option B";
-    value: "first" | "second";
+    label: TurnSelectionOptionType;
+    value: TurnOrderType;
   }> = [];
 
   // Player labels for updating turn order
@@ -424,10 +425,10 @@ export class PreBattleScene extends Phaser.Scene {
 
     // Find which option is first/second from server data
     const optionA = this.turnOrderOptions.find(
-      (opt) => opt.label === "Option A",
+      (opt) => opt.label === TurnSelectionOption.OptionA,
     );
     const optionB = this.turnOrderOptions.find(
-      (opt) => opt.label === "Option B",
+      (opt) => opt.label === TurnSelectionOption.OptionB,
     );
 
     if (!optionA || !optionB) {
@@ -436,9 +437,9 @@ export class PreBattleScene extends Phaser.Scene {
     }
 
     // Determine which option corresponds to first/second turn
-    const firstTurnOption = optionA.value === "first" ? "Option A" : "Option B";
+    const firstTurnOption = optionA.value === TurnOrder.First ? TurnSelectionOption.OptionA : TurnSelectionOption.OptionB;
     const secondTurnOption =
-      optionA.value === "second" ? "Option A" : "Option B";
+      optionA.value === TurnOrder.Second ? TurnSelectionOption.OptionA : TurnSelectionOption.OptionB;
 
     // Randomize card positions (50% chance to swap)
     const randomSwap = DETERMINED_TURN_SELECTION ? 0 : Math.random() > 0.5;
@@ -478,7 +479,7 @@ export class PreBattleScene extends Phaser.Scene {
       // Send selection to server
       if (this.battleWS) {
         this.battleWS.selectTurnOrder(
-          selectedOption as "Option A" | "Option B",
+          selectedOption,
         );
       }
 

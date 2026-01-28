@@ -1,3 +1,5 @@
+import { ComponentSize } from "@src/types/ui";
+
 interface AvatarProps {
   /**
    * Display name for the avatar (first letter will be used as initial)
@@ -18,7 +20,7 @@ interface AvatarProps {
  * Avatar component with centered user initials
  * Displays the first letter of the name in a circular avatar
  */
-export default function Avatar({ name, size = "md", className = "" }: AvatarProps) {
+export default function Avatar({ name, size = ComponentSize.Md, className = "" }: AvatarProps) {
   // Get first letter and uppercase it
   const initial = name.charAt(0).toUpperCase();
 

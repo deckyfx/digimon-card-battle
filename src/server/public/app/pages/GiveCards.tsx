@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ToastType, type ToastType as ToastTypeType, ComponentSize } from "@src/types/ui";
 import { useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
@@ -35,7 +36,7 @@ function GiveCards() {
   const [optionTypeFilter, setOptionTypeFilter] = useState("");
   const [giving, setGiving] = useState<string | null>(null);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: ToastTypeType;
     text: string;
   } | null>(null);
 
@@ -58,7 +59,7 @@ function GiveCards() {
     if (error) {
       console.error("Failed to load players:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -96,7 +97,7 @@ function GiveCards() {
     if (error) {
       console.error("Failed to load cards:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -121,7 +122,7 @@ function GiveCards() {
   const giveCard = async (cardId: string) => {
     if (!selectedPlayer) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: "Please select a player first",
       });
       return;
@@ -141,7 +142,7 @@ function GiveCards() {
 
     if (error) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -149,7 +150,7 @@ function GiveCards() {
 
     const card = cards.find((c) => c.number === cardId);
     setMessage({
-      type: "success",
+      type: ToastType.Success,
       text: `Successfully gave ${quantity}x ${card?.name || cardId}!`,
     });
   };
@@ -352,7 +353,7 @@ function GiveCards() {
                 >
                   <div className="card-body p-4">
                     <div className="flex items-center gap-3 mb-2">
-                      <CardView card={card} size="sm" />
+                      <CardView card={card} size={ComponentSize.Sm} />
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-sm opacity-70">

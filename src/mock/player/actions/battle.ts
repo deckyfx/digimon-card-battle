@@ -12,7 +12,7 @@ import {
   RANDOM_ACTION_CANCEL_DIGIMON_CHANCE,
   MULLIGAN_RESPONSE_DELAY_MS,
 } from "../parameter";
-import { getHandPosition, getActivePosition } from "@game/types";
+import { getHandPosition, getActivePosition, TurnSelectionOption } from "@game/types";
 
 /**
  * Create battle connection workflow
@@ -91,7 +91,7 @@ export function createBattleConnectWorkflow(
                     socketId: ctx.battleSocketId,
                     playerId: ctx.playerId!,
                     roomId: ctx.roomId!,
-                    selectedOption: "Option A",
+                    selectedOption: TurnSelectionOption.OptionA,
                   });
                   console.log(`   📤 Sent turn_selection: Option A`);
                 }

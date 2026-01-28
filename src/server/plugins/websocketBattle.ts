@@ -6,7 +6,7 @@ import {
 } from "../websocket/battleHandler";
 import { treaty } from "@elysiajs/eden";
 import { dbModel } from "@src/db/model";
-import { CardPosition, CardOwner } from "@game/types";
+import { CardPosition, CardOwner, TurnSelectionOption, TurnOrder } from "@game/types";
 
 /**
  * WebSocket message schemas
@@ -34,7 +34,7 @@ const incomingSchemas = {
     socketId: t.String(), // Socket ID for routing
     playerId: t.String(),
     roomId: t.String(),
-    selectedOption: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
+    selectedOption: t.Union([t.Literal(TurnSelectionOption.OptionA), t.Literal(TurnSelectionOption.OptionB)]),
   }),
   inBattleReady: t.Object({
     type: t.Literal("in_battle_ready"),
@@ -202,8 +202,8 @@ const outgoingSchemas = {
     type: t.Literal("turn_selection_prompt"),
     options: t.Array(
       t.Object({
-        label: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
-        value: t.Union([t.Literal("first"), t.Literal("second")]),
+        label: t.Union([t.Literal(TurnSelectionOption.OptionA), t.Literal(TurnSelectionOption.OptionB)]),
+        value: t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)]),
       })
     ),
     timeoutSeconds: t.Number(),
@@ -216,20 +216,20 @@ const outgoingSchemas = {
   turnOrderResult: t.Object({
     type: t.Literal("turn_order_result"),
     player1TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     player2TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     firstPlayer: t.String(),
   }),
   battleStart: t.Object({
     type: t.Literal("battle_start"),
     player1TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     player2TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     firstPlayer: t.String(),
   }),

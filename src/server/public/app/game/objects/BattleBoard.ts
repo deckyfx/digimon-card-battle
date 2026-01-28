@@ -200,7 +200,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       // battleStartData has player1TurnOrder and player2TurnOrder
 
       // For now, we can check from the game data which player goes first
-      // If player1TurnOrder === "first", then player1 goes first
+      // If player1TurnOrder === TurnOrder.First, then player1 goes first
       // We need to know if CardOwner.Me is player1 or player2
 
       // Simple approach: check if firstPlayer matches my name

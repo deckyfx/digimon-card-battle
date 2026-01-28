@@ -16,6 +16,7 @@ import {
   FilterCardLevel,
   type FilterCardLevel as FilterCardLevelType,
 } from "@src/types";
+import { ComponentSize } from "@src/types/ui";
 
 /**
  * Card Database page - Server-side pagination and filtering

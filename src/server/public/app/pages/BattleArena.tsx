@@ -5,6 +5,7 @@ import { usePlayer, useIsAdmin, useUser } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
 import { createPhaserGame } from "@react-app/game/PhaserGame";
+import { ComponentSize } from "@src/types/ui";
 import Avatar from "@react-app/components/Avatar";
 import type Phaser from "phaser";
 import { EventBus } from "@react-app/game/EventBus";

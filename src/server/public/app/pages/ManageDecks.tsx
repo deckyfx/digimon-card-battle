@@ -22,6 +22,7 @@ import {
 } from "@src/types";
 
 /**
+import { ComponentSize } from "@src/types/ui";
  * Manage Decks page
  * Create, edit, delete, and manage player decks
  */

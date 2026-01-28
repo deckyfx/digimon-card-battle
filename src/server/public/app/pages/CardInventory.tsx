@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import { ComponentSize } from "@src/types/ui";
 import { CardImage } from "../components/CardImage";
 import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
 import { tryEdenApi } from "@utils/tryEdenApi";

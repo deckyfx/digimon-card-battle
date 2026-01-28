@@ -1,3 +1,4 @@
+import { ComponentSize } from "@src/types/ui";
 /**
  * CardView - Reusable component for displaying Digimon cards
  * Based on legacy Card.tsx but adapted for DaisyUI styling
@@ -36,13 +37,13 @@ const getSizeClasses = (
   size: string = "md",
 ): { container: string; image: string } => {
   switch (size) {
-    case "sm":
+    case ComponentSize.Sm:
       return { container: "w-16 h-24", image: "h-20" };
-    case "md":
+    case ComponentSize.Md:
       return { container: "w-32 h-48", image: "h-40" };
-    case "lg":
+    case ComponentSize.Lg:
       return { container: "w-48 h-72", image: "h-60" };
-    case "xl":
+    case ComponentSize.Xl:
       return { container: "w-64 h-96", image: "h-80" };
     default:
       return { container: "w-32 h-48", image: "h-40" };
@@ -51,7 +52,7 @@ const getSizeClasses = (
 
 export function CardView({
   card,
-  size = "md",
+  size = ComponentSize.Md,
   onClick,
   className = "",
   showBack = false,

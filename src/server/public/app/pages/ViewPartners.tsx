@@ -5,6 +5,7 @@ import { Eden } from "@react-app/lib/api";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import { ToastType, type ToastType as ToastTypeType } from "@src/types/ui";
 
 /**
  * View Partners page - Player interface to view and manage their partners
@@ -16,7 +17,7 @@ function ViewPartners() {
   const [loading, setLoading] = useState(true);
   const [updatingArmor, setUpdatingArmor] = useState<string | null>(null);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: ToastTypeType;
     text: string;
   } | null>(null);
 
@@ -38,7 +39,7 @@ function ViewPartners() {
     if (error) {
       console.error("Failed to load partners:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -61,14 +62,14 @@ function ViewPartners() {
     if (error) {
       console.error("Failed to update armor:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
     }
 
     setMessage({
-      type: "success",
+      type: ToastType.Success,
       text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
     });
     loadPartners();

@@ -1,3 +1,4 @@
+import { TimerVariant, ComponentSize } from "@src/types/ui";
 interface TimerProps {
   /**
    * Time remaining in seconds
@@ -25,8 +26,8 @@ interface TimerProps {
  */
 export default function Timer({
   seconds,
-  variant = "warning",
-  size = "md",
+  variant = TimerVariant.Warning,
+  size = ComponentSize.Md,
   className = "",
 }: TimerProps) {
   // Color mappings

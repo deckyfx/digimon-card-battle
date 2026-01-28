@@ -265,6 +265,52 @@ export type AttackType = (typeof AttackType)[keyof typeof AttackType];
  */
 export const AttackTypeValues = Object.values(AttackType) as readonly AttackType[];
 
+// ============================================================================
+// TURN SELECTION ENUMS
+// ============================================================================
+
+/**
+ * Turn selection options - labels shown to player
+ *
+ * @property OptionA - Option A (randomly assigned first or second)
+ * @property OptionB - Option B (randomly assigned first or second)
+ */
+export const TurnSelectionOption = {
+  OptionA: "Option A",
+  OptionB: "Option B",
+} as const;
+
+/**
+ * Type representing valid turn selection options
+ */
+export type TurnSelectionOption = (typeof TurnSelectionOption)[keyof typeof TurnSelectionOption];
+
+/**
+ * Array of valid TurnSelectionOption values for validation
+ */
+export const TurnSelectionOptionValues = Object.values(TurnSelectionOption) as readonly TurnSelectionOption[];
+
+/**
+ * Turn order - which turn player goes on
+ *
+ * @property First - Goes first
+ * @property Second - Goes second
+ */
+export const TurnOrder = {
+  First: "first",
+  Second: "second",
+} as const;
+
+/**
+ * Type representing valid turn order
+ */
+export type TurnOrder = (typeof TurnOrder)[keyof typeof TurnOrder];
+
+/**
+ * Array of valid TurnOrder values for validation
+ */
+export const TurnOrderValues = Object.values(TurnOrder) as readonly TurnOrder[];
+
 /**
  * InBattleCard interface
  * Extends Card with battle-specific properties

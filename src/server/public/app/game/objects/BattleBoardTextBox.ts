@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { WarningLevel } from "@src/types/ui";
 import { FONTS } from "../loaders/fontAssets";
 import type { CardOwner } from "@game/types";
 
@@ -124,13 +125,13 @@ export class BattleBoardTextBox extends Phaser.GameObjects.Text {
    */
   public setWarning(level: "warning" | "critical" | "normal"): void {
     switch (level) {
-      case "warning":
+      case WarningLevel.Warning:
         this.setColor("#ffff00"); // Yellow for warnings
         break;
-      case "critical":
+      case WarningLevel.Critical:
         this.setColor("#ff0000"); // Red for critical/errors
         break;
-      case "normal":
+      case WarningLevel.Normal:
       default:
         this.setColor("#ffffff"); // White (normal state)
         break;

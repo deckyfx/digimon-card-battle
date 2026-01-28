@@ -1,3 +1,4 @@
+import { ComponentSize } from "@src/types/ui";
 /**
  * CardImage - Component for displaying card images with badges and icons
  * Implements the logic from legacy Card.ts for badge and icon display
@@ -86,13 +87,13 @@ const getModifierIconPath = (card: MasterCard): string | null => {
  */
 const getIconSize = (size: string = "md"): { badge: string; icon: string } => {
   switch (size) {
-    case "sm":
+    case ComponentSize.Sm:
       return { badge: "w-4 h-4", icon: "w-3 h-3" };
-    case "md":
+    case ComponentSize.Md:
       return { badge: "w-6 h-6", icon: "w-5 h-5" };
-    case "lg":
+    case ComponentSize.Lg:
       return { badge: "w-8 h-8", icon: "w-6 h-6" };
-    case "xl":
+    case ComponentSize.Xl:
       return { badge: "w-10 h-10", icon: "w-8 h-8" };
     default:
       return { badge: "w-6 h-6", icon: "w-5 h-5" };
@@ -105,7 +106,7 @@ const getIconSize = (size: string = "md"): { badge: string; icon: string } => {
  */
 export function CardImage({
   card,
-  size = "md",
+  size = ComponentSize.Md,
   className = "",
 }: CardImageProps) {
   const rankBadgePath = getRankBadgePath(card);

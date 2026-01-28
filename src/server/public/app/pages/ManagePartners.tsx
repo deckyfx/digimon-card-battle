@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ToastType, type ToastType as ToastTypeType } from "@src/types/ui";
 import { useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
@@ -20,7 +21,7 @@ function ManagePartners() {
   const [armorCards, setArmorCards] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: ToastTypeType;
     text: string;
   } | null>(null);
 
@@ -108,7 +109,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to load players:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -134,7 +135,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to load partners:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -186,7 +187,7 @@ function ManagePartners() {
   const handleRegisterPartner = async () => {
     if (!selectedPlayer || !selectedCard) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: "Please select a player and partner card",
       });
       return;
@@ -205,7 +206,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to register partner:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -213,7 +214,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: "Partner registered successfully!",
       });
       setSelectedCard("");
@@ -232,7 +233,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to delete partner:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -240,7 +241,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: "Partner deleted successfully!",
       });
       loadPlayerPartners();
@@ -260,7 +261,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to add experience:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -268,7 +269,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: data.message || "Experience added!",
       });
       loadPlayerPartners();
@@ -290,7 +291,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to update armor:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -298,7 +299,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: armorId
           ? "Armor equipped successfully!"
           : "Armor removed successfully!",
@@ -311,7 +312,7 @@ function ManagePartners() {
     const armorId = selectedArmorToRegister[partnerId];
     if (!armorId) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: "Please select an armor to register",
       });
       return;
@@ -328,7 +329,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to register armor:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -336,7 +337,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: "Armor registered successfully!",
       });
       setSelectedArmorToRegister((prev) => ({ ...prev, [partnerId]: "" }));
@@ -354,7 +355,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to update corrections:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -362,7 +363,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: "Stat corrections updated successfully!",
       });
       setEditingCorrections(null);
@@ -374,7 +375,7 @@ function ManagePartners() {
     const overrideData = overrides[partnerId];
     if (!overrideData) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: "No override data available",
       });
       return;
@@ -392,7 +393,7 @@ function ManagePartners() {
     if (error) {
       console.error("Failed to update overrides:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -400,7 +401,7 @@ function ManagePartners() {
 
     if (data) {
       setMessage({
-        type: "success",
+        type: ToastType.Success,
         text: "Effect overrides updated successfully!",
       });
       setEditingOverrides(null);
