@@ -8,12 +8,12 @@ interface TimerProps {
    * Color variant based on urgency
    * @default "warning"
    */
-  variant?: "warning" | "error" | "info";
+  variant?: TimerVariant;
   /**
    * Size variant
    * @default "md"
    */
-  size?: "sm" | "md" | "lg";
+  size?: ComponentSize;
   /**
    * Additional CSS classes
    */
@@ -53,6 +53,11 @@ export default function Timer({
       icon: "text-3xl",
       text: "text-lg",
       gap: "gap-2",
+    },
+    xl: {
+      icon: "text-4xl",
+      text: "text-xl",
+      gap: "gap-3",
     },
   };
 

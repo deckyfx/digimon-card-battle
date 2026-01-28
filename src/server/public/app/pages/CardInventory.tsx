@@ -266,7 +266,7 @@ function CardInventory() {
                 >
                   {/* Card Image */}
                   <div className="col-span-1">
-                    <CardImage card={item.card} size="sm" />
+                    <CardImage card={item.card} size={ComponentSize.Sm} />
                   </div>
 
                   {/* Card Number */}
@@ -316,7 +316,9 @@ function CardInventory() {
                     <span className="text-success">{item.winCount}W</span>
                     {" / "}
                     <span className="text-error">{item.loseCount}L</span>
-                    <span className="opacity-50 text-xs ml-1">({winRate}%)</span>
+                    <span className="opacity-50 text-xs ml-1">
+                      ({winRate}%)
+                    </span>
                   </div>
 
                   {/* Best Stats */}

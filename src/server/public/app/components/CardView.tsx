@@ -9,7 +9,7 @@ import { CardSpecialty } from "@src/types";
 
 interface CardViewProps {
   card: MasterCard;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: ComponentSize;
   onClick?: () => void;
   className?: string;
   showBack?: boolean;

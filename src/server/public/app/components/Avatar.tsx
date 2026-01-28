@@ -9,7 +9,7 @@ interface AvatarProps {
    * Size variant
    * @default "md"
    */
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: ComponentSize;
   /**
    * Additional CSS classes
    */

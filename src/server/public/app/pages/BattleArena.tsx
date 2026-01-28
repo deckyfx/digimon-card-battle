@@ -42,7 +42,7 @@ export async function battleArenaLoader({
 
   // Fetch room data from /api/battle/rooms/:roomId
   const [roomResponse, error] = await tryEdenApi(() =>
-    Eden.api.battle.rooms({ roomId }).get()
+    Eden.api.battle.rooms({ roomId }).get(),
   );
 
   if (error || !roomResponse?.data) {
@@ -55,10 +55,10 @@ export async function battleArenaLoader({
 
   // Fetch player data for both players
   const [player1Response, player1Error] = await tryEdenApi(() =>
-    Eden.api.players({ id: roomData.player1Id }).get()
+    Eden.api.players({ id: roomData.player1Id }).get(),
   );
   const [player2Response, player2Error] = await tryEdenApi(() =>
-    Eden.api.players({ id: roomData.player2Id }).get()
+    Eden.api.players({ id: roomData.player2Id }).get(),
   );
 
   if (player1Error || !player1Response?.data) {
@@ -173,22 +173,27 @@ function BattleArena() {
     };
 
     // Handle opponent disconnect
-    const unsubscribeOpponentLeft = EventBus.on('battle:opponent-left', (data) => {
-      alert(`Opponent has disconnected: ${data.message}\n\nReturning to lobby...`);
-      destroyGameAndNavigate('/lobby');
-    });
+    const unsubscribeOpponentLeft = EventBus.on(
+      "battle:opponent-left",
+      (data) => {
+        alert(
+          `Opponent has disconnected: ${data.message}\n\nReturning to lobby...`,
+        );
+        destroyGameAndNavigate("/lobby");
+      },
+    );
 
     // Handle battle errors
-    const unsubscribeError = EventBus.on('battle:error', (data) => {
+    const unsubscribeError = EventBus.on("battle:error", (data) => {
       console.error("📡 BattleArena: Received battle error", data);
       alert(`Battle error: ${data.message}`);
       // Don't navigate on error, just show message
     });
 
     // Handle battle ended
-    const unsubscribeBattleEnded = EventBus.on('battle:ended', (data) => {
+    const unsubscribeBattleEnded = EventBus.on("battle:ended", (data) => {
       alert(`Battle ended: ${data.reason}`);
-      destroyGameAndNavigate('/lobby');
+      destroyGameAndNavigate("/lobby");
     });
 
     // Cleanup subscriptions on unmount
@@ -202,7 +207,7 @@ function BattleArena() {
   const handleExitBattle = () => {
     // Confirm before leaving battle
     const confirmed = confirm(
-      "Leaving now will count as a forfeit. Are you sure?"
+      "Leaving now will count as a forfeit. Are you sure?",
     );
     if (confirmed) {
       navigate("/");
@@ -217,7 +222,10 @@ function BattleArena() {
           <div className="flex items-center gap-6">
             {/* Player 1 */}
             <div className="flex items-center gap-2">
-              <Avatar name={battleData.matchData.player1Name} size="sm" />
+              <Avatar
+                name={battleData.matchData.player1Name}
+                size={ComponentSize.Sm}
+              />
               <span className="font-semibold text-primary">
                 {battleData.matchData.player1Name}
               </span>
@@ -228,7 +236,10 @@ function BattleArena() {
 
             {/* Player 2 */}
             <div className="flex items-center gap-2">
-              <Avatar name={battleData.matchData.player2Name} size="sm" />
+              <Avatar
+                name={battleData.matchData.player2Name}
+                size={ComponentSize.Sm}
+              />
               <span className="font-semibold text-error">
                 {battleData.matchData.player2Name}
               </span>
@@ -250,10 +261,7 @@ function BattleArena() {
             )}
 
             {/* Exit Button */}
-            <button
-              onClick={handleExitBattle}
-              className="btn btn-sm btn-ghost"
-            >
+            <button onClick={handleExitBattle} className="btn btn-sm btn-ghost">
               <i className="fa-solid fa-right-from-bracket mr-2"></i>
               Forfeit
             </button>
@@ -264,22 +272,21 @@ function BattleArena() {
       {/* Game Container */}
       <div className="flex-1 flex items-center justify-center p-4">
         <div className="relative">
-
-        {/* Phaser Game Container */}
-        <div className="card bg-base-100 shadow-2xl">
-          <div className="card-body p-0">
-            <div
-              id="phaser-container"
-              ref={containerRef}
-              className="rounded-box overflow-hidden"
-              style={{
-                width: "1280px",
-                maxWidth: "100%",
-                aspectRatio: "16/9",
-              }}
-            />
+          {/* Phaser Game Container */}
+          <div className="card bg-base-100 shadow-2xl">
+            <div className="card-body p-0">
+              <div
+                id="phaser-container"
+                ref={containerRef}
+                className="rounded-box overflow-hidden"
+                style={{
+                  width: "1280px",
+                  maxWidth: "100%",
+                  aspectRatio: "16/9",
+                }}
+              />
+            </div>
           </div>
-        </div>
         </div>
       </div>
     </main>

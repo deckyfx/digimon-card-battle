@@ -9,7 +9,7 @@ import { CardLevel, CardSpecialty, CardType } from "@src/types";
 
 interface CardImageProps {
   card: MasterCard;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: ComponentSize;
   className?: string;
 }
 

@@ -272,7 +272,7 @@ function CardDatabase() {
                 className="grid grid-cols-12 gap-2 px-4 py-2 bg-base-100 border border-base-300 rounded-lg hover:border-primary items-center transition-colors"
               >
                 <span className="col-span-1">
-                  <CardView card={card} size="sm" />
+                  <CardView card={card} size={ComponentSize.Sm} />
                 </span>
                 <span className="col-span-1 opacity-70">{card.number}</span>
                 <span className="col-span-2 font-medium">{card.name}</span>
