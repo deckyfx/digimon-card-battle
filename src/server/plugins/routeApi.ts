@@ -4,6 +4,7 @@ import { apiSignup, apiSignupSchema } from "@api/apiSignup";
 import { apiSignin, apiSigninSchema } from "@api/apiSignin";
 import { apiMe } from "@api/apiMe";
 import {
+  apiGetPlayerById,
   apiUpdatePlayer,
   apiGetAllPlayers,
   apiGiveCardToPlayer,
@@ -57,13 +58,16 @@ import {
   apiAdminUnbanPlayerSchema,
 } from "@api/apiAdmin";
 import {
+  apiCreateRoom,
+  apiGetRoom,
   apiGetCurrentBattle,
+  apiGetGameData,
+  apiPurgeRooms,
   apiBattleSchemas,
 } from "@api/apiBattle";
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
-import { LogixlysiaPino } from "../utils/logixlysiaPino";
 
 /**
  * Authentication guard as beforeHandle hook
@@ -86,7 +90,6 @@ export const apiRoutePlugin = new Elysia({
   cookie: {},
 })
   .use(ElysiaJWT)
-  .use(LogixlysiaPino)
 
   // ========== Public Routes (No Auth Required) ==========
   .group("/auth", (app) =>
@@ -106,6 +109,7 @@ export const apiRoutePlugin = new Elysia({
       .group("/players", (app) =>
         app
           .get("/", apiGetAllPlayers, apiPlayersSchemas.getAllPlayers)
+          .get("/:id", apiGetPlayerById, apiPlayersSchemas.getPlayerById)
           .put("/:id", apiUpdatePlayer, apiPlayersSchemas.updatePlayer)
           .post("/give-card", apiGiveCardToPlayer, apiPlayersSchemas.giveCardToPlayer),
       )
@@ -172,7 +176,12 @@ export const apiRoutePlugin = new Elysia({
 
       // Battle operations
       .group("/battle", (app) =>
-        app.get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle),
+        app
+          .post("/rooms", apiCreateRoom, apiBattleSchemas.createRoom)
+          .get("/rooms/:roomId", apiGetRoom, apiBattleSchemas.getRoom)
+          .get("/game-data/:roomId", apiGetGameData, apiBattleSchemas.getGameData)
+          .get("/current", apiGetCurrentBattle, apiBattleSchemas.getCurrentBattle)
+          .post("/purge-rooms", apiPurgeRooms, apiBattleSchemas.purgeRooms),
       )
 
       // Admin operations

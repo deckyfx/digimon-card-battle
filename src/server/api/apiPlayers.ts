@@ -11,6 +11,22 @@ import { tryError } from "@utils/tryError";
  * All schemas for player endpoints
  */
 export const apiPlayersSchemas = {
+  getPlayerById: {
+    params: t.Object({
+      id: t.String(),
+    }),
+    response: {
+      200: t.Object({
+        success: t.Boolean(),
+        message: t.String(),
+        data: t.Nullable(
+          t.Object({
+            ...dbModel.select.players,
+          })
+        ),
+      }),
+    },
+  },
   updatePlayer: {
     params: t.Object({
       id: t.String(),
@@ -20,6 +36,9 @@ export const apiPlayersSchemas = {
     }),
   },
   getAllPlayers: {
+    query: t.Object({
+      limit: t.Optional(t.Number({ minimum: 1, maximum: 100 })),
+    }),
     response: {
       200: t.Object({
         success: t.Boolean(),
@@ -47,9 +66,61 @@ export const apiPlayersSchemas = {
   },
 };
 
+type GetPlayerByIdParams = Static<typeof apiPlayersSchemas.getPlayerById.params>;
 type UpdatePlayerParams = Static<typeof apiPlayersSchemas.updatePlayer.params>;
 type UpdatePlayerBody = Static<typeof apiPlayersSchemas.updatePlayer.body>;
 type GiveCardToPlayerBody = Static<typeof apiPlayersSchemas.giveCardToPlayer.body>;
+
+/**
+ * Get player by ID
+ * Returns player data for a specific player ID
+ */
+export const apiGetPlayerById = async ({
+  jwt,
+  cookie,
+  params,
+}: ElysiaAuthContext & { params: GetPlayerByIdParams }) => {
+  const [result, error] = await tryError(async () => {
+    // Check authentication
+    const authUser = await checkAuth(jwt, cookie);
+
+    if (!authUser) {
+      throw new UnauthorizedError("Please sign in to continue");
+    }
+
+    // Get player using PlayerStore
+    const player = await PlayerStore.findById(params.id);
+
+    if (!player) {
+      return {
+        success: false,
+        message: "Player not found",
+        data: null,
+      };
+    }
+
+    return {
+      success: true,
+      message: "Player retrieved successfully",
+      data: player,
+    };
+  });
+
+  if (error) {
+    if (error instanceof UnauthorizedError) {
+      throw error;
+    }
+
+    console.error("Get player by ID error:", error);
+    return {
+      success: false,
+      message: "Failed to retrieve player",
+      data: null,
+    };
+  }
+
+  return result;
+};
 
 /**
  * Update player display name
@@ -118,11 +189,17 @@ export const apiUpdatePlayer = async ({
   return result;
 };
 
+type GetAllPlayersQuery = Static<typeof apiPlayersSchemas.getAllPlayers.query>;
+
 /**
  * Get all players
- * Returns all players from the database
+ * Returns all players from the database (optionally limited)
  */
-export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
+export const apiGetAllPlayers = async ({
+  jwt,
+  cookie,
+  query,
+}: ElysiaAuthContext & { query: GetAllPlayersQuery }) => {
   const [result, error] = await tryError(async () => {
     // Check authentication
     const authUser = await checkAuth(jwt, cookie);
@@ -131,8 +208,8 @@ export const apiGetAllPlayers = async ({ jwt, cookie }: ElysiaAuthContext) => {
       throw new UnauthorizedError("Please sign in to continue");
     }
 
-    // Get all players using PlayerStore
-    const allPlayers = await PlayerStore.getAllPlayers();
+    // Get players using PlayerStore with optional limit
+    const allPlayers = await PlayerStore.getAllPlayers(query.limit);
 
     return {
       success: true,

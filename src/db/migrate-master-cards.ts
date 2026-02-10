@@ -5,6 +5,7 @@
  */
 
 import { Database } from "bun:sqlite";
+import { CardType, CardSpecialty, CardLevel } from "@src/types";
 
 const db = new Database("data/db.sqlite");
 
@@ -38,10 +39,10 @@ const insertStmt = db.prepare(`
 const cards = [
   {
     number: "000",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Imperialdramon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1900,
     dpr: 60,
     dpb: 10,
@@ -62,14 +63,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/000.png"
+    img_src: "/assets/cards/000.png"
   },
   {
     number: "001",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Omnimon I",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1800,
     dpr: 60,
     dpb: 20,
@@ -90,14 +91,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/001.png"
+    img_src: "/assets/cards/001.png"
   },
   {
     number: "002",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "WarGreymon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1650,
     dpr: 50,
     dpb: 20,
@@ -118,14 +119,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/002.png"
+    img_src: "/assets/cards/002.png"
   },
   {
     number: "003",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Phoenixmon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1320,
     dpr: 40,
     dpb: 20,
@@ -146,14 +147,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/003.png"
+    img_src: "/assets/cards/003.png"
   },
   {
     number: "004",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Paildramon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1230,
     dpr: 30,
     dpb: 10,
@@ -174,14 +175,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/004.png"
+    img_src: "/assets/cards/004.png"
   },
   {
     number: "005",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gigadramon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1480,
     dpr: 50,
     dpb: 10,
@@ -202,14 +203,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/005.png"
+    img_src: "/assets/cards/005.png"
   },
   {
     number: "006",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "RealMetalGreymon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1540,
     dpr: 40,
     dpb: 10,
@@ -230,14 +231,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/006.png"
+    img_src: "/assets/cards/006.png"
   },
   {
     number: "007",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Garudamon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1320,
     dpr: 30,
     dpb: 20,
@@ -258,14 +259,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/007.png"
+    img_src: "/assets/cards/007.png"
   },
   {
     number: "008",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MasterTyrannomon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1280,
     dpr: 50,
     dpb: 20,
@@ -286,14 +287,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/008.png"
+    img_src: "/assets/cards/008.png"
   },
   {
     number: "009",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MetalGreymon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1540,
     dpr: 30,
     dpb: 10,
@@ -314,14 +315,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/009.png"
+    img_src: "/assets/cards/009.png"
   },
   {
     number: "010",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Vermilimon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1430,
     dpr: 30,
     dpb: 20,
@@ -342,14 +343,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/010.png"
+    img_src: "/assets/cards/010.png"
   },
   {
     number: "011",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Meteormon",
-    level: "U",
-    specialty: "Fire",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Fire,
     hp: 1150,
     dpr: 30,
     dpb: 10,
@@ -370,14 +371,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/011.png"
+    img_src: "/assets/cards/011.png"
   },
   {
     number: "012",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ExVeemon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 810,
     dpr: 40,
     dpb: 10,
@@ -398,14 +399,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/012.png"
+    img_src: "/assets/cards/012.png"
   },
   {
     number: "013",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Aquilamon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 670,
     dpr: 30,
     dpb: 20,
@@ -426,14 +427,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/013.png"
+    img_src: "/assets/cards/013.png"
   },
   {
     number: "014",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Greymon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 850,
     dpr: 40,
     dpb: 10,
@@ -454,14 +455,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/014.png"
+    img_src: "/assets/cards/014.png"
   },
   {
     number: "015",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Apemon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 830,
     dpr: 40,
     dpb: 10,
@@ -482,14 +483,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/015.png"
+    img_src: "/assets/cards/015.png"
   },
   {
     number: "016",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tyrannomon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 810,
     dpr: 30,
     dpb: 20,
@@ -510,14 +511,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/016.png"
+    img_src: "/assets/cards/016.png"
   },
   {
     number: "017",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Monochromon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 950,
     dpr: 40,
     dpb: 10,
@@ -538,14 +539,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/017.png"
+    img_src: "/assets/cards/017.png"
   },
   {
     number: "018",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Meramon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 740,
     dpr: 30,
     dpb: 10,
@@ -566,14 +567,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/018.png"
+    img_src: "/assets/cards/018.png"
   },
   {
     number: "019",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Centarumon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 800,
     dpr: 40,
     dpb: 10,
@@ -594,14 +595,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/019.png"
+    img_src: "/assets/cards/019.png"
   },
   {
     number: "020",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Birdramon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 710,
     dpr: 30,
     dpb: 10,
@@ -622,14 +623,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/020.png"
+    img_src: "/assets/cards/020.png"
   },
   {
     number: "021",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tankmon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 1000,
     dpr: 40,
     dpb: 10,
@@ -650,14 +651,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/021.png"
+    img_src: "/assets/cards/021.png"
   },
   {
     number: "022",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "RedVegiemon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 850,
     dpr: 30,
     dpb: 20,
@@ -678,14 +679,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/022.png"
+    img_src: "/assets/cards/022.png"
   },
   {
     number: "023",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Piddomon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 750,
     dpr: 40,
     dpb: 20,
@@ -706,14 +707,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/023.png"
+    img_src: "/assets/cards/023.png"
   },
   {
     number: "024",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Akatorimon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 600,
     dpr: 30,
     dpb: 10,
@@ -734,14 +735,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/024.png"
+    img_src: "/assets/cards/024.png"
   },
   {
     number: "025",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "BomberNanimon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 650,
     dpr: 30,
     dpb: 10,
@@ -762,14 +763,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/025.png"
+    img_src: "/assets/cards/025.png"
   },
   {
     number: "026",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Flarerizamon",
-    level: "C",
-    specialty: "Fire",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Fire,
     hp: 730,
     dpr: 20,
     dpb: 10,
@@ -790,14 +791,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/026.png"
+    img_src: "/assets/cards/026.png"
   },
   {
     number: "027",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Agumon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 570,
     dpr: 0,
     dpb: 20,
@@ -818,14 +819,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/027.png"
+    img_src: "/assets/cards/027.png"
   },
   {
     number: "028",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Solarmon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 500,
     dpr: 0,
     dpb: 20,
@@ -846,14 +847,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/028.png"
+    img_src: "/assets/cards/028.png"
   },
   {
     number: "029",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Biyomon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 510,
     dpr: 0,
     dpb: 20,
@@ -874,14 +875,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/029.png"
+    img_src: "/assets/cards/029.png"
   },
   {
     number: "030",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Muchomon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 600,
     dpr: 0,
     dpb: 20,
@@ -902,14 +903,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/030.png"
+    img_src: "/assets/cards/030.png"
   },
   {
     number: "031",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Candlemon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 480,
     dpr: 0,
     dpb: 20,
@@ -930,14 +931,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/031.png"
+    img_src: "/assets/cards/031.png"
   },
   {
     number: "032",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "D-Otamamon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 550,
     dpr: 0,
     dpb: 20,
@@ -958,14 +959,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/032.png"
+    img_src: "/assets/cards/032.png"
   },
   {
     number: "033",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Goburimon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 500,
     dpr: 0,
     dpb: 20,
@@ -986,14 +987,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/033.png"
+    img_src: "/assets/cards/033.png"
   },
   {
     number: "034",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Vikemon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2420,
     dpr: 50,
     dpb: 10,
@@ -1014,14 +1015,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/034.png"
+    img_src: "/assets/cards/034.png"
   },
   {
     number: "035",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Omnimon II",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2420,
     dpr: 60,
     dpb: 10,
@@ -1042,14 +1043,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/035.png"
+    img_src: "/assets/cards/035.png"
   },
   {
     number: "036",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MetalSeadramon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2030,
     dpr: 50,
     dpb: 20,
@@ -1070,14 +1071,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/036.png"
+    img_src: "/assets/cards/036.png"
   },
   {
     number: "037",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MetalGarurumon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2250,
     dpr: 50,
     dpb: 20,
@@ -1098,14 +1099,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/037.png"
+    img_src: "/assets/cards/037.png"
   },
   {
     number: "038",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MarineAngemon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1540,
     dpr: 30,
     dpb: 20,
@@ -1126,14 +1127,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/038.png"
+    img_src: "/assets/cards/038.png"
   },
   {
     number: "039",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "WereGarurumon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1820,
     dpr: 30,
     dpb: 20,
@@ -1154,14 +1155,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/039.png"
+    img_src: "/assets/cards/039.png"
   },
   {
     number: "040",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Zudomon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2090,
     dpr: 40,
     dpb: 20,
@@ -1182,14 +1183,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/040.png"
+    img_src: "/assets/cards/040.png"
   },
   {
     number: "041",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Panjyamon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1800,
     dpr: 30,
     dpb: 20,
@@ -1210,14 +1211,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/041.png"
+    img_src: "/assets/cards/041.png"
   },
   {
     number: "042",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MegaSeadramon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1870,
     dpr: 40,
     dpb: 20,
@@ -1238,14 +1239,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/042.png"
+    img_src: "/assets/cards/042.png"
   },
   {
     number: "043",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "WaruSeadramon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1760,
     dpr: 40,
     dpb: 10,
@@ -1266,14 +1267,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/043.png"
+    img_src: "/assets/cards/043.png"
   },
   {
     number: "044",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Brachiomon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 2300,
     dpr: 30,
     dpb: 20,
@@ -1294,14 +1295,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/044.png"
+    img_src: "/assets/cards/044.png"
   },
   {
     number: "045",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "BlueMeramon",
-    level: "U",
-    specialty: "Ice",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Ice,
     hp: 1430,
     dpr: 30,
     dpb: 10,
@@ -1322,14 +1323,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/045.png"
+    img_src: "/assets/cards/045.png"
   },
   {
     number: "046",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Garurumon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1100,
     dpr: 30,
     dpb: 10,
@@ -1350,14 +1351,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/046.png"
+    img_src: "/assets/cards/046.png"
   },
   {
     number: "047",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Ikkakumon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1200,
     dpr: 40,
     dpb: 20,
@@ -1378,14 +1379,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/047.png"
+    img_src: "/assets/cards/047.png"
   },
   {
     number: "048",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Dolphmon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1000,
     dpr: 40,
     dpb: 20,
@@ -1406,14 +1407,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/048.png"
+    img_src: "/assets/cards/048.png"
   },
   {
     number: "049",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Whamon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1300,
     dpr: 40,
     dpb: 20,
@@ -1434,14 +1435,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/049.png"
+    img_src: "/assets/cards/049.png"
   },
   {
     number: "050",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Seadramon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1150,
     dpr: 40,
     dpb: 20,
@@ -1462,14 +1463,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/050.png"
+    img_src: "/assets/cards/050.png"
   },
   {
     number: "051",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gesomon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1030,
     dpr: 30,
     dpb: 10,
@@ -1490,14 +1491,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/051.png"
+    img_src: "/assets/cards/051.png"
   },
   {
     number: "052",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Frigimon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 990,
     dpr: 30,
     dpb: 20,
@@ -1518,14 +1519,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/052.png"
+    img_src: "/assets/cards/052.png"
   },
   {
     number: "053",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gekomon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 960,
     dpr: 30,
     dpb: 20,
@@ -1546,14 +1547,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/053.png"
+    img_src: "/assets/cards/053.png"
   },
   {
     number: "054",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Coelamon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1270,
     dpr: 50,
     dpb: 10,
@@ -1574,14 +1575,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/054.png"
+    img_src: "/assets/cards/054.png"
   },
   {
     number: "055",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Mojyamon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 980,
     dpr: 30,
     dpb: 20,
@@ -1602,14 +1603,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/055.png"
+    img_src: "/assets/cards/055.png"
   },
   {
     number: "056",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Shellmon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1250,
     dpr: 30,
     dpb: 10,
@@ -1630,14 +1631,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/056.png"
+    img_src: "/assets/cards/056.png"
   },
   {
     number: "057",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Sorcerimon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 900,
     dpr: 40,
     dpb: 10,
@@ -1658,14 +1659,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/057.png"
+    img_src: "/assets/cards/057.png"
   },
   {
     number: "058",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "IceDevimon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 990,
     dpr: 40,
     dpb: 10,
@@ -1686,14 +1687,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/058.png"
+    img_src: "/assets/cards/058.png"
   },
   {
     number: "059",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Hyogamon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1200,
     dpr: 40,
     dpb: 10,
@@ -1714,14 +1715,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/059.png"
+    img_src: "/assets/cards/059.png"
   },
   {
     number: "060",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Icemon",
-    level: "C",
-    specialty: "Ice",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Ice,
     hp: 1140,
     dpr: 30,
     dpb: 20,
@@ -1742,14 +1743,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/060.png"
+    img_src: "/assets/cards/060.png"
   },
   {
     number: "061",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gomamon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 700,
     dpr: 0,
     dpb: 20,
@@ -1770,14 +1771,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/061.png"
+    img_src: "/assets/cards/061.png"
   },
   {
     number: "062",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gabumon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 680,
     dpr: 0,
     dpb: 20,
@@ -1798,14 +1799,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/062.png"
+    img_src: "/assets/cards/062.png"
   },
   {
     number: "063",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Betamon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 730,
     dpr: 0,
     dpb: 20,
@@ -1826,14 +1827,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/063.png"
+    img_src: "/assets/cards/063.png"
   },
   {
     number: "064",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Penguinmon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 670,
     dpr: 0,
     dpb: 20,
@@ -1854,14 +1855,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/064.png"
+    img_src: "/assets/cards/064.png"
   },
   {
     number: "065",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gizamon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 650,
     dpr: 0,
     dpb: 20,
@@ -1882,14 +1883,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/065.png"
+    img_src: "/assets/cards/065.png"
   },
   {
     number: "066",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Otamamon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 710,
     dpr: 0,
     dpb: 20,
@@ -1910,14 +1911,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/066.png"
+    img_src: "/assets/cards/066.png"
   },
   {
     number: "067",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "SnowAgumon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 720,
     dpr: 0,
     dpb: 20,
@@ -1938,14 +1939,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/067.png"
+    img_src: "/assets/cards/067.png"
   },
   {
     number: "068",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "SnowGoburimon",
-    level: "R",
-    specialty: "Ice",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Ice,
     hp: 770,
     dpr: 0,
     dpb: 20,
@@ -1966,14 +1967,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/068.png"
+    img_src: "/assets/cards/068.png"
   },
   {
     number: "069",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Valkyrimon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1590,
     dpr: 50,
     dpb: 20,
@@ -1994,14 +1995,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/069.png"
+    img_src: "/assets/cards/069.png"
   },
   {
     number: "070",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Seraphimon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1650,
     dpr: 50,
     dpb: 20,
@@ -2022,14 +2023,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/070.png"
+    img_src: "/assets/cards/070.png"
   },
   {
     number: "071",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Magnadramon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1870,
     dpr: 50,
     dpb: 20,
@@ -2050,14 +2051,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/071.png"
+    img_src: "/assets/cards/071.png"
   },
   {
     number: "072",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "AeroVeedramon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1430,
     dpr: 40,
     dpb: 20,
@@ -2078,14 +2079,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/072.png"
+    img_src: "/assets/cards/072.png"
   },
   {
     number: "073",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Rosemon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1210,
     dpr: 40,
     dpb: 30,
@@ -2106,14 +2107,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/073.png"
+    img_src: "/assets/cards/073.png"
   },
   {
     number: "074",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "HerculesKabuterimon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1700,
     dpr: 40,
     dpb: 20,
@@ -2134,14 +2135,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/074.png"
+    img_src: "/assets/cards/074.png"
   },
   {
     number: "075",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MagnaAngemon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1320,
     dpr: 40,
     dpb: 20,
@@ -2162,14 +2163,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/075.png"
+    img_src: "/assets/cards/075.png"
   },
   {
     number: "076",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Silphymon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1540,
     dpr: 40,
     dpb: 20,
@@ -2190,14 +2191,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/076.png"
+    img_src: "/assets/cards/076.png"
   },
   {
     number: "077",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Angewomon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1370,
     dpr: 40,
     dpb: 30,
@@ -2218,14 +2219,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/077.png"
+    img_src: "/assets/cards/077.png"
   },
   {
     number: "078",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Lillymon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1100,
     dpr: 30,
     dpb: 30,
@@ -2246,14 +2247,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/078.png"
+    img_src: "/assets/cards/078.png"
   },
   {
     number: "079",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MegaKabuterimon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1480,
     dpr: 30,
     dpb: 20,
@@ -2274,14 +2275,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/079.png"
+    img_src: "/assets/cards/079.png"
   },
   {
     number: "080",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Piximon",
-    level: "U",
-    specialty: "Nature",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Nature,
     hp: 1370,
     dpr: 40,
     dpb: 30,
@@ -2302,14 +2303,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/080.png"
+    img_src: "/assets/cards/080.png"
   },
   {
     number: "081",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Veedramon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 880,
     dpr: 40,
     dpb: 20,
@@ -2330,14 +2331,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/081.png"
+    img_src: "/assets/cards/081.png"
   },
   {
     number: "082",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Angemon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 940,
     dpr: 40,
     dpb: 20,
@@ -2358,14 +2359,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/082.png"
+    img_src: "/assets/cards/082.png"
   },
   {
     number: "083",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "R-Gatomon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 750,
     dpr: 30,
     dpb: 20,
@@ -2386,14 +2387,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/083.png"
+    img_src: "/assets/cards/083.png"
   },
   {
     number: "084",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Togemon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 800,
     dpr: 30,
     dpb: 30,
@@ -2414,14 +2415,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/084.png"
+    img_src: "/assets/cards/084.png"
   },
   {
     number: "085",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Leomon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 890,
     dpr: 40,
     dpb: 20,
@@ -2442,14 +2443,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/085.png"
+    img_src: "/assets/cards/085.png"
   },
   {
     number: "086",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Kabuterimon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 950,
     dpr: 40,
     dpb: 20,
@@ -2470,14 +2471,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/086.png"
+    img_src: "/assets/cards/086.png"
   },
   {
     number: "087",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Airdramon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 950,
     dpr: 40,
     dpb: 20,
@@ -2498,14 +2499,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/087.png"
+    img_src: "/assets/cards/087.png"
   },
   {
     number: "088",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Unimon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 950,
     dpr: 40,
     dpb: 20,
@@ -2526,14 +2527,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/088.png"
+    img_src: "/assets/cards/088.png"
   },
   {
     number: "089",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Ninjamon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 650,
     dpr: 30,
     dpb: 30,
@@ -2554,14 +2555,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/089.png"
+    img_src: "/assets/cards/089.png"
   },
   {
     number: "090",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Kuwagamon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 900,
     dpr: 40,
     dpb: 20,
@@ -2582,14 +2583,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/090.png"
+    img_src: "/assets/cards/090.png"
   },
   {
     number: "091",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Drimogemon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 850,
     dpr: 30,
     dpb: 20,
@@ -2610,14 +2611,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/091.png"
+    img_src: "/assets/cards/091.png"
   },
   {
     number: "092",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Vegiemon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 810,
     dpr: 30,
     dpb: 20,
@@ -2638,14 +2639,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/092.png"
+    img_src: "/assets/cards/092.png"
   },
   {
     number: "093",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Kokatorimon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 910,
     dpr: 30,
     dpb: 20,
@@ -2666,14 +2667,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/093.png"
+    img_src: "/assets/cards/093.png"
   },
   {
     number: "094",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Yanmamon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 740,
     dpr: 20,
     dpb: 20,
@@ -2694,14 +2695,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/094.png"
+    img_src: "/assets/cards/094.png"
   },
   {
     number: "095",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "J-Mojyamon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 750,
     dpr: 30,
     dpb: 30,
@@ -2722,14 +2723,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/095.png"
+    img_src: "/assets/cards/095.png"
   },
   {
     number: "096",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MoriShellmon",
-    level: "C",
-    specialty: "Nature",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Nature,
     hp: 910,
     dpr: 40,
     dpb: 30,
@@ -2750,14 +2751,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/096.png"
+    img_src: "/assets/cards/096.png"
   },
   {
     number: "097",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tentomon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 670,
     dpr: 0,
     dpb: 30,
@@ -2778,14 +2779,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/097.png"
+    img_src: "/assets/cards/097.png"
   },
   {
     number: "098",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Palmon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 500,
     dpr: 0,
     dpb: 30,
@@ -2806,14 +2807,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/098.png"
+    img_src: "/assets/cards/098.png"
   },
   {
     number: "099",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Salamon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 600,
     dpr: 0,
     dpb: 30,
@@ -2834,14 +2835,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/099.png"
+    img_src: "/assets/cards/099.png"
   },
   {
     number: "100",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Elecmon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 650,
     dpr: 0,
     dpb: 20,
@@ -2862,14 +2863,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/100.png"
+    img_src: "/assets/cards/100.png"
   },
   {
     number: "101",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gotsumon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 700,
     dpr: 0,
     dpb: 20,
@@ -2890,14 +2891,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/101.png"
+    img_src: "/assets/cards/101.png"
   },
   {
     number: "102",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Kunemon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 680,
     dpr: 0,
     dpb: 20,
@@ -2918,14 +2919,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/102.png"
+    img_src: "/assets/cards/102.png"
   },
   {
     number: "103",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Apokarimon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 2750,
     dpr: 70,
     dpb: 0,
@@ -2946,14 +2947,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/103.png"
+    img_src: "/assets/cards/103.png"
   },
   {
     number: "104",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "GranKuwagamon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1760,
     dpr: 50,
     dpb: 10,
@@ -2974,14 +2975,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/104.png"
+    img_src: "/assets/cards/104.png"
   },
   {
     number: "105",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Diaboromon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 2580,
     dpr: 70,
     dpb: 0,
@@ -3002,14 +3003,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/105.png"
+    img_src: "/assets/cards/105.png"
   },
   {
     number: "106",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "VenomMyotismon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 2310,
     dpr: 60,
     dpb: 0,
@@ -3030,14 +3031,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/106.png"
+    img_src: "/assets/cards/106.png"
   },
   {
     number: "107",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Piedmon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1650,
     dpr: 50,
     dpb: 10,
@@ -3058,14 +3059,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/107.png"
+    img_src: "/assets/cards/107.png"
   },
   {
     number: "108",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Machinedramon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 2400,
     dpr: 60,
     dpb: 0,
@@ -3086,14 +3087,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/108.png"
+    img_src: "/assets/cards/108.png"
   },
   {
     number: "109",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Infermon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1100,
     dpr: 20,
     dpb: 0,
@@ -3114,14 +3115,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/109.png"
+    img_src: "/assets/cards/109.png"
   },
   {
     number: "110",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "LadyDevimon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1150,
     dpr: 40,
     dpb: 20,
@@ -3142,14 +3143,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/110.png"
+    img_src: "/assets/cards/110.png"
   },
   {
     number: "111",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Myotismon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1100,
     dpr: 50,
     dpb: 20,
@@ -3170,14 +3171,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/111.png"
+    img_src: "/assets/cards/111.png"
   },
   {
     number: "112",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Megadramon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1810,
     dpr: 50,
     dpb: 0,
@@ -3198,14 +3199,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/112.png"
+    img_src: "/assets/cards/112.png"
   },
   {
     number: "113",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "SkullGreymon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1700,
     dpr: 50,
     dpb: 0,
@@ -3226,14 +3227,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/113.png"
+    img_src: "/assets/cards/113.png"
   },
   {
     number: "114",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Phantomon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1100,
     dpr: 30,
     dpb: 0,
@@ -3254,14 +3255,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/114.png"
+    img_src: "/assets/cards/114.png"
   },
   {
     number: "115",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "WaruMonzaemon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1590,
     dpr: 40,
     dpb: 0,
@@ -3282,14 +3283,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/115.png"
+    img_src: "/assets/cards/115.png"
   },
   {
     number: "116",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Andromon",
-    level: "U",
-    specialty: "Darkness",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Darkness,
     hp: 1700,
     dpr: 40,
     dpb: 10,
@@ -3310,14 +3311,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/116.png"
+    img_src: "/assets/cards/116.png"
   },
   {
     number: "117",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Stingmon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 880,
     dpr: 40,
     dpb: 10,
@@ -3338,14 +3339,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/117.png"
+    img_src: "/assets/cards/117.png"
   },
   {
     number: "118",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Wizardmon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 850,
     dpr: 40,
     dpb: 10,
@@ -3366,14 +3367,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/118.png"
+    img_src: "/assets/cards/118.png"
   },
   {
     number: "119",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Devidramon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 1100,
     dpr: 50,
     dpb: 10,
@@ -3394,14 +3395,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/119.png"
+    img_src: "/assets/cards/119.png"
   },
   {
     number: "120",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Devimon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 960,
     dpr: 40,
     dpb: 10,
@@ -3422,14 +3423,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/120.png"
+    img_src: "/assets/cards/120.png"
   },
   {
     number: "121",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tuskmon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 1150,
     dpr: 40,
     dpb: 10,
@@ -3450,14 +3451,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/121.png"
+    img_src: "/assets/cards/121.png"
   },
   {
     number: "122",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Ogremon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 1050,
     dpr: 40,
     dpb: 10,
@@ -3478,14 +3479,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/122.png"
+    img_src: "/assets/cards/122.png"
   },
   {
     number: "123",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Bakemon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 860,
     dpr: 30,
     dpb: 10,
@@ -3506,14 +3507,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/123.png"
+    img_src: "/assets/cards/123.png"
   },
   {
     number: "124",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Guardromon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 750,
     dpr: 20,
     dpb: 10,
@@ -3534,14 +3535,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/124.png"
+    img_src: "/assets/cards/124.png"
   },
   {
     number: "125",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tekkamon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 1100,
     dpr: 30,
     dpb: 10,
@@ -3562,14 +3563,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/125.png"
+    img_src: "/assets/cards/125.png"
   },
   {
     number: "126",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gururumon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 1040,
     dpr: 40,
     dpb: 10,
@@ -3590,14 +3591,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/126.png"
+    img_src: "/assets/cards/126.png"
   },
   {
     number: "127",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Soulmon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 500,
     dpr: 30,
     dpb: 0,
@@ -3618,14 +3619,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/127.png"
+    img_src: "/assets/cards/127.png"
   },
   {
     number: "128",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Fugamon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 940,
     dpr: 30,
     dpb: 10,
@@ -3646,14 +3647,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/128.png"
+    img_src: "/assets/cards/128.png"
   },
   {
     number: "129",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Saberdramon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 670,
     dpr: 30,
     dpb: 10,
@@ -3674,14 +3675,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/129.png"
+    img_src: "/assets/cards/129.png"
   },
   {
     number: "130",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Darkrizamon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 890,
     dpr: 30,
     dpb: 10,
@@ -3702,14 +3703,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/130.png"
+    img_src: "/assets/cards/130.png"
   },
   {
     number: "131",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Zassomon",
-    level: "C",
-    specialty: "Darkness",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Darkness,
     hp: 600,
     dpr: 20,
     dpb: 0,
@@ -3730,14 +3731,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/131.png"
+    img_src: "/assets/cards/131.png"
   },
   {
     number: "132",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "DemiDevimon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 490,
     dpr: 0,
     dpb: 20,
@@ -3758,14 +3759,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/132.png"
+    img_src: "/assets/cards/132.png"
   },
   {
     number: "133",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "BKGatomon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 520,
     dpr: 0,
     dpb: 20,
@@ -3786,14 +3787,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/133.png"
+    img_src: "/assets/cards/133.png"
   },
   {
     number: "134",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Kokuwamon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 670,
     dpr: 0,
     dpb: 20,
@@ -3814,14 +3815,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/134.png"
+    img_src: "/assets/cards/134.png"
   },
   {
     number: "135",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tsukaimon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 630,
     dpr: 0,
     dpb: 20,
@@ -3842,14 +3843,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/135.png"
+    img_src: "/assets/cards/135.png"
   },
   {
     number: "136",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Dokunemon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 650,
     dpr: 0,
     dpb: 20,
@@ -3870,14 +3871,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/136.png"
+    img_src: "/assets/cards/136.png"
   },
   {
     number: "137",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Aruraumon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 420,
     dpr: 0,
     dpb: 20,
@@ -3898,14 +3899,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/137.png"
+    img_src: "/assets/cards/137.png"
   },
   {
     number: "138",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Sharmamon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 570,
     dpr: 0,
     dpb: 20,
@@ -3926,14 +3927,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/138.png"
+    img_src: "/assets/cards/138.png"
   },
   {
     number: "139",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Puppetmon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1540,
     dpr: 50,
     dpb: 10,
@@ -3954,14 +3955,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/139.png"
+    img_src: "/assets/cards/139.png"
   },
   {
     number: "140",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "SuperStarmon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1650,
     dpr: 40,
     dpb: 20,
@@ -3982,14 +3983,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/140.png"
+    img_src: "/assets/cards/140.png"
   },
   {
     number: "141",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MetalEtemon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1650,
     dpr: 50,
     dpb: 10,
@@ -4010,14 +4011,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/141.png"
+    img_src: "/assets/cards/141.png"
   },
   {
     number: "142",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Shakkoumon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1760,
     dpr: 40,
     dpb: 20,
@@ -4038,14 +4039,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/142.png"
+    img_src: "/assets/cards/142.png"
   },
   {
     number: "143",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Jijimon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1260,
     dpr: 40,
     dpb: 20,
@@ -4066,14 +4067,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/143.png"
+    img_src: "/assets/cards/143.png"
   },
   {
     number: "144",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Digitamamon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1810,
     dpr: 50,
     dpb: 10,
@@ -4094,14 +4095,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/144.png"
+    img_src: "/assets/cards/144.png"
   },
   {
     number: "145",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Vademon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1370,
     dpr: 40,
     dpb: 10,
@@ -4122,14 +4123,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/145.png"
+    img_src: "/assets/cards/145.png"
   },
   {
     number: "146",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Giromon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1900,
     dpr: 30,
     dpb: 10,
@@ -4150,14 +4151,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/146.png"
+    img_src: "/assets/cards/146.png"
   },
   {
     number: "147",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Monzaemon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 2030,
     dpr: 50,
     dpb: 20,
@@ -4178,14 +4179,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/147.png"
+    img_src: "/assets/cards/147.png"
   },
   {
     number: "148",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MetalMamemon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1920,
     dpr: 30,
     dpb: 10,
@@ -4206,14 +4207,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/148.png"
+    img_src: "/assets/cards/148.png"
   },
   {
     number: "149",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Mamemon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1700,
     dpr: 30,
     dpb: 10,
@@ -4234,14 +4235,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/149.png"
+    img_src: "/assets/cards/149.png"
   },
   {
     number: "150",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Etemon",
-    level: "U",
-    specialty: "Rare",
+    level: CardLevel.U,
+    specialty: CardSpecialty.Rare,
     hp: 1480,
     dpr: 40,
     dpb: 20,
@@ -4262,14 +4263,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/150.png"
+    img_src: "/assets/cards/150.png"
   },
   {
     number: "151",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Ankylomon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 1000,
     dpr: 40,
     dpb: 10,
@@ -4290,14 +4291,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/151.png"
+    img_src: "/assets/cards/151.png"
   },
   {
     number: "152",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Starmon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 900,
     dpr: 40,
     dpb: 10,
@@ -4318,14 +4319,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/152.png"
+    img_src: "/assets/cards/152.png"
   },
   {
     number: "153",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Thundermon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 710,
     dpr: 30,
     dpb: 10,
@@ -4346,14 +4347,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/153.png"
+    img_src: "/assets/cards/153.png"
   },
   {
     number: "154",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "PlatinumSukamon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 850,
     dpr: 40,
     dpb: 10,
@@ -4374,14 +4375,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/154.png"
+    img_src: "/assets/cards/154.png"
   },
   {
     number: "155",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ShellNumemon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 900,
     dpr: 30,
     dpb: 10,
@@ -4402,14 +4403,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/155.png"
+    img_src: "/assets/cards/155.png"
   },
   {
     number: "156",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Nanimon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 700,
     dpr: 30,
     dpb: 0,
@@ -4430,14 +4431,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/156.png"
+    img_src: "/assets/cards/156.png"
   },
   {
     number: "157",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Numemon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 700,
     dpr: 30,
     dpb: 10,
@@ -4458,14 +4459,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/157.png"
+    img_src: "/assets/cards/157.png"
   },
   {
     number: "158",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Sukamon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 600,
     dpr: 30,
     dpb: 10,
@@ -4486,14 +4487,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/158.png"
+    img_src: "/assets/cards/158.png"
   },
   {
     number: "159",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Rockmon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 700,
     dpr: 40,
     dpb: 10,
@@ -4514,14 +4515,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/159.png"
+    img_src: "/assets/cards/159.png"
   },
   {
     number: "160",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Geremon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 690,
     dpr: 30,
     dpb: 10,
@@ -4542,14 +4543,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/160.png"
+    img_src: "/assets/cards/160.png"
   },
   {
     number: "161",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "NiseDrimogemon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 750,
     dpr: 30,
     dpb: 10,
@@ -4570,14 +4571,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/161.png"
+    img_src: "/assets/cards/161.png"
   },
   {
     number: "162",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ShimaUnimon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 800,
     dpr: 30,
     dpb: 10,
@@ -4598,14 +4599,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/162.png"
+    img_src: "/assets/cards/162.png"
   },
   {
     number: "163",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "MudFrigimon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 930,
     dpr: 30,
     dpb: 10,
@@ -4626,14 +4627,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/163.png"
+    img_src: "/assets/cards/163.png"
   },
   {
     number: "164",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "SandYanmamon",
-    level: "C",
-    specialty: "Rare",
+    level: CardLevel.C,
+    specialty: CardSpecialty.Rare,
     hp: 600,
     dpr: 20,
     dpb: 10,
@@ -4654,14 +4655,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/164.png"
+    img_src: "/assets/cards/164.png"
   },
   {
     number: "165",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "L-ToyAgumon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 590,
     dpr: 0,
     dpb: 20,
@@ -4682,14 +4683,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/165.png"
+    img_src: "/assets/cards/165.png"
   },
   {
     number: "166",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Hagurumon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 500,
     dpr: 0,
     dpb: 20,
@@ -4710,14 +4711,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/166.png"
+    img_src: "/assets/cards/166.png"
   },
   {
     number: "167",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ToyAgumon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 530,
     dpr: 0,
     dpb: 20,
@@ -4738,14 +4739,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/167.png"
+    img_src: "/assets/cards/167.png"
   },
   {
     number: "168",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ClearAgumon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 580,
     dpr: 0,
     dpb: 20,
@@ -4766,14 +4767,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/168.png"
+    img_src: "/assets/cards/168.png"
   },
   {
     number: "169",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Vi-Elecmon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 620,
     dpr: 0,
     dpb: 20,
@@ -4794,14 +4795,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/169.png"
+    img_src: "/assets/cards/169.png"
   },
   {
     number: "170",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Psychemon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 470,
     dpr: 0,
     dpb: 20,
@@ -4822,14 +4823,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/170.png"
+    img_src: "/assets/cards/170.png"
   },
   {
     number: "171",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "ModokiBetamon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 550,
     dpr: 0,
     dpb: 10,
@@ -4850,14 +4851,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/171.png"
+    img_src: "/assets/cards/171.png"
   },
   {
     number: "172",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Flamedramon",
-    level: "A",
-    specialty: "Fire",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Fire,
     hp: 600,
     dpr: 0,
     dpb: 0,
@@ -4878,14 +4879,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/172.png"
+    img_src: "/assets/cards/172.png"
   },
   {
     number: "173",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Magnamon",
-    level: "A",
-    specialty: "Fire",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Fire,
     hp: 650,
     dpr: 0,
     dpb: 0,
@@ -4906,14 +4907,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/173.png"
+    img_src: "/assets/cards/173.png"
   },
   {
     number: "174",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Baronmon",
-    level: "A",
-    specialty: "Fire",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Fire,
     hp: 600,
     dpr: 0,
     dpb: 0,
@@ -4934,14 +4935,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/174.png"
+    img_src: "/assets/cards/174.png"
   },
   {
     number: "175",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Veemon",
-    level: "R",
-    specialty: "Fire",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Fire,
     hp: 550,
     dpr: 0,
     dpb: 20,
@@ -4962,14 +4963,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/175.png"
+    img_src: "/assets/cards/175.png"
   },
   {
     number: "176",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Submarimon",
-    level: "A",
-    specialty: "Ice",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Ice,
     hp: 850,
     dpr: 0,
     dpb: 0,
@@ -4990,14 +4991,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/176.png"
+    img_src: "/assets/cards/176.png"
   },
   {
     number: "177",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Quetzalmon",
-    level: "A",
-    specialty: "Ice",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Ice,
     hp: 800,
     dpr: 0,
     dpb: 0,
@@ -5018,14 +5019,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/177.png"
+    img_src: "/assets/cards/177.png"
   },
   {
     number: "178",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Tylomon",
-    level: "A",
-    specialty: "Ice",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Ice,
     hp: 900,
     dpr: 0,
     dpb: 0,
@@ -5046,14 +5047,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/178.png"
+    img_src: "/assets/cards/178.png"
   },
   {
     number: "179",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Halsemon",
-    level: "A",
-    specialty: "Nature",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Nature,
     hp: 700,
     dpr: 0,
     dpb: 0,
@@ -5074,14 +5075,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/179.png"
+    img_src: "/assets/cards/179.png"
   },
   {
     number: "180",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Pegasusmon",
-    level: "A",
-    specialty: "Nature",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Nature,
     hp: 750,
     dpr: 0,
     dpb: 0,
@@ -5102,14 +5103,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/180.png"
+    img_src: "/assets/cards/180.png"
   },
   {
     number: "181",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Nefertimon",
-    level: "A",
-    specialty: "Nature",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Nature,
     hp: 650,
     dpr: 0,
     dpb: 0,
@@ -5130,14 +5131,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/181.png"
+    img_src: "/assets/cards/181.png"
   },
   {
     number: "182",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Hawkmon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 600,
     dpr: 0,
     dpb: 30,
@@ -5158,14 +5159,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/182.png"
+    img_src: "/assets/cards/182.png"
   },
   {
     number: "183",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Patamon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 630,
     dpr: 0,
     dpb: 30,
@@ -5186,14 +5187,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/183.png"
+    img_src: "/assets/cards/183.png"
   },
   {
     number: "184",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Gatomon",
-    level: "R",
-    specialty: "Nature",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Nature,
     hp: 600,
     dpr: 0,
     dpb: 30,
@@ -5214,14 +5215,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/184.png"
+    img_src: "/assets/cards/184.png"
   },
   {
     number: "185",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Raidramon",
-    level: "A",
-    specialty: "Darkness",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Darkness,
     hp: 650,
     dpr: 0,
     dpb: 0,
@@ -5242,14 +5243,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/185.png"
+    img_src: "/assets/cards/185.png"
   },
   {
     number: "186",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Shadramon",
-    level: "A",
-    specialty: "Darkness",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Darkness,
     hp: 650,
     dpr: 0,
     dpb: 0,
@@ -5270,14 +5271,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/186.png"
+    img_src: "/assets/cards/186.png"
   },
   {
     number: "187",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Wormmon",
-    level: "R",
-    specialty: "Darkness",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Darkness,
     hp: 550,
     dpr: 0,
     dpb: 20,
@@ -5298,14 +5299,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/187.png"
+    img_src: "/assets/cards/187.png"
   },
   {
     number: "188",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Shurimon",
-    level: "A",
-    specialty: "Rare",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Rare,
     hp: 600,
     dpr: 0,
     dpb: 0,
@@ -5326,14 +5327,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/188.png"
+    img_src: "/assets/cards/188.png"
   },
   {
     number: "189",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Digmon",
-    level: "A",
-    specialty: "Rare",
+    level: CardLevel.A,
+    specialty: CardSpecialty.Rare,
     hp: 800,
     dpr: 0,
     dpb: 0,
@@ -5354,14 +5355,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/189.png"
+    img_src: "/assets/cards/189.png"
   },
   {
     number: "190",
-    type: "digimon",
+    type: CardType.Digimon,
     name: "Armadillomon",
-    level: "R",
-    specialty: "Rare",
+    level: CardLevel.R,
+    specialty: CardSpecialty.Rare,
     hp: 650,
     dpr: 0,
     dpb: 20,
@@ -5382,14 +5383,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 1,
-    img_src: "/assets/images/cards/190.png"
+    img_src: "/assets/cards/190.png"
   },
   {
     number: "191",
-    type: "option",
+    type: CardType.Option,
     name: "Golden Banana",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5410,14 +5411,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/191.png"
+    img_src: "/assets/cards/191.png"
   },
   {
     number: "192",
-    type: "option",
+    type: CardType.Option,
     name: "Devil's Chip",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5438,14 +5439,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/192.png"
+    img_src: "/assets/cards/192.png"
   },
   {
     number: "193",
-    type: "option",
+    type: CardType.Option,
     name: "Whistle",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5466,14 +5467,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/193.png"
+    img_src: "/assets/cards/193.png"
   },
   {
     number: "194",
-    type: "option",
+    type: CardType.Option,
     name: "Giga Hand",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5494,14 +5495,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/194.png"
+    img_src: "/assets/cards/194.png"
   },
   {
     number: "195",
-    type: "option",
+    type: CardType.Option,
     name: "Metallic Banana",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5522,14 +5523,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/195.png"
+    img_src: "/assets/cards/195.png"
   },
   {
     number: "196",
-    type: "option",
+    type: CardType.Option,
     name: "Shining Mane",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5550,14 +5551,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/196.png"
+    img_src: "/assets/cards/196.png"
   },
   {
     number: "197",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Rec. Floppy",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5578,14 +5579,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/197.png"
+    img_src: "/assets/cards/197.png"
   },
   {
     number: "198",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Attack Chip",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5606,14 +5607,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/198.png"
+    img_src: "/assets/cards/198.png"
   },
   {
     number: "199",
-    type: "option",
+    type: CardType.Option,
     name: "Dark Lord's Cape",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5634,14 +5635,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/199.png"
+    img_src: "/assets/cards/199.png"
   },
   {
     number: "200",
-    type: "option",
+    type: CardType.Option,
     name: "Fake Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5662,14 +5663,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/200.png"
+    img_src: "/assets/cards/200.png"
   },
   {
     number: "201",
-    type: "option",
+    type: CardType.Option,
     name: "Net Worm",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5690,14 +5691,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/201.png"
+    img_src: "/assets/cards/201.png"
   },
   {
     number: "202",
-    type: "option",
+    type: CardType.Option,
     name: "Missile Pod",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5718,14 +5719,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/202.png"
+    img_src: "/assets/cards/202.png"
   },
   {
     number: "203",
-    type: "option",
+    type: CardType.Option,
     name: "Shogun's Order",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5746,14 +5747,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/203.png"
+    img_src: "/assets/cards/203.png"
   },
   {
     number: "204",
-    type: "option",
+    type: CardType.Option,
     name: "Beetle Diamond",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5774,14 +5775,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/204.png"
+    img_src: "/assets/cards/204.png"
   },
   {
     number: "205",
-    type: "option",
+    type: CardType.Option,
     name: "Dark Bone",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5802,14 +5803,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/205.png"
+    img_src: "/assets/cards/205.png"
   },
   {
     number: "206",
-    type: "option",
+    type: CardType.Option,
     name: "Red Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5830,14 +5831,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/206.png"
+    img_src: "/assets/cards/206.png"
   },
   {
     number: "207",
-    type: "option",
+    type: CardType.Option,
     name: "Blue Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5858,14 +5859,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/207.png"
+    img_src: "/assets/cards/207.png"
   },
   {
     number: "208",
-    type: "option",
+    type: CardType.Option,
     name: "Green Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5886,14 +5887,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/208.png"
+    img_src: "/assets/cards/208.png"
   },
   {
     number: "209",
-    type: "option",
+    type: CardType.Option,
     name: "Black Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5914,14 +5915,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/209.png"
+    img_src: "/assets/cards/209.png"
   },
   {
     number: "210",
-    type: "option",
+    type: CardType.Option,
     name: "Yellow Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5942,14 +5943,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/210.png"
+    img_src: "/assets/cards/210.png"
   },
   {
     number: "211",
-    type: "option",
+    type: CardType.Option,
     name: "Pink Digivice",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5970,14 +5971,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/211.png"
+    img_src: "/assets/cards/211.png"
   },
   {
     number: "212",
-    type: "option",
+    type: CardType.Option,
     name: "Another Dimension",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -5998,14 +5999,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/212.png"
+    img_src: "/assets/cards/212.png"
   },
   {
     number: "213",
-    type: "option",
+    type: CardType.Option,
     name: "UnInstall",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6026,14 +6027,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/213.png"
+    img_src: "/assets/cards/213.png"
   },
   {
     number: "214",
-    type: "option",
+    type: CardType.Option,
     name: "Evil Program",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6054,14 +6055,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/214.png"
+    img_src: "/assets/cards/214.png"
   },
   {
     number: "215",
-    type: "option",
+    type: CardType.Option,
     name: "Coliseum",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6082,14 +6083,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/215.png"
+    img_src: "/assets/cards/215.png"
   },
   {
     number: "216",
-    type: "option",
+    type: CardType.Option,
     name: "Fire Altar",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6110,14 +6111,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/216.png"
+    img_src: "/assets/cards/216.png"
   },
   {
     number: "217",
-    type: "option",
+    type: CardType.Option,
     name: "Ice Altar",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6138,14 +6139,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/217.png"
+    img_src: "/assets/cards/217.png"
   },
   {
     number: "218",
-    type: "option",
+    type: CardType.Option,
     name: "Nature Altar",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6166,14 +6167,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/218.png"
+    img_src: "/assets/cards/218.png"
   },
   {
     number: "219",
-    type: "option",
+    type: CardType.Option,
     name: "Darkness Altar",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6194,14 +6195,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/219.png"
+    img_src: "/assets/cards/219.png"
   },
   {
     number: "220",
-    type: "option",
+    type: CardType.Option,
     name: "Rare Altar",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6222,14 +6223,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/220.png"
+    img_src: "/assets/cards/220.png"
   },
   {
     number: "221",
-    type: "option",
+    type: CardType.Option,
     name: "Sup. Rec. Floppy",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6250,14 +6251,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/221.png"
+    img_src: "/assets/cards/221.png"
   },
   {
     number: "222",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Def. Disk ○",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6278,14 +6279,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/222.png"
+    img_src: "/assets/cards/222.png"
   },
   {
     number: "223",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Def. Disk △",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6306,14 +6307,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/223.png"
+    img_src: "/assets/cards/223.png"
   },
   {
     number: "224",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Def. Disk ✕",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6334,14 +6335,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/224.png"
+    img_src: "/assets/cards/224.png"
   },
   {
     number: "225",
-    type: "option",
+    type: CardType.Option,
     name: "Heap of Junk",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6362,14 +6363,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/225.png"
+    img_src: "/assets/cards/225.png"
   },
   {
     number: "226",
-    type: "option",
+    type: CardType.Option,
     name: "Beam Gun",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6390,14 +6391,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/226.png"
+    img_src: "/assets/cards/226.png"
   },
   {
     number: "227",
-    type: "option",
+    type: CardType.Option,
     name: "Chain Saw",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6418,14 +6419,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/227.png"
+    img_src: "/assets/cards/227.png"
   },
   {
     number: "228",
-    type: "option",
+    type: CardType.Option,
     name: "Metal Parts",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6446,14 +6447,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/228.png"
+    img_src: "/assets/cards/228.png"
   },
   {
     number: "229",
-    type: "option",
+    type: CardType.Option,
     name: "Metal Armor",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6474,14 +6475,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/229.png"
+    img_src: "/assets/cards/229.png"
   },
   {
     number: "230",
-    type: "option",
+    type: CardType.Option,
     name: "Mega Hand",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6502,14 +6503,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/230.png"
+    img_src: "/assets/cards/230.png"
   },
   {
     number: "231",
-    type: "option",
+    type: CardType.Option,
     name: "Level Balancer",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6530,14 +6531,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/231.png"
+    img_src: "/assets/cards/231.png"
   },
   {
     number: "232",
-    type: "option",
+    type: CardType.Option,
     name: "Level Manager",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6558,14 +6559,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/232.png"
+    img_src: "/assets/cards/232.png"
   },
   {
     number: "233",
-    type: "option",
+    type: CardType.Option,
     name: "Level Booster",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6586,14 +6587,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/233.png"
+    img_src: "/assets/cards/233.png"
   },
   {
     number: "234",
-    type: "option",
+    type: CardType.Option,
     name: "Armor Clash",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6614,14 +6615,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/234.png"
+    img_src: "/assets/cards/234.png"
   },
   {
     number: "235",
-    type: "option",
+    type: CardType.Option,
     name: "Silver Ball",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6642,14 +6643,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/235.png"
+    img_src: "/assets/cards/235.png"
   },
   {
     number: "236",
-    type: "option",
+    type: CardType.Option,
     name: "Coral Charm",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6670,14 +6671,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/236.png"
+    img_src: "/assets/cards/236.png"
   },
   {
     number: "237",
-    type: "option",
+    type: CardType.Option,
     name: "Patch of Love",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6698,14 +6699,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/237.png"
+    img_src: "/assets/cards/237.png"
   },
   {
     number: "238",
-    type: "option",
+    type: CardType.Option,
     name: "Mystery Egg",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6726,14 +6727,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/238.png"
+    img_src: "/assets/cards/238.png"
   },
   {
     number: "239",
-    type: "option",
+    type: CardType.Option,
     name: "Miracle Ruby",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6754,14 +6755,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/239.png"
+    img_src: "/assets/cards/239.png"
   },
   {
     number: "240",
-    type: "option",
+    type: CardType.Option,
     name: "Cyber Parts",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6782,14 +6783,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/240.png"
+    img_src: "/assets/cards/240.png"
   },
   {
     number: "241",
-    type: "option",
+    type: CardType.Option,
     name: "Liquid Crystal",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6810,14 +6811,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/241.png"
+    img_src: "/assets/cards/241.png"
   },
   {
     number: "242",
-    type: "option",
+    type: CardType.Option,
     name: "Deluxe Mushroom",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6838,14 +6839,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/242.png"
+    img_src: "/assets/cards/242.png"
   },
   {
     number: "243",
-    type: "option",
+    type: CardType.Option,
     name: "Lucky Mushroom",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6866,14 +6867,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/243.png"
+    img_src: "/assets/cards/243.png"
   },
   {
     number: "244",
-    type: "option",
+    type: CardType.Option,
     name: "Premium Steak",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6894,14 +6895,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/244.png"
+    img_src: "/assets/cards/244.png"
   },
   {
     number: "245",
-    type: "option",
+    type: CardType.Option,
     name: "Short Lance",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6922,14 +6923,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/245.png"
+    img_src: "/assets/cards/245.png"
   },
   {
     number: "246",
-    type: "option",
+    type: CardType.Option,
     name: "Med. Rec. Floppy",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6950,14 +6951,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/246.png"
+    img_src: "/assets/cards/246.png"
   },
   {
     number: "247",
-    type: "option",
+    type: CardType.Option,
     name: "Digimon Analyzer",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -6978,14 +6979,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/247.png"
+    img_src: "/assets/cards/247.png"
   },
   {
     number: "248",
-    type: "option",
+    type: CardType.Option,
     name: "Training Manual",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7006,14 +7007,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/248.png"
+    img_src: "/assets/cards/248.png"
   },
   {
     number: "249",
-    type: "option",
+    type: CardType.Option,
     name: "Circle Hitter",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7034,14 +7035,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/249.png"
+    img_src: "/assets/cards/249.png"
   },
   {
     number: "250",
-    type: "option",
+    type: CardType.Option,
     name: "Triangle Hitter",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7062,14 +7063,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/250.png"
+    img_src: "/assets/cards/250.png"
   },
   {
     number: "251",
-    type: "option",
+    type: CardType.Option,
     name: "Cross Hitter",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7090,14 +7091,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/251.png"
+    img_src: "/assets/cards/251.png"
   },
   {
     number: "252",
-    type: "option",
+    type: CardType.Option,
     name: "Suka's Curse",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7118,14 +7119,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/252.png"
+    img_src: "/assets/cards/252.png"
   },
   {
     number: "253",
-    type: "option",
+    type: CardType.Option,
     name: "Cherrymon's Mist",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7146,14 +7147,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/253.png"
+    img_src: "/assets/cards/253.png"
   },
   {
     number: "254",
-    type: "option",
+    type: CardType.Option,
     name: "Hacking",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7174,14 +7175,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/254.png"
+    img_src: "/assets/cards/254.png"
   },
   {
     number: "255",
-    type: "option",
+    type: CardType.Option,
     name: "Digimon Grave",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7202,14 +7203,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/255.png"
+    img_src: "/assets/cards/255.png"
   },
   {
     number: "256",
-    type: "option",
+    type: CardType.Option,
     name: "Data Copy",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7230,14 +7231,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/256.png"
+    img_src: "/assets/cards/256.png"
   },
   {
     number: "257",
-    type: "option",
+    type: CardType.Option,
     name: "Partner Finder",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7258,14 +7259,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/257.png"
+    img_src: "/assets/cards/257.png"
   },
   {
     number: "258",
-    type: "option",
+    type: CardType.Option,
     name: "Fire Spot",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7286,14 +7287,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/258.png"
+    img_src: "/assets/cards/258.png"
   },
   {
     number: "259",
-    type: "option",
+    type: CardType.Option,
     name: "Ice Crystal",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7314,14 +7315,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/259.png"
+    img_src: "/assets/cards/259.png"
   },
   {
     number: "260",
-    type: "option",
+    type: CardType.Option,
     name: "Earth Charm",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7342,14 +7343,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/260.png"
+    img_src: "/assets/cards/260.png"
   },
   {
     number: "261",
-    type: "option",
+    type: CardType.Option,
     name: "Black Gear",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7370,14 +7371,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/261.png"
+    img_src: "/assets/cards/261.png"
   },
   {
     number: "262",
-    type: "option",
+    type: CardType.Option,
     name: "Stuffed Animal",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7398,14 +7399,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/262.png"
+    img_src: "/assets/cards/262.png"
   },
   {
     number: "263",
-    type: "option",
+    type: CardType.Option,
     name: "Disrupt Ray",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7426,14 +7427,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/263.png"
+    img_src: "/assets/cards/263.png"
   },
   {
     number: "264",
-    type: "option",
+    type: CardType.Option,
     name: "Attack Chip",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7454,14 +7455,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/264.png"
+    img_src: "/assets/cards/264.png"
   },
   {
     number: "265",
-    type: "option",
+    type: CardType.Option,
     name: "High Speed Disk",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7482,14 +7483,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/265.png"
+    img_src: "/assets/cards/265.png"
   },
   {
     number: "266",
-    type: "option",
+    type: CardType.Option,
     name: "Recovery Floppy",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7510,14 +7511,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/266.png"
+    img_src: "/assets/cards/266.png"
   },
   {
     number: "267",
-    type: "option",
+    type: CardType.Option,
     name: "Attack Disk ○",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7538,14 +7539,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/267.png"
+    img_src: "/assets/cards/267.png"
   },
   {
     number: "268",
-    type: "option",
+    type: CardType.Option,
     name: "Attack Disk △",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7566,14 +7567,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/268.png"
+    img_src: "/assets/cards/268.png"
   },
   {
     number: "269",
-    type: "option",
+    type: CardType.Option,
     name: "Attack Disk ✕",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7594,14 +7595,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/269.png"
+    img_src: "/assets/cards/269.png"
   },
   {
     number: "270",
-    type: "option",
+    type: CardType.Option,
     name: "Defense Disk ○",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7622,14 +7623,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/270.png"
+    img_src: "/assets/cards/270.png"
   },
   {
     number: "271",
-    type: "option",
+    type: CardType.Option,
     name: "Defense Disk △",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7650,14 +7651,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/271.png"
+    img_src: "/assets/cards/271.png"
   },
   {
     number: "272",
-    type: "option",
+    type: CardType.Option,
     name: "Defense Disk ✕",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7678,14 +7679,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/272.png"
+    img_src: "/assets/cards/272.png"
   },
   {
     number: "273",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Garnet",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7706,14 +7707,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/273.png"
+    img_src: "/assets/cards/273.png"
   },
   {
     number: "274",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Amethyst",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7734,14 +7735,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/274.png"
+    img_src: "/assets/cards/274.png"
   },
   {
     number: "275",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Aquamarine",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7762,14 +7763,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/275.png"
+    img_src: "/assets/cards/275.png"
   },
   {
     number: "276",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Diamond",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7790,14 +7791,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/276.png"
+    img_src: "/assets/cards/276.png"
   },
   {
     number: "277",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Emerald",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7818,14 +7819,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/277.png"
+    img_src: "/assets/cards/277.png"
   },
   {
     number: "278",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Pearl",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7846,14 +7847,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/278.png"
+    img_src: "/assets/cards/278.png"
   },
   {
     number: "279",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Ruby",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7874,14 +7875,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/279.png"
+    img_src: "/assets/cards/279.png"
   },
   {
     number: "280",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Sardnyx",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7902,14 +7903,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/280.png"
+    img_src: "/assets/cards/280.png"
   },
   {
     number: "281",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Sapphire",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7930,14 +7931,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/281.png"
+    img_src: "/assets/cards/281.png"
   },
   {
     number: "282",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Opal",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7958,14 +7959,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/282.png"
+    img_src: "/assets/cards/282.png"
   },
   {
     number: "283",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Topaz",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -7986,14 +7987,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/283.png"
+    img_src: "/assets/cards/283.png"
   },
   {
     number: "284",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-Turquoise",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8014,14 +8015,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 1,
     is_partner: 0,
-    img_src: "/assets/images/cards/284.png"
+    img_src: "/assets/cards/284.png"
   },
   {
     number: "285",
-    type: "option",
+    type: CardType.Option,
     name: "Wild Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8042,14 +8043,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/285.png"
+    img_src: "/assets/cards/285.png"
   },
   {
     number: "286",
-    type: "option",
+    type: CardType.Option,
     name: "Holy Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8070,14 +8071,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/286.png"
+    img_src: "/assets/cards/286.png"
   },
   {
     number: "287",
-    type: "option",
+    type: CardType.Option,
     name: "Dark Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8098,14 +8099,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/287.png"
+    img_src: "/assets/cards/287.png"
   },
   {
     number: "288",
-    type: "option",
+    type: CardType.Option,
     name: "Grand Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8126,14 +8127,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/288.png"
+    img_src: "/assets/cards/288.png"
   },
   {
     number: "289",
-    type: "option",
+    type: CardType.Option,
     name: "Mystic Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8154,14 +8155,14 @@ const cards = [
     support_effect_is_jamming: 1,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/289.png"
+    img_src: "/assets/cards/289.png"
   },
   {
     number: "290",
-    type: "option",
+    type: CardType.Option,
     name: "Speed Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8182,14 +8183,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/290.png"
+    img_src: "/assets/cards/290.png"
   },
   {
     number: "291",
-    type: "option",
+    type: CardType.Option,
     name: "Reverse Sevens",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8210,14 +8211,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/291.png"
+    img_src: "/assets/cards/291.png"
   },
   {
     number: "292",
-    type: "option",
+    type: CardType.Option,
     name: "Rosemon's Lure",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8238,14 +8239,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/292.png"
+    img_src: "/assets/cards/292.png"
   },
   {
     number: "293",
-    type: "option",
+    type: CardType.Option,
     name: "Download Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8266,14 +8267,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/293.png"
+    img_src: "/assets/cards/293.png"
   },
   {
     number: "294",
-    type: "option",
+    type: CardType.Option,
     name: "ArmorCrush Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8294,14 +8295,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/294.png"
+    img_src: "/assets/cards/294.png"
   },
   {
     number: "295",
-    type: "option",
+    type: CardType.Option,
     name: "Special Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8322,14 +8323,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/295.png"
+    img_src: "/assets/cards/295.png"
   },
   {
     number: "296",
-    type: "option",
+    type: CardType.Option,
     name: "Mutant Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8350,14 +8351,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/296.png"
+    img_src: "/assets/cards/296.png"
   },
   {
     number: "297",
-    type: "option",
+    type: CardType.Option,
     name: "Warp Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8378,14 +8379,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/297.png"
+    img_src: "/assets/cards/297.png"
   },
   {
     number: "298",
-    type: "option",
+    type: CardType.Option,
     name: "De-Armor Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8406,14 +8407,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/298.png"
+    img_src: "/assets/cards/298.png"
   },
   {
     number: "299",
-    type: "option",
+    type: CardType.Option,
     name: "Speed Digivolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8434,14 +8435,14 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/299.png"
+    img_src: "/assets/cards/299.png"
   },
   {
     number: "300",
-    type: "option",
+    type: CardType.Option,
     name: "Digi-devolve",
-    level: "",
-    specialty: "",
+    level: CardLevel.None,
+    specialty: CardSpecialty.None,
     hp: 0,
     dpr: 0,
     dpb: 0,
@@ -8462,7 +8463,7 @@ const cards = [
     support_effect_is_jamming: 0,
     support_effect_changes_attack: 0,
     is_partner: 0,
-    img_src: "/assets/images/cards/300.png"
+    img_src: "/assets/cards/300.png"
   }
 ];
 

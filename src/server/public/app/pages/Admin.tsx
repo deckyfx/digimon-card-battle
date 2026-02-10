@@ -1,6 +1,9 @@
 import { useUser } from "@react-app/store/authStore";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Link, useNavigate } from "react-router-dom";
+import { Eden } from "@react-app/lib/api";
+import { useState } from "react";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Admin page component
@@ -10,10 +13,38 @@ import { Link, useNavigate } from "react-router-dom";
 function Admin() {
   const navigate = useNavigate();
   const user = useUser();
+  const [isPurging, setIsPurging] = useState(false);
 
   if (!user) {
     return null;
   }
+
+  const handlePurgeRooms = async () => {
+    if (!confirm("Are you sure you want to purge ALL battle rooms? This will clear both database and in-memory state.")) {
+      return;
+    }
+
+    setIsPurging(true);
+
+    const [data, error] = await tryEdenApi(() =>
+      Eden.api.battle["purge-rooms"].post()
+    );
+
+    if (error) {
+      console.error("Failed to purge battle rooms:", error);
+      alert(error.message);
+      setIsPurging(false);
+      return;
+    }
+
+    if (data) {
+      alert(data.message);
+    } else {
+      alert("Failed to purge battle rooms");
+    }
+
+    setIsPurging(false);
+  };
 
   return (
     <main className="min-h-screen bg-base-100 p-8">
@@ -97,6 +128,26 @@ function Admin() {
               </div>
             </div>
           </Link>
+
+          <div className="card bg-error text-error-content shadow-xl">
+            <div className="card-body">
+              <h2 className="card-title">
+                <i className="fa-solid fa-trash-can"></i>
+                Purge Battle Rooms
+              </h2>
+              <p className="opacity-70">Clear all battle rooms (database + in-memory state). Use when stale rooms block testing.</p>
+              <div className="card-actions justify-end">
+                <button
+                  onClick={handlePurgeRooms}
+                  className="btn btn-error btn-sm"
+                  disabled={isPurging}
+                >
+                  <i className="fa-solid fa-trash"></i>
+                  {isPurging ? "Purging..." : "Purge All Rooms"}
+                </button>
+              </div>
+            </div>
+          </div>
 
           <div className="card bg-base-200 shadow-xl">
             <div className="card-body">

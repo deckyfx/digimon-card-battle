@@ -6,7 +6,7 @@
 /**
  * Base path for card images
  */
-export const CARD_IMAGE_PATH = "/assets/images/cards";
+export const CARD_IMAGE_PATH = "/assets/cards";
 
 /**
  * Get image URL for a card

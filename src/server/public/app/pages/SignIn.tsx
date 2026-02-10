@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 function SignIn() {
   const [username, setUsername] = useState("");
@@ -9,25 +10,25 @@ function SignIn() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const { data, error } = await Eden.api.auth.signin.post({
-      username,
-      password,
-    });
+    const [data, error] = await tryEdenApi(() =>
+      Eden.api.auth.signin.post({
+        username,
+        password,
+      })
+    );
 
     if (error) {
-      alert("Signin failed");
+      alert(`Signin failed: ${error.message}`);
       return;
     }
 
-    console.log("Signin response:", data);
-
-    if (data?.success) {
+    if (data.success) {
       // Redirect to game after successful signin
       // Note: Must use window.location because we're navigating from /u to /game
       // which are two different React apps (AppPublic vs App)
       window.location.href = "/game";
     } else {
-      alert(data?.message || "Signin failed");
+      alert(data.message || "Signin failed");
     }
   };
 

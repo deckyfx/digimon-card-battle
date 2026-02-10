@@ -4,7 +4,19 @@ import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard } from "@db/schema";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
+  CardType,
+  FilterCardSpecialty,
+  type FilterCardSpecialty as FilterCardSpecialtyType,
+  FilterCardLevel,
+  type FilterCardLevel as FilterCardLevelType,
+} from "@src/types";
+import { ComponentSize } from "@src/types/ui";
 
 /**
  * Card Database page - Server-side pagination and filtering
@@ -23,13 +35,17 @@ function CardDatabase() {
   // Filter state
   const [searchInput, setSearchInput] = useState(""); // Immediate input value
   const [search, setSearch] = useState(""); // Debounced search value
-  const [specialty, setSpecialty] = useState("all");
-  const [rank, setRank] = useState("all");
+  const [specialty, setSpecialty] = useState<FilterCardSpecialtyType>(
+    FilterCardSpecialty.All,
+  );
+  const [rank, setRank] = useState<FilterCardLevelType>(FilterCardLevel.All);
   const [optionType, setOptionType] = useState("all");
 
   // Sort state
-  const [sortBy, setSortBy] = useState("number");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortBy, setSortBy] = useState<CardSortByType>(CardSortBy.Number);
+  const [sortOrder, setSortOrder] = useState<SortDirectionType>(
+    SortDirection.Asc,
+  );
 
   // Debounce search input
   useEffect(() => {
@@ -48,14 +64,14 @@ function CardDatabase() {
 
   const loadCards = async () => {
     setLoading(true);
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api["master-cards"].get({
         query: {
           page,
           limit: 50,
           search: search || undefined,
-          specialty: specialty !== "all" ? specialty : undefined,
-          rank: rank !== "all" ? rank : undefined,
+          specialty: specialty !== FilterCardSpecialty.All ? specialty : undefined,
+          rank: rank !== FilterCardLevel.All ? rank : undefined,
           optionType: optionType !== "all" ? optionType : undefined,
           sortBy,
           sortOrder,
@@ -64,15 +80,15 @@ function CardDatabase() {
     );
     setLoading(false);
 
-    if (err || response?.error) {
-      console.error("Failed to load cards:", err || response?.error);
+    if (error) {
+      console.error("Failed to load cards:", error);
       return;
     }
 
-    if (response?.data?.success) {
-      setCards(response.data.data);
-      setTotal(response.data.pagination.total);
-      setTotalPages(response.data.pagination.totalPages);
+    if (data) {
+      setCards(data.data);
+      setTotal(data.pagination.total);
+      setTotalPages(data.pagination.totalPages);
     }
   };
 
@@ -82,10 +98,10 @@ function CardDatabase() {
 
     switch (filterType) {
       case "specialty":
-        setSpecialty(value);
+        setSpecialty(value as FilterCardSpecialtyType);
         break;
       case "rank":
-        setRank(value);
+        setRank(value as FilterCardLevelType);
         break;
       case "optionType":
         setOptionType(value);
@@ -94,23 +110,25 @@ function CardDatabase() {
   };
 
   // Handle column header click for sorting
-  const handleSort = (column: string) => {
+  const handleSort = (column: CardSortByType) => {
     if (sortBy === column) {
       // Toggle sort order if same column
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
+      setSortOrder(
+        sortOrder === SortDirection.Asc ? SortDirection.Desc : SortDirection.Asc,
+      );
     } else {
       // Set new column with ascending order
       setSortBy(column);
-      setSortOrder("asc");
+      setSortOrder(SortDirection.Asc);
     }
   };
 
   // Get sort icon for column header
-  const getSortIcon = (column: string) => {
+  const getSortIcon = (column: CardSortByType) => {
     if (sortBy !== column) {
       return <i className="fa-solid fa-sort opacity-30 ml-1"></i>;
     }
-    return sortOrder === "asc" ? (
+    return sortOrder === SortDirection.Asc ? (
       <i className="fa-solid fa-sort-up ml-1"></i>
     ) : (
       <i className="fa-solid fa-sort-down ml-1"></i>
@@ -153,12 +171,12 @@ function CardDatabase() {
             onChange={(e) => handleFilterChange("specialty", e.target.value)}
             className="select select-bordered"
           >
-            <option value="all">All Specialties</option>
-            <option value="fire">Fire</option>
-            <option value="ice">Ice</option>
-            <option value="nature">Nature</option>
-            <option value="dark">Dark</option>
-            <option value="rare">Rare</option>
+            <option value={FilterCardSpecialty.All}>All Specialties</option>
+            <option value={FilterCardSpecialty.Fire}>Fire</option>
+            <option value={FilterCardSpecialty.Ice}>Ice</option>
+            <option value={FilterCardSpecialty.Nature}>Nature</option>
+            <option value={FilterCardSpecialty.Darkness}>Darkness</option>
+            <option value={FilterCardSpecialty.Rare}>Rare</option>
           </select>
 
           <select
@@ -166,12 +184,12 @@ function CardDatabase() {
             onChange={(e) => handleFilterChange("rank", e.target.value)}
             className="select select-bordered"
           >
-            <option value="all">All Ranks</option>
-            <option value="R">Rookie (R)</option>
-            <option value="C">Champion (C)</option>
-            <option value="U">Ultimate (U)</option>
-            <option value="A">Armor (A)</option>
-            <option value="partner">Partner</option>
+            <option value={FilterCardLevel.All}>All Ranks</option>
+            <option value={FilterCardLevel.Partner}>Partner</option>
+            <option value={FilterCardLevel.R}>Rookie (R)</option>
+            <option value={FilterCardLevel.C}>Champion (C)</option>
+            <option value={FilterCardLevel.U}>Ultimate (U)</option>
+            <option value={FilterCardLevel.A}>Armor (A)</option>
           </select>
 
           {/* Option Filters */}
@@ -193,46 +211,46 @@ function CardDatabase() {
             <div className="grid grid-cols-12 gap-2 px-4 py-2 bg-base-200 rounded-lg font-semibold text-sm">
               <span className="col-span-1">Preview</span>
               <button
-                onClick={() => handleSort("number")}
+                onClick={() => handleSort(CardSortBy.Number)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                #{getSortIcon("number")}
+                #{getSortIcon(CardSortBy.Number)}
               </button>
               <button
-                onClick={() => handleSort("name")}
+                onClick={() => handleSort(CardSortBy.Name)}
                 className="col-span-2 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Name{getSortIcon("name")}
+                Name{getSortIcon(CardSortBy.Name)}
               </button>
               <button
-                onClick={() => handleSort("type")}
+                onClick={() => handleSort(CardSortBy.Type)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Type{getSortIcon("type")}
+                Type{getSortIcon(CardSortBy.Type)}
               </button>
               <button
-                onClick={() => handleSort("level")}
+                onClick={() => handleSort(CardSortBy.Level)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Level{getSortIcon("level")}
+                Level{getSortIcon(CardSortBy.Level)}
               </button>
               <button
-                onClick={() => handleSort("specialty")}
+                onClick={() => handleSort(CardSortBy.Specialty)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                Specialty{getSortIcon("specialty")}
+                Specialty{getSortIcon(CardSortBy.Specialty)}
               </button>
               <button
-                onClick={() => handleSort("hp")}
+                onClick={() => handleSort(CardSortBy.Hp)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                HP{getSortIcon("hp")}
+                HP{getSortIcon(CardSortBy.Hp)}
               </button>
               <button
-                onClick={() => handleSort("dpr")}
+                onClick={() => handleSort(CardSortBy.Dpr)}
                 className="col-span-1 text-left hover:text-primary cursor-pointer transition-colors"
               >
-                DPR{getSortIcon("dpr")}
+                DPR{getSortIcon(CardSortBy.Dpr)}
               </button>
               <span className="col-span-3 text-right">Actions</span>
             </div>
@@ -254,14 +272,14 @@ function CardDatabase() {
                 className="grid grid-cols-12 gap-2 px-4 py-2 bg-base-100 border border-base-300 rounded-lg hover:border-primary items-center transition-colors"
               >
                 <span className="col-span-1">
-                  <CardView card={card} size="sm" />
+                  <CardView card={card} size={ComponentSize.Sm} />
                 </span>
                 <span className="col-span-1 opacity-70">{card.number}</span>
                 <span className="col-span-2 font-medium">{card.name}</span>
                 <span className="col-span-1">
                   <span
                     className={`badge badge-sm ${
-                      card.type === "digimon"
+                      card.type === CardType.Digimon
                         ? "badge-primary"
                         : "badge-secondary"
                     }`}

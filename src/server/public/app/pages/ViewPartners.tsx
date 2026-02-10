@@ -4,7 +4,8 @@ import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { PlayerPartnerWithDetails } from "@dbstore/PlayerPartnerStore";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
+import { ToastType, type ToastType as ToastTypeType } from "@src/types/ui";
 
 /**
  * View Partners page - Player interface to view and manage their partners
@@ -16,7 +17,7 @@ function ViewPartners() {
   const [loading, setLoading] = useState(true);
   const [updatingArmor, setUpdatingArmor] = useState<string | null>(null);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: ToastTypeType;
     text: string;
   } | null>(null);
 
@@ -30,45 +31,45 @@ function ViewPartners() {
     if (!player) return;
 
     setLoading(true);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners.player({ playerId: player.id }).get(),
     );
     setLoading(false);
 
-    if (err || res?.error || !res?.data?.success) {
-      console.error("Failed to load partners:", err);
+    if (error) {
+      console.error("Failed to load partners:", error);
       setMessage({
-        type: "error",
-        text: "Failed to load partners",
+        type: ToastType.Error,
+        text: error.message,
       });
       return;
     }
 
-    if (res?.data.data) {
-      setPartners(res?.data.data);
+    if (data?.data) {
+      setPartners(data.data);
     }
   };
 
   const handleSetActiveArmor = async (partnerId: string, armorId: string | null) => {
     setUpdatingArmor(partnerId);
-    const [res, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.partners({ id: partnerId }).armor.patch({
         armorId,
       }),
     );
     setUpdatingArmor(null);
 
-    if (err || res?.error || !res?.data?.success) {
-      console.error("Failed to update armor:", err);
+    if (error) {
+      console.error("Failed to update armor:", error);
       setMessage({
-        type: "error",
-        text: res?.data?.message || "Failed to update armor",
+        type: ToastType.Error,
+        text: error.message,
       });
       return;
     }
 
     setMessage({
-      type: "success",
+      type: ToastType.Success,
       text: armorId ? "Armor equipped successfully!" : "Armor removed successfully!",
     });
     loadPartners();

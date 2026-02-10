@@ -2,25 +2,25 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useUser, usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import { tryEdenApi } from "@utils/tryEdenApi";
 import Avatar from "@react-app/components/Avatar";
 import Timer from "@react-app/components/Timer";
-import type { LobbyMessage } from "@src/server/websocket/lobbyPresence";
-import type { WSSubscribePayload } from "@plugins/websocketLobby";
+import { ToastType, type ToastType as ToastTypeType, TimerVariant, ComponentSize } from "@src/types/ui";
+import type {
+  PlayerInfo,
+  ChallengeReceivedMessage,
+  RoomReadyMessage,
+  WSSubscribePayload,
+} from "@plugins/websocketLobby";
 
-interface LobbyPlayer {
-  playerId: string;
-  displayName: string;
-  joinedAt: number;
+// Client-side extended challenge type (adds timestamp for UI)
+interface ChallengeRequest extends ChallengeReceivedMessage {
+  targetName: string; // Added client-side
+  timestamp: number; // Added client-side for countdown
+  challengerSocketId: string; // Store for response routing
 }
 
-interface ChallengeRequest {
-  challengerId: string;
-  challengerName: string;
-  targetId: string;
-  targetName: string;
-  timestamp: number;
-}
-
+// Client-side outgoing challenge state
 interface PendingChallenge {
   targetId: string;
   targetName: string;
@@ -40,7 +40,8 @@ function BattleLobby() {
   const navigate = useNavigate();
   const user = useUser();
   const player = usePlayer();
-  const [players, setPlayers] = useState<LobbyPlayer[]>([]);
+  const [socketId, setSocketId] = useState<string>(""); // Socket ID from server
+  const [players, setPlayers] = useState<PlayerInfo[]>([]);
   const [connectionStatus, setConnectionStatus] = useState<
     "connecting" | "connected" | "disconnected"
   >("connecting");
@@ -52,9 +53,10 @@ function BattleLobby() {
   const [outgoingTimeLeft, setOutgoingTimeLeft] = useState<number>(0);
   const [toast, setToast] = useState<{
     message: string;
-    type: "success" | "error" | "info";
+    type: ToastTypeType;
   } | null>(null);
   const wsRef = useRef<WSSubscribePayload | null>(null);
+  const socketIdRef = useRef<string>(""); // Ref to track socketId for cleanup
   const incomingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const outgoingTimerRef = useRef<NodeJS.Timeout | null>(null);
   const toastTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -67,11 +69,18 @@ function BattleLobby() {
     wsRef.current = lobby;
 
     // Handle incoming messages (fully typed with autocomplete!)
+
     lobby.subscribe((msg) => {
       // Extract data from MessageEvent wrapper
       const { data: message } = msg;
 
       switch (message.type) {
+        case "connected":
+          // Server informs us of our socket ID
+          setSocketId(message.socketId);
+          socketIdRef.current = message.socketId; // Store in ref for cleanup
+          break;
+
         case "players_list":
           // Full list of players in lobby
           setPlayers(message.players);
@@ -98,6 +107,8 @@ function BattleLobby() {
         case "challenge_received":
           // Received a challenge from another player
           setIncomingChallenge({
+            type: "challenge_received",
+            challengerSocketId: message.challengerSocketId, // Store for response routing
             challengerId: message.challengerId,
             challengerName: message.challengerName,
             targetId: message.targetId,
@@ -107,44 +118,95 @@ function BattleLobby() {
           setIncomingTimeLeft(CHALLENGED_TIMEOUT_SECONDS); // 8 seconds to respond
           break;
 
-        case "start_battle":
-          // Server tells us to navigate to battle (data will be fetched from server)
-          console.log("🎮 Starting battle!");
+        case "challenge_accepted":
+          // Challenge was accepted - challenger should create room
+          if (message.challengerId === player.id) {
+            // We're the challenger (P1) - create room via HTTP
+            showToast("Challenge accepted! Creating room...", ToastType.Success);
+
+            // Use go-style error handling
+            (async () => {
+              const [data, error] = await tryEdenApi(() =>
+                Eden.api.battle.rooms.post({
+                  opponentId: message.challengedId,
+                })
+              );
+
+              if (error) {
+                console.error("Failed to create battle room:", error);
+                showToast(error.message, ToastType.Error);
+                setOutgoingChallenge(null);
+                return;
+              }
+
+              if (data?.data) {
+                const roomId = data.data.roomId;
+
+                // Notify P2 via WebSocket that room is ready
+                lobby.send({
+                  type: "notify_room_ready",
+                  socketId, // Our socket ID
+                  roomId,
+                  challengerId: message.challengerId,
+                  challengedId: message.challengedId,
+                });
+
+                // Disconnect from lobby WebSocket before entering battle
+                lobby.send({
+                  type: "leave",
+                  socketId, // Our socket ID for routing
+                });
+
+                // Give time for message to be sent before closing
+                setTimeout(() => {
+                  lobby.close();
+                  // Navigate to battle
+                  navigate(`/battle?roomId=${roomId}`);
+                }, 100);
+              }
+            })();
+          }
+          break;
+
+        case "room_ready":
+          // Room is ready - navigate to battle
           setOutgoingChallenge(null);
           setIncomingChallenge(null);
           setOutgoingTimeLeft(0);
           setIncomingTimeLeft(0);
 
-          // Navigate to battle page (battle page will fetch match data from API)
-          navigate("/battle");
+          // Disconnect from lobby WebSocket before entering battle
+          lobby.send({
+            type: "leave",
+            socketId, // Our socket ID for routing
+          });
+
+          // Give time for message to be sent before closing
+          setTimeout(() => {
+            lobby.close();
+            navigate(`/battle?roomId=${message.roomId}`);
+          }, 100);
           break;
 
         case "challenge_declined":
           // Challenge was declined
-          console.log("Challenge was declined");
           setOutgoingChallenge(null);
           setOutgoingTimeLeft(0);
-          showToast(`${message.targetName} declined your challenge`, "error");
-          break;
-
-        case "pong":
-          // Heartbeat response
-          console.log("Received pong");
+          showToast(`${message.targetName} declined your challenge`, ToastType.Error);
           break;
       }
     });
 
     // Handle connection open
     lobby.on("open", () => {
-      console.log("✅ Connected to lobby WebSocket");
       setConnectionStatus("connected");
 
-      // Send join message (type-safe with satisfies)
+      // Send join message (type-safe - Eden infers types!)
       lobby.send({
         type: "join",
         playerId: player.id,
         displayName: player.displayName,
-      } satisfies LobbyMessage);
+      });
     });
 
     // Handle connection errors
@@ -155,19 +217,21 @@ function BattleLobby() {
 
     // Handle connection close
     lobby.on("close", () => {
-      console.log("🔌 Disconnected from lobby WebSocket");
       setConnectionStatus("disconnected");
     });
 
     // Cleanup on unmount - send leave message
     return () => {
-      lobby.send({
-        type: "leave",
-        playerId: player.id,
-      } satisfies LobbyMessage);
+      // Use socketIdRef to access current socketId value
+      if (socketIdRef.current) {
+        lobby.send({
+          type: "leave",
+          socketId: socketIdRef.current,
+        });
+      }
       lobby.close();
     };
-  }, [player]);
+  }, [player]); // Only depend on player - socketId change shouldn't trigger reconnection
 
   // Incoming challenge countdown timer
   useEffect(() => {
@@ -234,7 +298,7 @@ function BattleLobby() {
   }, [outgoingChallenge, outgoingTimeLeft]);
 
   // Show toast notification
-  const showToast = (message: string, type: "success" | "error" | "info") => {
+  const showToast = (message: string, type: ToastTypeType) => {
     setToast({ message, type });
 
     // Clear previous timer
@@ -249,8 +313,8 @@ function BattleLobby() {
   };
 
   // Send challenge to another player
-  const handleChallenge = (targetPlayer: LobbyPlayer) => {
-    if (!player || !wsRef.current) {
+  const handleChallenge = (targetPlayer: PlayerInfo) => {
+    if (!player || !wsRef.current || !socketId) {
       return;
     }
 
@@ -261,11 +325,12 @@ function BattleLobby() {
 
     wsRef.current.send({
       type: "challenge",
+      socketId, // Our socket ID for routing
       challengerId: player.id,
       challengerName: player.displayName,
-      targetId: targetPlayer.playerId,
+      targetPlayerId: targetPlayer.playerId, // Target by player ID
       targetName: targetPlayer.displayName,
-    } satisfies LobbyMessage);
+    });
 
     // Set outgoing challenge state
     setOutgoingChallenge({
@@ -274,44 +339,42 @@ function BattleLobby() {
       timestamp: Date.now(),
     });
     setOutgoingTimeLeft(CHALLENGER_TIMEOUT_SECONDS); // 10 seconds for challenger
-
-    console.log(`🎯 Challenged ${targetPlayer.displayName}`);
   };
 
   // Accept incoming challenge
   const handleAcceptChallenge = () => {
-    if (!player || !incomingChallenge || !wsRef.current) {
+    if (!player || !incomingChallenge || !wsRef.current || !socketId) {
       return;
     }
 
     wsRef.current.send({
       type: "challenge_response",
-      challengerId: incomingChallenge.challengerId,
+      socketId, // Our socket ID (responder)
+      challengerSocketId: incomingChallenge.challengerSocketId, // Challenger's socket ID for direct routing
       targetId: player.id,
       targetName: player.displayName,
       accepted: true,
-    } satisfies LobbyMessage);
+    });
 
     setIncomingChallenge(null);
-    console.log("✅ Challenge accepted");
   };
 
   // Decline incoming challenge
   const handleDeclineChallenge = () => {
-    if (!player || !incomingChallenge || !wsRef.current) {
+    if (!player || !incomingChallenge || !wsRef.current || !socketId) {
       return;
     }
 
     wsRef.current.send({
       type: "challenge_response",
-      challengerId: incomingChallenge.challengerId,
+      socketId, // Our socket ID (responder)
+      challengerSocketId: incomingChallenge.challengerSocketId, // Challenger's socket ID for direct routing
       targetId: player.id,
       targetName: player.displayName,
       accepted: false,
-    } satisfies LobbyMessage);
+    });
 
     setIncomingChallenge(null);
-    console.log("❌ Challenge declined");
   };
 
   if (!user || !player) {
@@ -373,7 +436,7 @@ function BattleLobby() {
                   Waiting for {outgoingChallenge.targetName} to respond...
                 </span>
               </div>
-              <Timer seconds={outgoingTimeLeft} variant="warning" size="lg" />
+              <Timer seconds={outgoingTimeLeft} variant={TimerVariant.Warning} size={ComponentSize.Lg} />
             </div>
           </div>
         )}
@@ -407,7 +470,7 @@ function BattleLobby() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar name={lobbyPlayer.displayName} size="md" />
+                      <Avatar name={lobbyPlayer.displayName} size={ComponentSize.Md} />
                       <div>
                         <p className="font-bold text-lg">
                           {lobbyPlayer.displayName}
@@ -472,7 +535,7 @@ function BattleLobby() {
               <Timer
                 seconds={incomingTimeLeft}
                 variant={incomingTimeLeft <= 3 ? "error" : "warning"}
-                size="lg"
+                size={ComponentSize.Lg}
               />
             </div>
 
@@ -483,7 +546,7 @@ function BattleLobby() {
             <div className="py-6 text-center">
               <Avatar
                 name={incomingChallenge.challengerName}
-                size="xl"
+                size={ComponentSize.Xl}
                 className="mb-4 mx-auto"
               />
               <p className="text-xl font-bold mb-2">
@@ -524,7 +587,7 @@ function BattleLobby() {
             className={`alert ${
               toast.type === "success"
                 ? "alert-success"
-                : toast.type === "error"
+                : toast.type === ToastType.Error
                   ? "alert-error"
                   : "alert-info"
             }`}
