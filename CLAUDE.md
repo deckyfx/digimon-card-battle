@@ -1,125 +1,391 @@
-# CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Default to using Bun instead of Node.js.
 
-## Project Overview
+For more information, read the Bun API docs in `node_modules/bun-types/docs/**.mdx`.
 
-A Digimon card battle game built with Bun, Elysia, React, and SQLite. Features real-time multiplayer battles via WebSockets with server-authoritative game state management.
+## Development Instructions
 
-## Development Commands
+- **NEVER run the server** - The user will run the server manually using `bun run dev`
+- **ALWAYS run `bunx tsc --noEmit`** after making code changes to ensure no TypeScript errors
+- **NEVER cast to `any` or `unknown`** - Use proper TypeScript types for all variables and function parameters
+- **ALWAYS use EdenTreaty for all API access** - Use the `Eden` client from `@react-app/lib/api` for type-safe API calls, never use `fetch` directly
+- **ALWAYS use `dbModel` for API schemas** - Import `dbModel` from `@src/db/model` and use `dbModel.select.tableName` or `dbModel.insert.tableName` to spread database schema types into TypeBox schemas. NEVER use `t.Any()` for database types.
+- **ALWAYS infer query types from schema** - Use `Static<typeof schemaName.query>` from Elysia to infer TypeScript types from TypeBox schemas instead of manually defining interfaces.
+- **ALWAYS use Store classes for database operations** - Use Store classes from `@dbstore/` for all database operations instead of direct SQL queries. Stores provide business logic, validation, and single source of truth.
 
-### Server & Development
-```bash
-bun run dev              # Run main entry point
-bun run server           # Run dev server with hot reload
+## Card Display Logic
+
+The `CardImage` component (`src/server/public/app/components/CardImage.tsx`) handles card image rendering with badges and icons. This logic is based on `legacy/src/webgl/objects/Card.ts`.
+
+### Badge Logic (Top-Left Corner)
+- **Option cards**: No badge displayed
+- **Partner cards**: Display "Rp" badge (`/assets/images/icons/badge-rp.svg`)
+- **Regular Digimon cards**: Display level-based badge (R, C, U, A) from `/assets/images/icons/badge-{level}.svg`
+
+### Icon Logic (Top-Right Corner)
+- **Digivolve options**: Display digivolve icon (`/assets/images/icons/icon-digivolve.svg`)
+  - Detected by: `card.type === "option"` AND `card.name` contains "digivolve"
+- **Regular options**: Display option icon (`/assets/images/icons/icon-option.svg`)
+- **Digimon cards**: Display specialty icon based on `card.specialty`:
+  - Fire → `/assets/images/icons/icon-fire.svg`
+  - Ice → `/assets/images/icons/icon-ice.svg`
+  - Nature → `/assets/images/icons/icon-nature.svg`
+  - Dark/Darkness → `/assets/images/icons/icon-darkness.svg`
+  - Rare → `/assets/images/icons/icon-rare.svg`
+
+### Available Icon Assets
+Located in `/src/server/public/assets/images/icons/`:
+- Badges: `badge-r.svg`, `badge-c.svg`, `badge-u.svg`, `badge-a.svg`, `badge-rp.svg`
+- Icons: `icon-fire.svg`, `icon-ice.svg`, `icon-nature.svg`, `icon-darkness.svg`, `icon-rare.svg`, `icon-digivolve.svg`, `icon-option.svg`
+- Selection badges: `badge-select-ok.svg`, `badge-select-half.svg`, `badge-select-quarter.svg`
+
+## Server-Side Pagination and Filtering
+
+The Card Database page (`CardDatabase.tsx`) uses server-side pagination and filtering via the `/api/master-cards` endpoint.
+
+### API Query Parameters
+- `page` (number, optional): Page number (default: 1)
+- `limit` (number, optional): Items per page (default: 50, max: 100)
+- `search` (string, optional): Search by card name
+- `specialty` (string, optional): Filter by specialty (fire, ice, nature, dark, rare)
+- `rank` (string, optional): Filter by rank (R, C, U, A, partner)
+- `optionType` (string, optional): Filter option cards (regular, digivolve)
+- `sortBy` (string, optional): Sort column (number, name, type, level, specialty, hp, dpr)
+- `sortOrder` ("asc" | "desc", optional): Sort direction (default: "asc")
+
+### Filter Logic
+- **All filters are case-insensitive** using SQL LOWER()/UPPER() functions
+- **Digimon cards**: Filter by `specialty` (card.specialty) and `rank` (card.level or card.isPartner)
+- **Option cards**: Filter by `optionType`:
+  - `digivolve`: card.type === "option" AND card.name contains "digivolve"
+  - `regular`: card.type === "option" AND card.name does NOT contain "digivolve"
+- **Search**: Case-insensitive LIKE query on card.name
+
+### API Response
+Returns paginated data with metadata:
+```typescript
+{
+  success: boolean,
+  message: string,
+  data: MasterCard[],
+  pagination: {
+    page: number,
+    limit: number,
+    total: number,
+    totalPages: number
+  }
+}
 ```
 
-### Database Management
+### Sorting Logic
+- Clickable column headers for sorting (number, name, type, level, specialty, hp, dpr)
+- Toggle sort order: clicking same column toggles asc/desc
+- Visual indicators: Font Awesome icons (fa-sort, fa-sort-up, fa-sort-down)
+- Default sort: number ascending
 
-**Commands:**
-```bash
-bun run db:generate              # Generate Drizzle schema migrations
-bun run db:push                  # Push schema changes to database
-bun run db:migrate-master-cards  # Migrate master cards (SQL-based, 301 cards)
-bun run db:export-master-cards   # Export current DB data to new migration file
-bun run db:seed                  # Seed database with initial data
+### Frontend Implementation
+- Reset to page 1 when filters change
+- Use `useEffect` with dependencies: `[page, search, specialty, rank, optionType, sortBy, sortOrder]`
+- Send query parameters via EdenTreaty: `Eden.api["master-cards"].get({ query: { ... } })`
+- Loading state: Show overlay only on card list section, keep filters and pagination visible
+- Sort state: Track `sortBy` and `sortOrder` separately
+- **Search debouncing**: 500ms delay after user stops typing before triggering API call
+  - `searchInput`: Immediate state for input field
+  - `search`: Debounced state used in API query
+  - Automatic page reset to 1 when search changes
+
+## Admin Features
+
+### Give Cards to Players
+
+Admin tool to give cards to players for testing purposes (`/admin/give-cards`).
+
+**API Endpoints**:
+- `GET /api/players` - Get all players
+- `POST /api/players/give-card` - Give cards to a player
+  - Body: `{ playerId: string, cardId: string, quantity: number }`
+  - Updates `player_cards` table (adds or increments `numOwned`)
+
+**Features**:
+- Player selection dropdown (deduplicated by ID)
+- Card search and type filtering (Digimon/Option)
+- Quantity input (1-99)
+- Individual card giving with "+Give Nx" buttons
+- Success/error messages
+- Based on legacy `ObtainCard.tsx` component
+- **Server-side pagination**: 50 cards per page with pagination controls
+- **Loading overlay**: Shows spinner only on card grid, keeps controls visible
+- **Filter reset**: Automatically resets to page 1 when search/filter changes
+
+**Database Logic**:
+- If player already owns the card → increment `numOwned`
+- If player doesn't own the card → insert new record with `numOwned = quantity`
+- All operations in `player_cards` table with player/card references
+
+## Store Pattern (Repository/Data Access Layer)
+
+All database operations MUST use Store classes located in `src/db/stores/` (import via `@dbstore/`). This provides:
+- **Single Source of Truth**: Centralized database operations and business logic
+- **DRY Principle**: Avoid duplicating SQL queries and validation logic across codebase
+- **Business Logic Enforcement**: Rules like "max 6 unique cards per player" enforced in one place
+- **Type Safety**: Full TypeScript support with proper return types
+- **Maintainability**: Changes to database operations only need to be made in one location
+
+### Architecture Guidelines
+
+**Store Class Structure**:
+```typescript
+// src/db/stores/ModelStore.ts
+import { db } from "@src/db";
+import { tableName } from "@src/db/schema";
+import { eq, and } from "drizzle-orm";
+
+export class ModelStore {
+  // Business logic constants
+  private static readonly MAX_ITEMS = 6;
+
+  // Static methods for all database operations
+  static async methodName(...): Promise<ReturnType> {
+    // Implementation with business logic
+  }
+}
 ```
 
-**Fresh Database Setup:**
-```bash
-bun run db:push                  # 1. Create/update schema
-bun run db:migrate-master-cards  # 2. Load all 301 cards with effects
-bun run db:seed                  # 3. Add initial player/game data
+**Usage in API Handlers**:
+```typescript
+// ❌ BAD - Direct SQL queries
+const user = await db.select().from(users).where(eq(users.username, username));
+
+// ✅ GOOD - Use Store class
+import { UserStore } from "@dbstore/UserStore";
+const user = await UserStore.findByUsername(username);
 ```
 
-## Architecture
+### Available Stores
 
-### Backend Stack
-- **Framework**: Elysia.js (type-safe web framework)
-- **Database**: SQLite via Drizzle ORM (schema in `src/db/schema.ts`)
-- **Server Structure**:
-  - REST API routes in `src/server/routes/`
-  - WebSocket handlers for lobby (`lobby-ws.ts`) and battle (`battle-ws.ts`)
-  - Static file serving for frontend assets
+#### UserStore (`src/db/stores/UserStore.ts`)
+Handles user authentication and management.
 
-### Frontend Stack
-- **Framework**: React 19 with TypeScript
-- **Pages**: Component-based routing in `src/web/pages/`
-- **API Layer**: Centralized in `src/web/api.ts`
-- **WebSocket Hooks**: `useLobbySocket.ts` for lobby management (battle WebSocket integration pending rewrite)
+**Methods**:
+- `findByUsername(username: string): Promise<User | null>` - Find user by username
+- `findById(id: number): Promise<User | null>` - Find user by ID
+- `createUser(username, hashedPassword, isAdmin): Promise<{ user: User; player: Player }>` - Create user with corresponding player (enforces 1:1 relationship)
+- `verifyCredentials(username, password): Promise<User | null>` - Main authentication method
+- `hashPassword(password: string): Promise<string>` - Hash password using Bun's bcrypt
+- `getUserWithPlayer(userId: number): Promise<(User & { player: Player }) | null>` - Get user with joined player data
+- `updatePassword(userId, newPassword): Promise<boolean>` - Update user password
+- `deleteUser(userId: number): Promise<boolean>` - Delete user (cascade deletes player)
+- `getAllUsers(): Promise<User[]>` - Get all users (admin function)
 
-### Game System Architecture
-Core game logic classes in `src/system/`:
+**Example Usage**:
+```typescript
+// In apiSignin.ts
+import { UserStore } from "@dbstore/UserStore";
 
-- **Card System**:
-  - `types.ts` - Shared type definitions (Specialty, DigimonLevel, CardType)
-  - `MasterCards.ts` - Card data registry
-  - `PlayerCard.ts` - Player-owned card instances with statistics
+const user = await UserStore.verifyCredentials(username, password);
+if (!user) {
+  return { success: false, message: "Invalid credentials" };
+}
 
-- **Deck System**:
-  - `PlayerDeck.ts` - Deck model with validation
-  - `DeckValidation.ts` - Deck building rules
+// In apiSignup.ts
+const hashedPassword = await UserStore.hashPassword(password);
+const { user, player } = await UserStore.createUser(username, hashedPassword, false);
+```
 
-- **Partner System**:
-  - `PlayerPartner.ts` - Partner Digimon with progression
-  - `PartnerConfig.ts` - Partner-specific configuration
+#### PlayerCardStore (`src/db/stores/PlayerCardStore.ts`)
+Handles player card collection operations with business logic and deck tracking.
 
-- **Battle System**:
-  - `BattleServer.ts` - **Server-authoritative battle manager with effect execution**
+**Business Rules**:
+- Maximum 6 unique cards per player
+- **Validates card exists in master_cards before adding**
+- Automatic quantity increment for existing cards
+- Statistics tracking (wins, losses, highest stats)
+- **Prevents removing cards currently in decks**
 
-**IMPORTANT**: All battle logic executes server-side in `BattleServer.ts`. This manages game state, effect execution, and WebSocket communication. Clients only receive state updates and send action requests.
+**Methods**:
+- `addCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Add cards with master_cards validation and max 6 unique limit
+- `removeCard(playerId, cardId, quantity): Promise<{ success: boolean; message: string }>` - Remove cards (checks if cards are in decks)
+- `getPlayerCards(playerId): Promise<PlayerCardWithDetails[]>` - Get all cards with full details and deck usage
+- `getCardQuantity(playerId, cardId): Promise<number>` - Get quantity of specific card
+- `getUniqueCardCount(playerId): Promise<number>` - Count unique cards owned
+- `canAddUniqueCard(playerId): Promise<boolean>` - Check if player can add more unique cards
+- `getCardInDeckCount(playerId, cardId): Promise<number>` - Count how many of card are in decks
+- `updateCardStats(playerId, cardId, stats): Promise<{ success: boolean; message: string }>` - Update card statistics
 
-### Battle System Flow
+**Extended Interface**:
+```typescript
+interface PlayerCardWithDetails extends PlayerCard {
+  card: MasterCard;
+  inDeckCount: number; // How many of this card are currently in decks
+}
+```
 
-Server-side state machine (`BattleServer.ts`):
-1. **Setup Phase**: Draw → Mulligan → Select Active Digimon
-2. **Preparation Phase**: Armor Digivolution → DP Build → Digivolution
-3. **Battle Phase**: Attack Selection → Support → Effect Execution → Damage Resolution
-4. **Turn Management**: Server determines turn order and enforces rules
+**Example Usage**:
+```typescript
+import { PlayerCardStore } from "@dbstore/PlayerCardStore";
 
-Key concepts:
-- All game state lives in `BattleServer` class
-- Phase transitions enforced server-side
-- Effect execution via JavaScript scripts with EffectRunner
-- Client actions validated before application
-- WebSocket messages for real-time state updates
+// Add card with validation
+const result = await PlayerCardStore.addCard(playerId, cardId, quantity);
+if (!result.success) {
+  return { success: false, message: result.message }; // "Cannot add new card. Player already has maximum of 6 unique cards."
+}
 
-### Database Schema Structure
+// Get cards with deck usage information
+const cards = await PlayerCardStore.getPlayerCards(playerId);
+// Returns: [{ id, playerId, cardId, numOwned, card: {...}, inDeckCount: 3 }, ...]
 
-Core entities (see `src/db/schema.ts` for complete schema):
+// Remove card (automatically checks deck usage)
+const removeResult = await PlayerCardStore.removeCard(playerId, cardId, 2);
+if (!removeResult.success) {
+  // "Cannot remove card. 3x currently in decks (need at least 3, have 5)"
+}
+```
 
-- **Players** (`players`): Account data, win/loss records, active deck reference
-- **Master Cards** (`master_cards`): Card templates with stats and abilities
-- **Player Cards** (`player_cards`): Ownership tracking, usage statistics per player
-- **Decks** (`player_decks`, `deck_cards`): Deck metadata and card associations
-- **Partners** (`player_partners`): Registered partner Digimon with progression/levels
-- **Lobbies** (`battle_lobbies`): Matchmaking and battle preparation
-- **Battle History** (`battle_history`): Completed battle records
+#### DeckStore (`src/db/stores/DeckStore.ts`)
+Handles comprehensive deck management with validation and statistics.
 
-### WebSocket Integration
+**Deck Rules**:
+- Maximum 3 decks per player
+- Exactly 30 cards required per deck
+- Maximum 4 copies of the same card
+- At least 1 Digimon card required
+- Cannot delete active deck
+- Can only set complete/valid decks as active
+- Validates card ownership before allowing in deck
 
-Two WebSocket endpoints handle real-time features:
+**Constants**:
+```typescript
+export const DECK_SIZE = 30;
+export const MAX_DECKS_PER_PLAYER = 3;
+export const MAX_COPIES_PER_CARD = 4;
+export const MIN_DIGIMON_CARDS = 1;
+```
 
-1. **Lobby WebSocket** (`/ws/lobby`):
-   - Matchmaking and lobby management
-   - Player ready states
-   - Triggers battle creation when both players ready
+**Interfaces**:
+```typescript
+interface DeckStatistics {
+  totalCards: number;
+  digimonCount: number;
+  optionCount: number;
+  // Specialty (color) counts
+  fireCount: number;
+  iceCount: number;
+  natureCount: number;
+  darknessCount: number;
+  rareCount: number;
+  // Level (rarity) counts
+  rCount: number;
+  cCount: number;
+  uCount: number;
+  // Validity
+  isValid: boolean;
+  isComplete: boolean;
+}
 
-2. **Battle WebSocket** (`/ws/battle`):
-   - Real-time battle state synchronization
-   - Player action handling (draw, play, attack)
-   - Phase progression and win condition detection
+interface DeckWithDetails extends PlayerDeck {
+  cards: string[];  // Array of card IDs
+  stats: DeckStatistics;
+}
+```
 
-## Key Design Patterns
+**Methods**:
+- `getPlayerDecks(playerId): Promise<DeckWithDetails[]>` - Get all decks with cards and statistics
+- `getDeckCards(deckId): Promise<string[]>` - Get card IDs in deck (ordered by position)
+- `calculateDeckStats(cardIds): Promise<DeckStatistics>` - Calculate comprehensive deck statistics
+- `createDeck(playerId, name): Promise<DeckWithDetails>` - Create new deck (checks max 3 limit)
+- `updateDeckCards(deckId, cardIds, playerId): Promise<DeckWithDetails>` - Update deck cards with full validation
+- `validateDeckCards(cardIds, playerId): Promise<{ valid: boolean; error?: string }>` - Validate deck composition
+- `renameDeck(deckId, name): Promise<PlayerDeck | null>` - Rename deck
+- `deleteDeck(deckId, playerId): Promise<boolean>` - Delete deck (prevents deleting active deck)
+- `setActiveDeck(playerId, deckId): Promise<boolean>` - Set active deck (must be complete/valid)
 
-### Server-Side Authority
-All battle logic executes server-side. Clients cannot directly manipulate game state. This prevents cheating and ensures consistent game rules.
+**Example Usage**:
+```typescript
+import { DeckStore } from "@dbstore/DeckStore";
 
-### Type-Safe WebSocket Messages
-All WebSocket communication uses TypeScript discriminated unions (`ServerMessage` | `ClientMessage`) for type safety across the client-server boundary.
+// Create new deck
+const deck = await DeckStore.createDeck(playerId, "My Fire Deck");
+// Returns: { id, playerId, name, cards: [], stats: {...}, ... }
 
-### Phase-Based State Machine
-Battle progresses through explicit phases with validation at each transition. Invalid actions for current phase are rejected.
+// Update deck cards with validation
+try {
+  const updated = await DeckStore.updateDeckCards(deckId, cardIds, playerId);
+  // Validates: exactly 30 cards, max 4 copies, ownership, at least 1 Digimon
+} catch (error) {
+  // Error examples:
+  // - "Deck must contain exactly 30 cards"
+  // - "Card 001 exceeds maximum of 4 copies"
+  // - "Not enough copies of card 001 (need 4, own 2)"
+  // - "Deck must contain at least 1 Digimon card"
+}
 
-### Database-First Design
-Drizzle ORM schema is the source of truth. Use `db:generate` and `db:push` workflow for schema changes.
+// Set active deck (validates completeness)
+const success = await DeckStore.setActiveDeck(playerId, deckId);
+// Throws error if deck is not complete or invalid
+
+// Delete deck (prevents deleting active deck)
+try {
+  await DeckStore.deleteDeck(deckId, playerId);
+} catch (error) {
+  // "Cannot delete active deck. Set another deck as active first."
+}
+
+// Get decks with full details
+const decks = await DeckStore.getPlayerDecks(playerId);
+// Returns array with cards and statistics for each deck
+```
+
+### Creating New Stores
+
+When creating a new Store class, follow these guidelines:
+
+1. **File Location**: `src/db/stores/ModelStore.ts` (e.g., `PlayerStore.ts`, `DeckStore.ts`)
+2. **Class Structure**: Static class with static methods (no instantiation needed)
+3. **Business Logic**: Define constants for rules (e.g., `MAX_UNIQUE_CARDS = 6`)
+4. **Return Types**: Always use proper TypeScript types, prefer `Promise<Type | null>` over throwing errors for not found
+5. **Error Handling**: Throw errors for business rule violations, return null for not found
+6. **Documentation**: TSDoc comments for all public methods with `@param` and `@returns`
+7. **Validation**: Validate input parameters before database operations
+8. **Transactions**: Use database transactions for multi-table operations (e.g., creating user + player)
+
+**Example Store Template**:
+```typescript
+import { db } from "@src/db";
+import { tableName } from "@src/db/schema";
+import { eq } from "drizzle-orm";
+import type { Model } from "@src/db/schema";
+
+/**
+ * ModelStore
+ * Handles all model-related database operations with business logic
+ */
+export class ModelStore {
+  /**
+   * Business rule constant
+   */
+  private static readonly MAX_ITEMS = 10;
+
+  /**
+   * Method description
+   *
+   * @param param - Parameter description
+   * @returns Return type description
+   */
+  static async methodName(param: string): Promise<Model | null> {
+    // Business logic validation
+    if (!param) {
+      throw new Error("Parameter required");
+    }
+
+    // Database operation
+    const result = await db
+      .select()
+      .from(tableName)
+      .where(eq(tableName.field, param))
+      .limit(1);
+
+    return result[0] || null;
+  }
+}
+```
+

@@ -1,0 +1,52 @@
+@import "./assets/css/fonts.css";
+@import "./assets/css/fontawesome.min.css";
+
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes:
+    fantasy --default,
+    aqua --prefersdark,
+    garden,
+    lemonade;
+}
+
+/* Set default font family */
+:root {
+  font-family: 'Rajdhani', 'Exo 2', sans-serif;
+}
+
+body {
+  font-family: 'Rajdhani', 'Exo 2', sans-serif;
+}
+
+/* Increase button font size globally */
+.btn {
+  font-size: 1rem;
+  font-weight: 600;
+  padding-top: calc(0.5rem + 2px);
+  padding-bottom: calc(0.5rem - 2px);
+}
+
+.btn-xs {
+  font-size: 0.875rem;
+  padding-top: calc(0.25rem + 2px);
+  padding-bottom: calc(0.25rem - 2px);
+}
+
+.btn-sm {
+  font-size: 0.9375rem;
+  padding-top: calc(0.375rem + 2px);
+  padding-bottom: calc(0.375rem - 2px);
+}
+
+.btn-lg {
+  font-size: 1.125rem;
+  padding-top: calc(0.625rem + 2px);
+  padding-bottom: calc(0.625rem - 2px);
+}
+
+.btn-xl {
+  font-size: 1.25rem;
+  padding-top: calc(0.75rem + 2px);
+  padding-bottom: calc(0.75rem - 2px);
+}

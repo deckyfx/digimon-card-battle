@@ -1,9 +1,0 @@
-export { MainMenu } from "./MainMenu";
-export { CardDatabase } from "./CardDatabase";
-export { PlayersList } from "./PlayersList";
-export { AddPlayer } from "./AddPlayer";
-export { PlayerDetail } from "./PlayerDetail";
-export { ManageDecks } from "./ManageDecks";
-export { Partners } from "./Partners";
-export { CardInventory } from "./CardInventory";
-export { ObtainCard } from "./ObtainCard";

@@ -1,0 +1,168 @@
+import { Elysia, t, type Static } from "elysia";
+import { handleLobbyMessage, lobbyPresence } from "../websocket/lobbyPresence";
+import { treaty } from "@elysiajs/eden";
+
+/**
+ * WebSocket message schemas
+ * TypeBox schemas for compile-time and runtime type safety
+ */
+
+// ============================================
+// INCOMING MESSAGE SCHEMAS (Client → Server)
+// ============================================
+
+const incomingSchemas = {
+  join: t.Object({
+    type: t.Literal("join"),
+    playerId: t.String(),
+    displayName: t.String(),
+  }),
+  leave: t.Object({
+    type: t.Literal("leave"),
+    playerId: t.String(),
+  }),
+  ping: t.Object({
+    type: t.Literal("ping"),
+    playerId: t.String(),
+  }),
+  challenge: t.Object({
+    type: t.Literal("challenge"),
+    challengerId: t.String(),
+    challengerName: t.String(),
+    targetId: t.String(),
+    targetName: t.String(),
+  }),
+  challengeResponse: t.Object({
+    type: t.Literal("challenge_response"),
+    challengerId: t.String(),
+    targetId: t.String(),
+    targetName: t.String(),
+    accepted: t.Boolean(),
+  }),
+} as const;
+
+// Union of all incoming messages
+const lobbyMessageSchema = t.Union([
+  incomingSchemas.join,
+  incomingSchemas.leave,
+  incomingSchemas.ping,
+  incomingSchemas.challenge,
+  incomingSchemas.challengeResponse,
+]);
+
+// ============================================
+// OUTGOING MESSAGE SCHEMAS (Server → Client)
+// ============================================
+
+// Player info object (used in multiple messages)
+const playerInfoSchema = t.Object({
+  playerId: t.String(),
+  displayName: t.String(),
+  joinedAt: t.Number(),
+});
+
+const outgoingSchemas = {
+  playersList: t.Object({
+    type: t.Literal("players_list"),
+    players: t.Array(playerInfoSchema),
+  }),
+  playerJoined: t.Object({
+    type: t.Literal("player_joined"),
+    player: playerInfoSchema,
+  }),
+  playerLeft: t.Object({
+    type: t.Literal("player_left"),
+    playerId: t.String(),
+  }),
+  challengeReceived: t.Object({
+    type: t.Literal("challenge_received"),
+    challengerId: t.String(),
+    challengerName: t.String(),
+    targetId: t.String(),
+  }),
+  startBattle: t.Object({
+    type: t.Literal("start_battle"),
+  }),
+  challengeDeclined: t.Object({
+    type: t.Literal("challenge_declined"),
+    targetId: t.String(),
+    targetName: t.String(),
+  }),
+  pong: t.Object({
+    type: t.Literal("pong"),
+  }),
+} as const;
+
+// Union of all outgoing messages
+const outgoingMessageSchema = t.Union([
+  outgoingSchemas.playersList,
+  outgoingSchemas.playerJoined,
+  outgoingSchemas.playerLeft,
+  outgoingSchemas.challengeReceived,
+  outgoingSchemas.startBattle,
+  outgoingSchemas.challengeDeclined,
+  outgoingSchemas.pong,
+]);
+
+/**
+ * WebSocket plugin for battle lobby
+ * Handles real-time player presence and challenge system
+ */
+export const websocketLobbyPlugin = new Elysia({ name: "websocket-lobby" }).ws(
+  "/ws/lobby",
+  {
+    body: lobbyMessageSchema, // Incoming messages (Client → Server)
+    response: outgoingMessageSchema, // Outgoing messages (Server → Client)
+    message(ws, message) {
+      handleLobbyMessage(ws, message);
+    },
+    close(ws) {
+      // Remove player when connection closes
+      lobbyPresence.handleDisconnect(ws);
+    },
+  },
+);
+
+// ============================================
+// EXPORTS
+// ============================================
+
+// Export schema dictionaries
+export { incomingSchemas, outgoingSchemas };
+
+// Export inferred types from schemas (single source of truth!)
+export type LobbyMessagePayload = Static<typeof lobbyMessageSchema>;
+export type OutgoingMessagePayload = Static<typeof outgoingMessageSchema>;
+
+// Specific message types extracted from unions using TypeScript Extract
+export type PlayersListMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "players_list" }
+>;
+export type PlayerJoinedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "player_joined" }
+>;
+export type PlayerLeftMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "player_left" }
+>;
+export type ChallengeReceivedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "challenge_received" }
+>;
+export type StartBattleMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "start_battle" }
+>;
+export type ChallengeDeclinedMessage = Extract<
+  OutgoingMessagePayload,
+  { type: "challenge_declined" }
+>;
+export type PongMessage = Extract<OutgoingMessagePayload, { type: "pong" }>;
+
+// Treaty client type for WebSocket subscription
+const apiWS = treaty<typeof websocketLobbyPlugin>("localhost:3000");
+const apiSubscribe = apiWS.ws.lobby.subscribe();
+
+export type WSSubscribePayload = typeof apiSubscribe;

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     // Environment setup & latest features
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "lib": ["ESNext", "dom"],
     "target": "ESNext",
     "module": "Preserve",
     "moduleDetection": "force",
@@ -24,6 +24,22 @@
     // Some stricter flags (disabled by default)
     "noUnusedLocals": false,
     "noUnusedParameters": false,
-    "noPropertyAccessFromIndexSignature": false
-  }
+    "noPropertyAccessFromIndexSignature": false,
+
+    // Path Alias
+    "baseUrl": ".",
+    "paths": {
+      "@src/*": ["src/*"],
+      "@public/*": ["src/server/public/*"],
+      "@react-app/*": ["src/server/public/app/*"],
+      "@utils/*": ["src/server/utils/*"],
+      "@plugins/*": ["src/server/plugins/*"],
+      "@api/*": ["src/server/api/*"],
+      "@serverTypes/*": ["src/server/types/*"],
+      "@db/*": ["src/db/*"],
+      "@dbstore/*": ["src/db/stores/*"],
+      "@constants/*": ["src/server/constants/*"]
+    }
+  },
+  "exclude": ["legacy"]
 }

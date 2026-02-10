@@ -12,7 +12,8 @@ coverage
 
 # logs
 logs
-_.log
+*.log
+*.log.gz
 report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # dotenv environment variable files
@@ -38,3 +39,12 @@ data/*
 
 # CSV files
 *.csv
+
+# No need to push Legacy Codes
+legacy/
+
+# Skills files
+.claude/skills/
+.codex/skills/
+.gemini/skills/
+.opencode/skills/
