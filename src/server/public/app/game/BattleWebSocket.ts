@@ -1,5 +1,6 @@
 import { Eden } from "@react-app/lib/api";
 import { EventBus } from "./EventBus";
+import { TurnSelectionOption } from "@game/types";
 import type {
   BattleMessagePayload,
   WSSubscribePayload,
@@ -314,7 +315,7 @@ export class BattleWebSocket {
   /**
    * Send turn selection
    */
-  selectTurnOrder(option: "Option A" | "Option B"): void {
+  selectTurnOrder(option: TurnSelectionOption): void {
     if (!this.socketId || !this.playerId || !this.roomId) {
       console.error(
         "Cannot send turn selection: missing socketId, playerId, or roomId",

@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { usePlayer } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
+import { ComponentSize } from "@src/types/ui";
 import { CardImage } from "../components/CardImage";
 import type { PlayerCardWithDetails } from "@dbstore/PlayerCardStore";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import { CardType, type CardType as CardTypeType } from "@src/types";
 
 /**
  * Card Inventory page
@@ -18,7 +20,7 @@ function CardInventory() {
   const [error, setError] = useState<string | null>(null);
 
   // Filters
-  const [filter, setFilter] = useState<"all" | "digimon" | "option">("all");
+  const [filter, setFilter] = useState<"all" | CardTypeType>("all");
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<"id" | "name" | "wins" | "owned">("id");
 
@@ -175,13 +177,13 @@ function CardInventory() {
                 <select
                   value={filter}
                   onChange={(e) =>
-                    setFilter(e.target.value as "all" | "digimon" | "option")
+                    setFilter(e.target.value as "all" | CardTypeType)
                   }
                   className="select select-bordered"
                 >
                   <option value="all">All Types</option>
-                  <option value="digimon">Digimon</option>
-                  <option value="option">Option</option>
+                  <option value={CardType.Digimon}>Digimon</option>
+                  <option value={CardType.Option}>Option</option>
                 </select>
               </div>
 
@@ -264,7 +266,7 @@ function CardInventory() {
                 >
                   {/* Card Image */}
                   <div className="col-span-1">
-                    <CardImage card={item.card} size="sm" />
+                    <CardImage card={item.card} size={ComponentSize.Sm} />
                   </div>
 
                   {/* Card Number */}
@@ -284,7 +286,7 @@ function CardInventory() {
                   <span className="col-span-1 self-center">
                     <span
                       className={`badge ${
-                        item.card.type === "digimon"
+                        item.card.type === CardType.Digimon
                           ? "badge-primary"
                           : "badge-secondary"
                       }`}
@@ -314,12 +316,14 @@ function CardInventory() {
                     <span className="text-success">{item.winCount}W</span>
                     {" / "}
                     <span className="text-error">{item.loseCount}L</span>
-                    <span className="opacity-50 text-xs ml-1">({winRate}%)</span>
+                    <span className="opacity-50 text-xs ml-1">
+                      ({winRate}%)
+                    </span>
                   </div>
 
                   {/* Best Stats */}
                   <div className="col-span-3 text-sm self-center">
-                    {item.card.type === "digimon" ? (
+                    {item.card.type === CardType.Digimon ? (
                       <div className="flex gap-2 text-xs">
                         <span>
                           HP:{" "}

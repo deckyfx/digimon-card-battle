@@ -6,6 +6,7 @@ import {
 } from "../websocket/battleHandler";
 import { treaty } from "@elysiajs/eden";
 import { dbModel } from "@src/db/model";
+import { CardPosition, CardOwner, TurnSelectionOption, TurnOrder } from "@game/types";
 
 /**
  * WebSocket message schemas
@@ -33,7 +34,7 @@ const incomingSchemas = {
     socketId: t.String(), // Socket ID for routing
     playerId: t.String(),
     roomId: t.String(),
-    selectedOption: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
+    selectedOption: t.Union([t.Literal(TurnSelectionOption.OptionA), t.Literal(TurnSelectionOption.OptionB)]),
   }),
   inBattleReady: t.Object({
     type: t.Literal("in_battle_ready"),
@@ -133,28 +134,28 @@ const battlePlayerInfoSchema = t.Object({
 });
 
 // CardOwner schema
-const cardOwnerSchema = t.Union([t.Literal("me"), t.Literal("opponent")]);
+const cardOwnerSchema = t.Union([t.Literal(CardOwner.Me), t.Literal(CardOwner.Opponent)]);
 
 // CardPosition schema
 const cardPositionSchema = t.Union([
-  t.Literal("deck"),
-  t.Literal("trash"),
-  t.Literal("hand-0"),
-  t.Literal("hand-1"),
-  t.Literal("hand-2"),
-  t.Literal("hand-3"),
-  t.Literal("active-0"),
-  t.Literal("active-1"),
-  t.Literal("active-2"),
-  t.Literal("dp-0"),
-  t.Literal("dp-1"),
-  t.Literal("dp-2"),
-  t.Literal("dp-3"),
-  t.Literal("dp-4"),
-  t.Literal("dp-5"),
-  t.Literal("dp-6"),
-  t.Literal("dp-7"),
-  t.Literal("support"),
+  t.Literal(CardPosition.Deck),
+  t.Literal(CardPosition.Trash),
+  t.Literal(CardPosition.Hand0),
+  t.Literal(CardPosition.Hand1),
+  t.Literal(CardPosition.Hand2),
+  t.Literal(CardPosition.Hand3),
+  t.Literal(CardPosition.Active0),
+  t.Literal(CardPosition.Active1),
+  t.Literal(CardPosition.Active2),
+  t.Literal(CardPosition.Dp0),
+  t.Literal(CardPosition.Dp1),
+  t.Literal(CardPosition.Dp2),
+  t.Literal(CardPosition.Dp3),
+  t.Literal(CardPosition.Dp4),
+  t.Literal(CardPosition.Dp5),
+  t.Literal(CardPosition.Dp6),
+  t.Literal(CardPosition.Dp7),
+  t.Literal(CardPosition.Support),
 ]);
 
 // InBattleCard schema (MasterCard with battle-specific fields)
@@ -201,8 +202,8 @@ const outgoingSchemas = {
     type: t.Literal("turn_selection_prompt"),
     options: t.Array(
       t.Object({
-        label: t.Union([t.Literal("Option A"), t.Literal("Option B")]),
-        value: t.Union([t.Literal("first"), t.Literal("second")]),
+        label: t.Union([t.Literal(TurnSelectionOption.OptionA), t.Literal(TurnSelectionOption.OptionB)]),
+        value: t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)]),
       })
     ),
     timeoutSeconds: t.Number(),
@@ -215,20 +216,20 @@ const outgoingSchemas = {
   turnOrderResult: t.Object({
     type: t.Literal("turn_order_result"),
     player1TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     player2TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     firstPlayer: t.String(),
   }),
   battleStart: t.Object({
     type: t.Literal("battle_start"),
     player1TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     player2TurnOrder: t.Optional(
-      t.Union([t.Literal("first"), t.Literal("second")])
+      t.Union([t.Literal(TurnOrder.First), t.Literal(TurnOrder.Second)])
     ),
     firstPlayer: t.String(),
   }),
@@ -279,8 +280,8 @@ const outgoingSchemas = {
     type: t.Literal("card_moved"),
     playerId: t.String(),
     cardUniqueId: t.String(),
-    fromPosition: cardPositionSchema, // e.g., "hand-0", "active-0"
-    toPosition: cardPositionSchema, // e.g., "hand-1", "active-0"
+    fromPosition: cardPositionSchema,
+    toPosition: cardPositionSchema,
   }),
   opponentLeft: t.Object({
     type: t.Literal("opponent_left"),
@@ -301,8 +302,8 @@ const outgoingSchemas = {
   }),
   dpCardPlaced: t.Object({
     type: t.Literal("dp_card_placed"),
-    handPosition: t.Number(), // 1-4 (1-indexed)
-    dpPosition: t.String(), // "dp-0" through "dp-7"
+    handPosition: t.Number(), 
+    dpPosition: t.String(), 
     dpTotal: t.Number(), // New total DP
     dpCount: t.Number(), // New DP card count
   }),

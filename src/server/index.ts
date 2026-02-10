@@ -9,13 +9,17 @@ import { publicRoutePlugin } from "@plugins/routePublic";
 import { guardedRoutePlugin } from "@plugins/routeGuarded";
 import { websocketLobbyPlugin } from "@plugins/websocketLobby";
 import { websocketBattle } from "@plugins/websocketBattle";
-import { Logixlysia } from "@plugins/logixlysia";
-
-const isDevelopment = Bun.env.NODE_ENV !== "production";
+import { createLogger } from "tsuki-logger/elysia";
 
 const app = new Elysia()
-  // Logger - captures all requests/responses
-  .use(Logixlysia)
+  // Logger middleware - captures all requests/responses
+  .use(
+    createLogger({
+      level: "debug",
+      autoLogging: true,
+      customProps: (ctx) => ({}),
+    }),
+  )
 
   // Server timing for performance monitoring
   .use(serverTiming())

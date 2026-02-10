@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { SLIDE_DISTANCE, BOARD_WIDTH, BOARD_HEIGHT } from "./BattleBoardConfig";
-import type { CardOwner } from "@game/types";
+import { CardOwner, type CardOwner as CardOwnerType } from "@game/types";
 
 /**
  * BattleBoardBackground
@@ -122,7 +122,7 @@ export class BattleBoardBackground {
    * Controls mask layer and active area slide
    * Player: Layer 1 (mask) and Layer 3 (active area slide left)
    * Opponent: Layer 2 (mask) and Layer 4 (active area slide right)
-   * @param owner - "me" or "opponent"
+   * @param owner - CardOwner.Me or CardOwner.Opponent
    * @param visible - Whether support should be visible
    * @param duration - Animation duration in ms (default: 400)
    */
@@ -131,7 +131,7 @@ export class BattleBoardBackground {
     visible: boolean,
     duration: number = 400,
   ): void {
-    const isPlayer = owner === "me";
+    const isPlayer = owner === CardOwner.Me;
     const maskLayer = isPlayer ? this.layer1 : this.layer2;
     const activeLayer = isPlayer ? this.layer3 : this.layer4;
     const slideDistance = isPlayer ? -SLIDE_DISTANCE : SLIDE_DISTANCE;
@@ -158,23 +158,23 @@ export class BattleBoardBackground {
   }
 
   /**
-   * @deprecated Use setSupportVisible("me", visible, duration) instead
+   * @deprecated Use setSupportVisible(CardOwner.Me, visible, duration) instead
    */
   public setPlayerSupportVisible(
     visible: boolean,
     duration: number = 400,
   ): void {
-    this.setSupportVisible("me", visible, duration);
+    this.setSupportVisible(CardOwner.Me, visible, duration);
   }
 
   /**
-   * @deprecated Use setSupportVisible("opponent", visible, duration) instead
+   * @deprecated Use setSupportVisible(CardOwner.Opponent, visible, duration) instead
    */
   public setOpponentSupportVisible(
     visible: boolean,
     duration: number = 400,
   ): void {
-    this.setSupportVisible("opponent", visible, duration);
+    this.setSupportVisible(CardOwner.Opponent, visible, duration);
   }
 
   /**

@@ -22,6 +22,7 @@
 import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
 import { InBattleCard, type InBattleCardType } from "@game/InBattleCard";
+import { type CardType as CardTypeType } from "@src/types";
 
 /**
  * InBattleCard Data Manager
@@ -186,7 +187,7 @@ export class CardDataLoader {
   /**
    * Get cards by type
    */
-  getCardsByType(type: "digimon" | "option"): InBattleCard[] {
+  getCardsByType(type: CardTypeType): InBattleCard[] {
     return this.filterCards((card) => card.type === type);
   }
 

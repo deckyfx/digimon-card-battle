@@ -1,5 +1,5 @@
 import type { ElysiaWS } from "elysia/ws";
-import type { PlayerPartner, MasterCard } from "@db/schema";
+import type { MasterCard } from "@db/schema";
 import { DeckStore } from "@dbstore/DeckStore";
 import {
   PlayerPartnerStore,
@@ -9,8 +9,9 @@ import { MasterCardStore } from "@dbstore/MasterCardStore";
 import { BattleRoomStore } from "@dbstore/BattleRoomStore";
 import { InBattleCard, type InBattleCardType } from "./InBattleCard";
 import { PlayerCards } from "./PlayerCards";
-import type { CardPosition } from "./types";
+import { CardPosition, type CardPosition as CardPositionType, isInHand, isInActive, isInDP, getHandPosition, getActivePosition, AttackType, type AttackType as AttackTypeType, TurnSelectionOption, type TurnSelectionOption as TurnSelectionOptionType, TurnOrder, type TurnOrder as TurnOrderType } from "./types";
 import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardLevel, CardType } from "@src/types";
 
 /**
  * Battle game stages
@@ -33,8 +34,8 @@ export enum PlayerRole {
  * Turn order options for challenged player to choose from
  */
 export interface TurnOrderOption {
-  label: "Option A" | "Option B";
-  value: "first" | "second";
+  label: TurnSelectionOptionType;
+  value: TurnOrderType;
 }
 
 /**
@@ -48,7 +49,7 @@ export interface BattlePlayerData {
   partner: PlayerPartnerWithDetails; // Partner with calculatedStats
   ws: ElysiaWS | null;
   connected: boolean;
-  turnOrder?: "first" | "second"; // Assigned after turn selection
+  turnOrder?: TurnOrderType; // Assigned after turn selection
   inBattleReady: boolean; // Client sent in_battle_ready signal
 }
 
@@ -102,7 +103,7 @@ interface PlayerGameState {
   dpTotal: number; // Total DP accumulated (max 90)
 
   // Battle state
-  selectedAttack: "c" | "t" | "x" | null;
+  selectedAttack: AttackType | null;
   supportCard: InBattleCardType | null;
 }
 
@@ -110,30 +111,30 @@ interface PlayerGameState {
  * Helper functions to filter cards by position
  */
 function getDeckCards(cards: InBattleCardType[]): InBattleCardType[] {
-  return cards.filter((c) => c.position === "deck");
+  return cards.filter((c) => c.position === CardPosition.Deck);
 }
 
 function getHandCards(cards: InBattleCardType[]): InBattleCardType[] {
-  return cards.filter((c) => c.position.startsWith("hand-"));
+  return cards.filter((c) => isInHand(c.position));
 }
 
 function getHandCard(
   cards: InBattleCardType[],
   slot: number,
 ): InBattleCardType | undefined {
-  return cards.find((c) => c.position === `hand-${slot - 1}`);
+  return cards.find((c) => c.position === getHandPosition(slot - 1));
 }
 
 function getActiveCards(cards: InBattleCardType[]): InBattleCardType[] {
-  return cards.filter((c) => c.position.startsWith("active-"));
+  return cards.filter((c) => isInActive(c.position));
 }
 
 function getDPCards(cards: InBattleCardType[]): InBattleCardType[] {
-  return cards.filter((c) => c.position.startsWith("dp-"));
+  return cards.filter((c) => isInDP(c.position));
 }
 
 function getTrashCards(cards: InBattleCardType[]): InBattleCardType[] {
-  return cards.filter((c) => c.position === "trash");
+  return cards.filter((c) => c.position === CardPosition.Trash);
 }
 
 /**
@@ -199,12 +200,12 @@ export class BattleGame {
     // Generate unique battle ID
     const battleId = `battle_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
 
-    // Randomize turn order options (50/50 which option gets "first")
+    // Randomize turn order options (50/50 which option gets TurnOrder.First)
 
     const firstIsA = Math.random() < 0.5;
     const turnOrderOptions: TurnOrderOption[] = [
-      { label: "Option A", value: firstIsA ? "first" : "second" },
-      { label: "Option B", value: firstIsA ? "second" : "first" },
+      { label: TurnSelectionOption.OptionA, value: firstIsA ? TurnOrder.First : TurnOrder.Second },
+      { label: TurnSelectionOption.OptionB, value: firstIsA ? TurnOrder.Second : TurnOrder.First },
     ];
 
     // Store player display data for reference
@@ -402,7 +403,7 @@ export class BattleGame {
 
     // Start auto-select timer
     this.turnSelectionTimer = setTimeout(() => {
-      this.handleTurnSelection("Option A"); // Default to Option A
+      this.handleTurnSelection(TurnSelectionOption.OptionA); // Default to Option A
     }, TURN_SELECTION_TIMEOUT * 1000);
   }
 
@@ -410,7 +411,7 @@ export class BattleGame {
    * Handle turn selection from challenged player
    */
   async handleTurnSelection(
-    selectedOption: "Option A" | "Option B",
+    selectedOption: TurnSelectionOptionType,
   ): Promise<void> {
     // Clear timeout
     if (this.turnSelectionTimer) {
@@ -429,12 +430,12 @@ export class BattleGame {
     }
 
     // Assign turn order
-    if (option.value === "first") {
-      this.state.player2.turnOrder = "first";
-      this.state.player1.turnOrder = "second";
+    if (option.value === TurnOrder.First) {
+      this.state.player2.turnOrder = TurnOrder.First;
+      this.state.player1.turnOrder = TurnOrder.Second;
     } else {
-      this.state.player2.turnOrder = "second";
-      this.state.player1.turnOrder = "first";
+      this.state.player2.turnOrder = TurnOrder.Second;
+      this.state.player1.turnOrder = TurnOrder.First;
     }
 
     // Broadcast turn order result
@@ -465,8 +466,8 @@ export class BattleGame {
     // DON'T broadcast game state yet - wait for clients to send in_battle_ready
 
     // Set current turn and idle turn
-    this.currentTurn = this.state.player1.turnOrder === "first" ? P1 : P2;
-    this.idleTurn = this.state.player1.turnOrder === "first" ? P2 : P1;
+    this.currentTurn = this.state.player1.turnOrder === TurnOrder.First ? P1 : P2;
+    this.idleTurn = this.state.player1.turnOrder === TurnOrder.First ? P2 : P1;
   }
 
   /**
@@ -553,7 +554,7 @@ export class BattleGame {
 
     // Initialize P1 game state with PlayerCards
     const p1Cards = new PlayerCards();
-    p1Cards.cards = p1Deck; // All cards start in "deck" position
+    p1Cards.cards = p1Deck; // All cards start in CardPosition.Deck position
     this.p1GameState = {
       cards: p1Cards,
       dpTotal: 0,
@@ -563,7 +564,7 @@ export class BattleGame {
 
     // Initialize P2 game state with PlayerCards
     const p2Cards = new PlayerCards();
-    p2Cards.cards = p2Deck; // All cards start in "deck" position
+    p2Cards.cards = p2Deck; // All cards start in CardPosition.Deck position
     this.p2GameState = {
       cards: p2Cards,
       dpTotal: 0,
@@ -654,7 +655,7 @@ export class BattleGame {
 
     for (let slot = 1; slot <= 4; slot++) {
       // Only draw if slot is empty (check using PlayerCards helper)
-      const handPosition = `hand-${slot - 1}` as CardPosition;
+      const handPosition = getHandPosition(slot - 1);
       if (!gameState.cards.getCard(handPosition)) {
         const card = this.drawCardToHand(turn, slot);
         if (card) {
@@ -877,7 +878,7 @@ export class BattleGame {
     }
 
     // Get selected card
-    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const handPosition = getHandPosition(handSlot - 1);
     const selectedCard = gameState.cards.getCard(handPosition);
     if (!selectedCard) {
       console.error(`❌ No card in hand slot ${handSlot}`);
@@ -885,7 +886,7 @@ export class BattleGame {
     }
 
     // Verify it's a Digimon card
-    if (selectedCard.type !== "digimon") {
+    if (selectedCard.type !== CardType.Digimon) {
       console.error(`❌ Selected card is not a Digimon: ${selectedCard.type}`);
       return;
     }
@@ -903,10 +904,10 @@ export class BattleGame {
     let penaltyFlag: "half" | "quarter" | null = null;
     let penaltyMultiplier = 1;
 
-    if (selectedCard.level === "C") {
+    if (selectedCard.level === CardLevel.C) {
       penaltyFlag = "half";
       penaltyMultiplier = 0.5;
-    } else if (selectedCard.level === "U") {
+    } else if (selectedCard.level === CardLevel.U) {
       penaltyFlag = "quarter";
       penaltyMultiplier = 0.25;
     }
@@ -936,8 +937,8 @@ export class BattleGame {
       type: "card_moved",
       playerId: turnPlayer.playerId,
       cardUniqueId: selectedCard.uniqueId,
-      fromPosition: `hand-${handSlot - 1}`, // Convert 1-indexed to 0-indexed
-      toPosition: "active-0", // Tentative position (will be confirmed or reverted)
+      fromPosition: getHandPosition(handSlot - 1), // Convert 1-indexed to 0-indexed
+      toPosition: CardPosition.Active0, // Tentative position (will be confirmed or reverted)
     });
 
     // Set flag to indicate we're waiting for preparation confirmation
@@ -987,10 +988,10 @@ export class BattleGame {
       );
 
       // Move card from hand to active (finalize the move)
-      const handPosition = `hand-${handSlot - 1}` as CardPosition;
+      const handPosition = getHandPosition(handSlot - 1);
       const selectedCard = gameState.cards.getCard(handPosition);
       if (selectedCard) {
-        const moveResult = selectedCard.moveTo("active-0");
+        const moveResult = selectedCard.moveTo(CardPosition.Active0);
         if (!moveResult.success) {
           console.error(
             `❌ Failed to move card to active: ${moveResult.error}`,
@@ -1014,7 +1015,7 @@ export class BattleGame {
       );
 
       // Get card from hand (still in hand position since we never moved it)
-      const handPosition = `hand-${handSlot - 1}` as CardPosition;
+      const handPosition = getHandPosition(handSlot - 1);
       const handCard = gameState.cards.getCard(handPosition);
       if (handCard) {
         // Reset card stats to base values (removes penalties)
@@ -1032,7 +1033,7 @@ export class BattleGame {
         type: "card_moved",
         playerId: turnPlayer.playerId,
         cardUniqueId: card.uniqueId,
-        fromPosition: "active-0",
+        fromPosition: CardPosition.Active0,
         toPosition: handPosition,
       });
 
@@ -1203,7 +1204,7 @@ export class BattleGame {
       player1TurnOrder: this.state.player1.turnOrder,
       player2TurnOrder: this.state.player2.turnOrder,
       firstPlayer:
-        this.state.player1.turnOrder === "first"
+        this.state.player1.turnOrder === TurnOrder.First
           ? this.player1Data.displayName
           : this.player2Data.displayName,
     };
@@ -1314,24 +1315,24 @@ export class BattleGame {
     }
 
     const gameState = this.getGameState(turn);
-    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const handPosition = getHandPosition(handSlot - 1);
     const card = gameState.cards.getCard(handPosition);
 
-    if (!card || card.type !== "digimon") {
+    if (!card || card.type !== CardType.Digimon) {
       console.error(`❌ Invalid card for DP: ${card?.number}`);
       return;
     }
 
     // Find first available DP slot
-    const dpSlots: CardPosition[] = [
-      "dp-0",
-      "dp-1",
-      "dp-2",
-      "dp-3",
-      "dp-4",
-      "dp-5",
-      "dp-6",
-      "dp-7",
+    const dpSlots: CardPositionType[] = [
+      CardPosition.Dp0,
+      CardPosition.Dp1,
+      CardPosition.Dp2,
+      CardPosition.Dp3,
+      CardPosition.Dp4,
+      CardPosition.Dp5,
+      CardPosition.Dp6,
+      CardPosition.Dp7,
     ];
     const emptyDPSlot = dpSlots.find((pos) => !gameState.cards.getCard(pos));
 
@@ -1474,7 +1475,7 @@ export class BattleGame {
     }
 
     const gameState = this.getGameState(turn);
-    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const handPosition = getHandPosition(handSlot - 1);
     const card = gameState.cards.getCard(handPosition);
 
     if (!card || !isDigivolveOptionCard(card.number)) {
@@ -1483,7 +1484,7 @@ export class BattleGame {
     }
 
     // Move card from hand to support
-    const moveResult = card.moveTo("support");
+    const moveResult = card.moveTo(CardPosition.Support);
     if (!moveResult.success) {
       console.error(`❌ Failed to move card to support: ${moveResult.error}`);
       return;
@@ -1503,12 +1504,12 @@ export class BattleGame {
       playerId: turnPlayer.playerId,
       cardUniqueId: card.uniqueId,
       fromPosition: handPosition,
-      toPosition: "support",
+      toPosition: CardPosition.Support,
     });
 
     // Digivolve options are always not applicable for now
     // Move card from support to trash immediately
-    const trashResult = card.moveTo("trash");
+    const trashResult = card.moveTo(CardPosition.Trash);
     if (!trashResult.success) {
       console.error(`❌ Failed to move card to trash: ${trashResult.error}`);
       return;
@@ -1524,8 +1525,8 @@ export class BattleGame {
       type: "card_moved",
       playerId: turnPlayer.playerId,
       cardUniqueId: card.uniqueId,
-      fromPosition: "support",
-      toPosition: "trash",
+      fromPosition: CardPosition.Support,
+      toPosition: CardPosition.Trash,
     });
 
     // Clear flag and proceed to next sub-phase
@@ -1582,9 +1583,9 @@ export class BattleGame {
     // Get eligible active digimon slots
     const activeSlots: number[] = [];
     for (let i = 0; i < 3; i++) {
-      const activePos = `active-${i}` as CardPosition;
+      const activePos = getActivePosition(i);
       const activeCard = gameState.cards.getCard(activePos);
-      if (activeCard && activeCard.type === "digimon") {
+      if (activeCard && activeCard.type === CardType.Digimon) {
         activeSlots.push(i);
       }
     }
@@ -1636,19 +1637,19 @@ export class BattleGame {
     }
 
     const gameState = this.getGameState(turn);
-    const handPosition = `hand-${handSlot - 1}` as CardPosition;
+    const handPosition = getHandPosition(handSlot - 1);
     const handCard = gameState.cards.getCard(handPosition);
 
-    if (!handCard || handCard.type !== "digimon") {
+    if (!handCard || handCard.type !== CardType.Digimon) {
       console.error(`❌ Invalid hand card for digivolve: ${handCard?.number}`);
       return;
     }
 
     // Validate active slot
-    const activePosition = `active-${activeSlot}` as CardPosition;
+    const activePosition = getActivePosition(activeSlot);
     const activeCard = gameState.cards.getCard(activePosition);
 
-    if (!activeCard || activeCard.type !== "digimon") {
+    if (!activeCard || activeCard.type !== CardType.Digimon) {
       console.error(`❌ Invalid active digimon at slot ${activeSlot}`);
       return;
     }
@@ -1660,7 +1661,7 @@ export class BattleGame {
     // Active slots stack in order: active-0, active-1, active-2
     let targetActiveSlot: CardPosition | null = null;
     for (let i = 0; i < 3; i++) {
-      const pos = `active-${i}` as CardPosition;
+      const pos = getActivePosition(i);
       if (!gameState.cards.getCard(pos)) {
         targetActiveSlot = pos;
         break;

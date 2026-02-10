@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { BattleBoardNumberBox } from "./BattleBoardNumberBox";
 import { UI_ZONES } from "./BattleBoardZones";
+import { CardOwner } from "@game/types";
 
 /**
  * BattleBoardNumberBoxes
@@ -30,7 +31,7 @@ export class BattleBoardNumberBoxes {
     const meDeckBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_DECK_COUNT,
-      "me",
+      CardOwner.Me,
       30,
       { enableWarning: true, warningThreshold: 10 },
     );
@@ -41,7 +42,7 @@ export class BattleBoardNumberBoxes {
     const meTrashBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.PLAYER_TRASH_COUNT,
-      "me",
+      CardOwner.Me,
       0,
     );
     meTrashBox.setDepth(102);
@@ -56,7 +57,7 @@ export class BattleBoardNumberBoxes {
     const opponentDeckBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.OPPONENT_DECK_COUNT,
-      "opponent",
+      CardOwner.Opponent,
       30,
       { enableWarning: true, warningThreshold: 10 },
     );
@@ -67,7 +68,7 @@ export class BattleBoardNumberBoxes {
     const opponentTrashBox = new BattleBoardNumberBox(
       scene,
       UI_ZONES.OPPONENT_TRASH_COUNT,
-      "opponent",
+      CardOwner.Opponent,
       0,
     );
     opponentTrashBox.setDepth(102);

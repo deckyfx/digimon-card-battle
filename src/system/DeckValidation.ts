@@ -4,24 +4,26 @@
  */
 
 import { ALL_ARMOR_CARD_IDS } from "./PartnerConfig";
+import {
+  CardType,
+  type CardType as CardTypeType,
+  CardSpecialty,
+  type CardSpecialty as CardSpecialtyType,
+  CardLevel,
+  type CardLevel as CardLevelType,
+} from "@src/types";
 
 /** Deck size constraints */
 export const DECK_MIN_SIZE = 15;
 export const DECK_MAX_SIZE = 30;
 export const MAX_COPIES_PER_CARD = 4;
 
-/** Card specialty (color) types */
-export type CardSpecialty = "Fire" | "Ice" | "Nature" | "Darkness" | "Rare" | "";
-
-/** Card level (rarity) types */
-export type CardLevel = "R" | "C" | "U" | "A" | "";
-
 /** Card data needed for deck validation */
 export interface DeckCardInfo {
   number: string;
-  type: "digimon" | "option";
-  specialty: CardSpecialty | string;
-  level: CardLevel | string;
+  type: CardTypeType;
+  specialty: CardSpecialtyType;
+  level: CardLevelType;
 }
 
 /** Player's owned card info */
@@ -260,42 +262,55 @@ export function computeDeckStatistics(
     if (!card) continue;
 
     // Type counts
-    if (card.type === "digimon") {
+    if (card.type === CardType.Digimon) {
       stats.digimonCount++;
-    } else if (card.type === "option") {
+    } else if (card.type === CardType.Option) {
       stats.optionCount++;
     }
 
     // Specialty (color) counts
     switch (card.specialty) {
-      case "Fire":
+      case CardSpecialty.Fire:
         stats.fireCount++;
         break;
-      case "Ice":
+      case CardSpecialty.Ice:
         stats.iceCount++;
         break;
-      case "Nature":
+      case CardSpecialty.Nature:
         stats.natureCount++;
         break;
-      case "Darkness":
+      case CardSpecialty.Darkness:
         stats.darknessCount++;
         break;
-      case "Rare":
+      case CardSpecialty.Rare:
         stats.rareCount++;
         break;
+      case CardSpecialty.None:
+        // No specialty to count
+        break;
+      default:
+        throw new Error(`Invalid Card Specialty: ${card.specialty satisfies never}`);
     }
 
     // Level (rarity) counts
     switch (card.level) {
-      case "R":
+      case CardLevel.R:
         stats.rCount++;
         break;
-      case "C":
+      case CardLevel.C:
         stats.cCount++;
         break;
-      case "U":
+      case CardLevel.U:
         stats.uCount++;
         break;
+      case CardLevel.A:
+        // Armor level not counted in stats
+        break;
+      case CardLevel.None:
+        // No level to count
+        break;
+      default:
+        throw new Error(`Invalid Card Level: ${card.level satisfies never}`);
     }
   }
 

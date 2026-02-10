@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { sql, relations } from "drizzle-orm";
+import { SortDeckBy, CardType, CardLevel, CardSpecialty } from "@src/types";
 
 /**
  * Users table
@@ -25,10 +26,16 @@ export const users = sqliteTable("users", {
  */
 export const masterCards = sqliteTable("master_cards", {
   number: text("number").primaryKey(),
-  type: text("type").notNull(), // "digimon" | "option"
+  type: text("type", {
+    enum: [CardType.Digimon, CardType.Option],
+  }).notNull(),
   name: text("name").notNull(),
-  level: text("level").notNull().default(""),
-  specialty: text("specialty").notNull().default(""),
+  level: text("level", {
+    enum: [CardLevel.R, CardLevel.C, CardLevel.U, CardLevel.A, CardLevel.None],
+  }).notNull().default(CardLevel.None),
+  specialty: text("specialty", {
+    enum: [CardSpecialty.Fire, CardSpecialty.Ice, CardSpecialty.Nature, CardSpecialty.Darkness, CardSpecialty.Rare, CardSpecialty.None],
+  }).notNull().default(CardSpecialty.None),
   hp: integer("hp").notNull().default(0),
   dpr: integer("dpr").notNull().default(0), // Digivolve Point Required
   dpb: integer("dpb").notNull().default(0), // Digivolve Point Bonus
@@ -162,7 +169,11 @@ export const playerDecks = sqliteTable("player_decks", {
   updatedAt: text("updated_at").notNull(),
   winCount: integer("win_count").notNull().default(0),
   loseCount: integer("lose_count").notNull().default(0),
-  sortMode: text("sort_mode").notNull().default("id"), // "id" | "rank" | "specialty" | "type"
+  sortMode: text("sort_mode", {
+    enum: [SortDeckBy.Id, SortDeckBy.Rank, SortDeckBy.Specialty, SortDeckBy.Type],
+  })
+    .notNull()
+    .default(SortDeckBy.Id),
 });
 
 /**

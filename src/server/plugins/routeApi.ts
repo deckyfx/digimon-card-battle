@@ -68,7 +68,6 @@ import {
 import { checkAuth } from "@utils/auth-guard";
 import { UnauthorizedError, ForbiddenError } from "@utils/errors";
 import type { ElysiaAuthContext } from "@serverTypes/index";
-import { LogixlysiaPino } from "../utils/logixlysiaPino";
 
 /**
  * Authentication guard as beforeHandle hook
@@ -91,7 +90,6 @@ export const apiRoutePlugin = new Elysia({
   cookie: {},
 })
   .use(ElysiaJWT)
-  .use(LogixlysiaPino)
 
   // ========== Public Routes (No Auth Required) ==========
   .group("/auth", (app) =>

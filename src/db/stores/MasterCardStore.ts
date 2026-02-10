@@ -4,6 +4,13 @@ import { asc, desc, eq, and, like, sql, count } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import type { MasterCard } from "@db/schema";
 import { getCardImageUrl } from "@utils/card-image";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
+  CardType,
+} from "@src/types";
 
 /**
  * MasterCard with computed image URL
@@ -20,8 +27,8 @@ export interface MasterCardSearchParams {
   specialty?: string;
   rank?: string;
   optionType?: string;
-  sortBy?: string;
-  sortOrder?: "asc" | "desc";
+  sortBy?: CardSortByType;
+  sortOrder?: SortDirectionType;
 }
 
 /**
@@ -70,7 +77,7 @@ export class MasterCardStore {
     if (params.specialty && params.specialty !== "all") {
       conditions.push(
         and(
-          eq(masterCards.type, "digimon"),
+          eq(masterCards.type, CardType.Digimon),
           sql`LOWER(${masterCards.specialty}) = LOWER(${params.specialty})`,
         ),
       );
@@ -80,12 +87,12 @@ export class MasterCardStore {
     if (params.rank && params.rank !== "all") {
       if (params.rank === "partner") {
         conditions.push(
-          and(eq(masterCards.type, "digimon"), eq(masterCards.isPartner, true)),
+          and(eq(masterCards.type, CardType.Digimon), eq(masterCards.isPartner, true)),
         );
       } else {
         conditions.push(
           and(
-            eq(masterCards.type, "digimon"),
+            eq(masterCards.type, CardType.Digimon),
             sql`UPPER(${masterCards.level}) = UPPER(${params.rank})`,
           ),
         );
@@ -97,14 +104,14 @@ export class MasterCardStore {
       if (params.optionType === "digivolve") {
         conditions.push(
           and(
-            eq(masterCards.type, "option"),
+            eq(masterCards.type, CardType.Option),
             like(masterCards.name, "%digivolve%"),
           ),
         );
       } else if (params.optionType === "regular") {
         conditions.push(
           and(
-            eq(masterCards.type, "option"),
+            eq(masterCards.type, CardType.Option),
             sql`${masterCards.name} NOT LIKE '%digivolve%'`,
           ),
         );
@@ -115,32 +122,34 @@ export class MasterCardStore {
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
     // Build sort order
-    const sortOrder = params.sortOrder === "desc" ? desc : asc;
+    const sortOrder = params.sortOrder === SortDirection.Desc ? desc : asc;
     let orderByClause: SQL;
 
     switch (params.sortBy) {
-      case "name":
+      case CardSortBy.Name:
         orderByClause = sortOrder(masterCards.name);
         break;
-      case "type":
+      case CardSortBy.Type:
         orderByClause = sortOrder(masterCards.type);
         break;
-      case "level":
+      case CardSortBy.Level:
         orderByClause = sortOrder(masterCards.level);
         break;
-      case "specialty":
+      case CardSortBy.Specialty:
         orderByClause = sortOrder(masterCards.specialty);
         break;
-      case "hp":
+      case CardSortBy.Hp:
         orderByClause = sortOrder(masterCards.hp);
         break;
-      case "dpr":
+      case CardSortBy.Dpr:
         orderByClause = sortOrder(masterCards.dpr);
         break;
-      case "number":
-      default:
+      case CardSortBy.Number:
+      case undefined:
         orderByClause = sortOrder(masterCards.number);
         break;
+      default:
+        throw new Error(`Invalid sort field: ${params.sortBy satisfies never}`);
     }
 
     // Get total count

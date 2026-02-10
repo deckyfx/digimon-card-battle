@@ -1,12 +1,15 @@
+import { ComponentSize } from "@src/types/ui";
 /**
  * CardImage - Component for displaying card images with badges and icons
  * Implements the logic from legacy Card.ts for badge and icon display
  */
 import { type MasterCard } from "@db/schema";
+import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardLevel, CardSpecialty, CardType } from "@src/types";
 
 interface CardImageProps {
   card: MasterCard;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: ComponentSize;
   className?: string;
 }
 
@@ -18,7 +21,7 @@ interface CardImageProps {
  */
 const getRankBadgePath = (card: MasterCard): string | null => {
   // Options have no rank badge
-  if (card.type === "option") {
+  if (card.type === CardType.Option) {
     return null;
   }
 
@@ -27,28 +30,19 @@ const getRankBadgePath = (card: MasterCard): string | null => {
     return "/assets/icons/badge-rp.svg";
   }
 
-  // Regular cards use level as rank
-  switch (card.level?.toUpperCase()) {
-    case "R":
-      return "/assets/icons/badge-r.svg";
-    case "C":
-      return "/assets/icons/badge-c.svg";
-    case "U":
-      return "/assets/icons/badge-u.svg";
-    case "A":
-      return "/assets/icons/badge-a.svg";
+  switch (card.level) {
+    case CardLevel.None:
+    case CardLevel.R:
+      return "assets/icons/badge-r.svg";
+    case CardLevel.C:
+      return "assets/icons/badge-c.svg";
+    case CardLevel.U:
+      return "assets/icons/badge-u.svg";
+    case CardLevel.A:
+      return "assets/icons/badge-a.svg";
     default:
-      return null;
+      throw new Error(`Invalid Card Level: ${card.level satisfies never}`);
   }
-};
-
-/**
- * Checks if a card is a Digivolve option card
- */
-const isDigivolveOption = (card: MasterCard): boolean => {
-  return (
-    card.type === "option" && card.name.toLowerCase().includes("digivolve")
-  );
 };
 
 /**
@@ -59,30 +53,32 @@ const isDigivolveOption = (card: MasterCard): boolean => {
  */
 const getModifierIconPath = (card: MasterCard): string | null => {
   // Check for digivolve option first
-  if (isDigivolveOption(card)) {
+  if (isDigivolveOptionCard(card.number)) {
     return "/assets/icons/icon-digivolve.svg";
   }
 
   // Option cards (non-digivolve) show option icon
-  if (card.type === "option") {
+  if (card.type === CardType.Option) {
     return "/assets/icons/icon-option.svg";
   }
 
   // Digimon cards use specialty icon
-  switch (card.specialty?.toLowerCase()) {
-    case "fire":
-      return "/assets/icons/icon-fire.svg";
-    case "ice":
-      return "/assets/icons/icon-ice.svg";
-    case "nature":
-      return "/assets/icons/icon-nature.svg";
-    case "dark":
-    case "darkness":
-      return "/assets/icons/icon-darkness.svg";
-    case "rare":
-      return "/assets/icons/icon-rare.svg";
+  switch (card.specialty) {
+    case CardSpecialty.None:
+    case CardSpecialty.Fire:
+      return "assets/icons/icon-fire.svg";
+    case CardSpecialty.Ice:
+      return "assets/icons/icon-ice.svg";
+    case CardSpecialty.Nature:
+      return "assets/icons/icon-nature.svg";
+    case CardSpecialty.Darkness:
+      return "assets/icons/icon-darkness.svg";
+    case CardSpecialty.Rare:
+      return "assets/icons/icon-rare.svg";
     default:
-      return null;
+      throw new Error(
+        `Invalid Card Speciality: ${card.specialty satisfies never}`,
+      );
   }
 };
 
@@ -91,13 +87,13 @@ const getModifierIconPath = (card: MasterCard): string | null => {
  */
 const getIconSize = (size: string = "md"): { badge: string; icon: string } => {
   switch (size) {
-    case "sm":
+    case ComponentSize.Sm:
       return { badge: "w-4 h-4", icon: "w-3 h-3" };
-    case "md":
+    case ComponentSize.Md:
       return { badge: "w-6 h-6", icon: "w-5 h-5" };
-    case "lg":
+    case ComponentSize.Lg:
       return { badge: "w-8 h-8", icon: "w-6 h-6" };
-    case "xl":
+    case ComponentSize.Xl:
       return { badge: "w-10 h-10", icon: "w-8 h-8" };
     default:
       return { badge: "w-6 h-6", icon: "w-5 h-5" };
@@ -110,7 +106,7 @@ const getIconSize = (size: string = "md"): { badge: string; icon: string } => {
  */
 export function CardImage({
   card,
-  size = "md",
+  size = ComponentSize.Md,
   className = "",
 }: CardImageProps) {
   const rankBadgePath = getRankBadgePath(card);

@@ -13,7 +13,7 @@
  * const battleAnims = new BattleAnimations(scene);
  *
  * // Play attack animation
- * await battleAnims.playAttackAnimation("circle", { x: 400, y: 300 });
+ * await battleAnims.playAttackAnimation(AttackType.CIRCLE, { x: 400, y: 300 });
  *
  * // Play damage animation
  * await battleAnims.playDamageAnimation(targetSprite);
@@ -23,11 +23,7 @@
 import Phaser from "phaser";
 import { AnimationManager } from "../managers/AnimationManager";
 import type { TargetPosition, PlaybackOptions, AnimationTarget } from "@decky.fx/rmmv-animation-player";
-
-/**
- * Attack type for animations
- */
-export type AttackType = "circle" | "triangle" | "cross";
+import { AttackType } from "@game/types";
 
 /**
  * Battle animation IDs (maps to animation.id in animations.json)
@@ -266,12 +262,14 @@ export class BattleAnimations {
    */
   private getAttackAnimationId(attackType: AttackType): number {
     switch (attackType) {
-      case "circle":
+      case AttackType.CIRCLE:
         return BATTLE_ANIMATION_IDS.ATTACK_CIRCLE;
-      case "triangle":
+      case AttackType.TRIANGLE:
         return BATTLE_ANIMATION_IDS.ATTACK_TRIANGLE;
-      case "cross":
+      case AttackType.CROSS:
         return BATTLE_ANIMATION_IDS.ATTACK_CROSS;
+      default:
+        throw new Error(`Invalid AttackType: ${attackType satisfies never}`);
     }
   }
 

@@ -1,4 +1,4 @@
-import type { ElysiaDefaultCookie, ElysiaPinoStore } from "@serverTypes/index";
+import type { ElysiaDefaultCookie } from "@serverTypes/index";
 import { t } from "elysia";
 import { dbModel } from "@db/model";
 import type { JWT } from "@utils/isAuthenticated";
@@ -22,12 +22,10 @@ export const apiSignin = async ({
   body,
   jwt,
   cookie,
-  store: { pino },
 }: {
   body: PostBodyData;
   jwt: JWT;
   cookie: ElysiaDefaultCookie;
-  store: ElysiaPinoStore;
 }) => {
   const [result, error] = await tryError(async () => {
     const { username, password } = body;
@@ -47,7 +45,7 @@ export const apiSignin = async ({
     const user = await UserStore.verifyCredentials(username, password);
 
     if (!user) {
-      pino.warn({ username }, "Failed signin attempt - invalid credentials");
+      console.warn({ username }, "Failed signin attempt - invalid credentials");
       return {
         success: false,
         message: "Invalid username or password",
@@ -78,7 +76,10 @@ export const apiSignin = async ({
         banMessage += " (Permanent)";
       }
 
-      pino.warn({ userId: user.id, username }, "Banned user attempted to sign in");
+      console.warn("Banned user attempted to sign in", {
+        userId: user.id,
+        username,
+      });
       return {
         success: false,
         message: banMessage,
@@ -101,7 +102,7 @@ export const apiSignin = async ({
       });
     }
 
-    pino.info({ userId: user.id, username }, "User signed in successfully");
+    console.info({ userId: user.id, username }, "User signed in successfully");
 
     return {
       success: true,
@@ -114,12 +115,10 @@ export const apiSignin = async ({
   });
 
   if (error) {
-    pino.error(
-      {
-        error: error instanceof Error ? error.message : String(error),
-        username: body.username,
-      },
+    console.warn(
       "Signin error",
+      body.username,
+      error instanceof Error ? error.message : String(error),
     );
     return {
       success: false,

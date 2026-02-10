@@ -1,10 +1,19 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { ToastType, type ToastType as ToastTypeType, ComponentSize } from "@src/types/ui";
+import { useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
 import { CardView } from "../components/CardView";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import type { MasterCard, Player } from "@db/schema";
 import { tryEdenApi } from "@utils/tryEdenApi";
+import {
+  CardType,
+  CardSpecialty,
+  FilterCardSpecialty,
+  type FilterCardSpecialty as FilterCardSpecialtyType,
+  FilterCardLevel,
+  type FilterCardLevel as FilterCardLevelType,
+} from "@src/types";
 
 /**
  * Give Cards page - Admin tool to give cards to players
@@ -18,12 +27,16 @@ function GiveCards() {
   const [quantity, setQuantity] = useState(1);
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
-  const [specialtyFilter, setSpecialtyFilter] = useState("");
-  const [rankFilter, setRankFilter] = useState("");
+  const [specialtyFilter, setSpecialtyFilter] = useState<FilterCardSpecialtyType>(
+    FilterCardSpecialty.All,
+  );
+  const [rankFilter, setRankFilter] = useState<FilterCardLevelType>(
+    FilterCardLevel.All,
+  );
   const [optionTypeFilter, setOptionTypeFilter] = useState("");
   const [giving, setGiving] = useState<string | null>(null);
   const [message, setMessage] = useState<{
-    type: "success" | "error";
+    type: ToastTypeType;
     text: string;
   } | null>(null);
 
@@ -46,7 +59,7 @@ function GiveCards() {
     if (error) {
       console.error("Failed to load players:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -70,8 +83,11 @@ function GiveCards() {
           page,
           limit: 50,
           search: search || undefined,
-          specialty: specialtyFilter || undefined,
-          rank: rankFilter || undefined,
+          specialty:
+            specialtyFilter !== FilterCardSpecialty.All
+              ? specialtyFilter
+              : undefined,
+          rank: rankFilter !== FilterCardLevel.All ? rankFilter : undefined,
           optionType: optionTypeFilter || undefined,
         },
       }),
@@ -81,7 +97,7 @@ function GiveCards() {
     if (error) {
       console.error("Failed to load cards:", error);
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -92,7 +108,9 @@ function GiveCards() {
 
       // Apply type filter client-side if needed
       if (typeFilter) {
-        filteredCards = filteredCards.filter((card) => card.type === typeFilter);
+        filteredCards = filteredCards.filter(
+          (card) => card.type === typeFilter,
+        );
       }
 
       setCards(filteredCards);
@@ -104,7 +122,7 @@ function GiveCards() {
   const giveCard = async (cardId: string) => {
     if (!selectedPlayer) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: "Please select a player first",
       });
       return;
@@ -124,7 +142,7 @@ function GiveCards() {
 
     if (error) {
       setMessage({
-        type: "error",
+        type: ToastType.Error,
         text: error.message,
       });
       return;
@@ -132,7 +150,7 @@ function GiveCards() {
 
     const card = cards.find((c) => c.number === cardId);
     setMessage({
-      type: "success",
+      type: ToastType.Success,
       text: `Successfully gave ${quantity}x ${card?.name || cardId}!`,
     });
   };
@@ -148,12 +166,12 @@ function GiveCards() {
   };
 
   const handleSpecialtyFilterChange = (newFilter: string) => {
-    setSpecialtyFilter(newFilter);
+    setSpecialtyFilter(newFilter as FilterCardSpecialtyType);
     setPage(1);
   };
 
   const handleRankFilterChange = (newFilter: string) => {
-    setRankFilter(newFilter);
+    setRankFilter(newFilter as FilterCardLevelType);
     setPage(1);
   };
 
@@ -249,8 +267,8 @@ function GiveCards() {
             className="select select-bordered select-sm"
           >
             <option value="">All Types</option>
-            <option value="digimon">Digimon</option>
-            <option value="option">Option</option>
+            <option value={CardType.Digimon}>Digimon</option>
+            <option value={CardType.Option}>Option</option>
           </select>
 
           {/* Specialty Filter (for digimon) */}
@@ -258,14 +276,14 @@ function GiveCards() {
             value={specialtyFilter}
             onChange={(e) => handleSpecialtyFilterChange(e.target.value)}
             className="select select-bordered select-sm"
-            disabled={typeFilter === "option"}
+            disabled={typeFilter === CardType.Option}
           >
-            <option value="">All Specialties</option>
-            <option value="Fire">Fire</option>
-            <option value="Ice">Ice</option>
-            <option value="Nature">Nature</option>
-            <option value="Darkness">Darkness</option>
-            <option value="Rare">Rare</option>
+            <option value={FilterCardSpecialty.All}>All Specialties</option>
+            <option value={FilterCardSpecialty.Fire}>Fire</option>
+            <option value={FilterCardSpecialty.Ice}>Ice</option>
+            <option value={FilterCardSpecialty.Nature}>Nature</option>
+            <option value={FilterCardSpecialty.Darkness}>Darkness</option>
+            <option value={FilterCardSpecialty.Rare}>Rare</option>
           </select>
 
           {/* Rank Filter (for digimon) */}
@@ -273,14 +291,14 @@ function GiveCards() {
             value={rankFilter}
             onChange={(e) => handleRankFilterChange(e.target.value)}
             className="select select-bordered select-sm"
-            disabled={typeFilter === "option"}
+            disabled={typeFilter === CardType.Option}
           >
-            <option value="">All Ranks</option>
-            <option value="partner">Partner</option>
-            <option value="Rookie">Rookie</option>
-            <option value="Champion">Champion</option>
-            <option value="Ultimate">Ultimate</option>
-            <option value="Mega">Mega</option>
+            <option value={FilterCardLevel.All}>All Ranks</option>
+            <option value={FilterCardLevel.Partner}>Partner</option>
+            <option value={FilterCardLevel.R}>Rookie (R)</option>
+            <option value={FilterCardLevel.C}>Champion (C)</option>
+            <option value={FilterCardLevel.U}>Ultimate (U)</option>
+            <option value={FilterCardLevel.A}>Armor (A)</option>
           </select>
 
           {/* Option Type Filter (for options) */}
@@ -288,7 +306,7 @@ function GiveCards() {
             value={optionTypeFilter}
             onChange={(e) => handleOptionTypeFilterChange(e.target.value)}
             className="select select-bordered select-sm"
-            disabled={typeFilter === "digimon"}
+            disabled={typeFilter === CardType.Digimon}
           >
             <option value="">All Option Types</option>
             <option value="digivolve">Digivolve</option>
@@ -335,7 +353,7 @@ function GiveCards() {
                 >
                   <div className="card-body p-4">
                     <div className="flex items-center gap-3 mb-2">
-                      <CardView card={card} size="sm" />
+                      <CardView card={card} size={ComponentSize.Sm} />
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <span className="text-sm opacity-70">
@@ -343,7 +361,7 @@ function GiveCards() {
                           </span>
                           <span
                             className={`badge badge-sm ${
-                              card.type === "digimon"
+                              card.type === CardType.Digimon
                                 ? "badge-primary"
                                 : "badge-secondary"
                             }`}

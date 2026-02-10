@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { BattleBoardTextBox } from "./BattleBoardTextBox";
 import { UI_ZONES } from "./BattleBoardZones";
 import { FONTS } from "../loaders/fontAssets";
+import { CardOwner } from "@game/types";
 
 /**
  * BattleBoardTextBoxes
@@ -70,7 +71,7 @@ export class BattleBoardTextBoxes {
     const meNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.PLAYER_INFO_1,
-      "me",
+      CardOwner.Me,
       "Player",
       {
         fontSize: "28px",
@@ -84,7 +85,7 @@ export class BattleBoardTextBoxes {
     const meDeckNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.PLAYER_INFO_2,
-      "me",
+      CardOwner.Me,
       "Deck: Starter Deck",
       {
         fontSize: "28px",
@@ -104,7 +105,7 @@ export class BattleBoardTextBoxes {
     const opponentNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.OPPONENT_INFO_1,
-      "opponent",
+      CardOwner.Opponent,
       "Opponent",
       {
         fontSize: "28px",
@@ -118,7 +119,7 @@ export class BattleBoardTextBoxes {
     const opponentDeckNameText = new BattleBoardTextBox(
       scene,
       UI_ZONES.OPPONENT_INFO_2,
-      "opponent",
+      CardOwner.Opponent,
       "Deck: Unknown",
       {
         fontSize: "28px",

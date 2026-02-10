@@ -5,6 +5,7 @@ import { Eden } from "@react-app/lib/api";
 import { tryEdenApi } from "@utils/tryEdenApi";
 import Avatar from "@react-app/components/Avatar";
 import Timer from "@react-app/components/Timer";
+import { ToastType, type ToastType as ToastTypeType, TimerVariant, ComponentSize } from "@src/types/ui";
 import type {
   PlayerInfo,
   ChallengeReceivedMessage,
@@ -52,7 +53,7 @@ function BattleLobby() {
   const [outgoingTimeLeft, setOutgoingTimeLeft] = useState<number>(0);
   const [toast, setToast] = useState<{
     message: string;
-    type: "success" | "error" | "info";
+    type: ToastTypeType;
   } | null>(null);
   const wsRef = useRef<WSSubscribePayload | null>(null);
   const socketIdRef = useRef<string>(""); // Ref to track socketId for cleanup
@@ -121,7 +122,7 @@ function BattleLobby() {
           // Challenge was accepted - challenger should create room
           if (message.challengerId === player.id) {
             // We're the challenger (P1) - create room via HTTP
-            showToast("Challenge accepted! Creating room...", "success");
+            showToast("Challenge accepted! Creating room...", ToastType.Success);
 
             // Use go-style error handling
             (async () => {
@@ -133,7 +134,7 @@ function BattleLobby() {
 
               if (error) {
                 console.error("Failed to create battle room:", error);
-                showToast(error.message, "error");
+                showToast(error.message, ToastType.Error);
                 setOutgoingChallenge(null);
                 return;
               }
@@ -191,7 +192,7 @@ function BattleLobby() {
           // Challenge was declined
           setOutgoingChallenge(null);
           setOutgoingTimeLeft(0);
-          showToast(`${message.targetName} declined your challenge`, "error");
+          showToast(`${message.targetName} declined your challenge`, ToastType.Error);
           break;
       }
     });
@@ -297,7 +298,7 @@ function BattleLobby() {
   }, [outgoingChallenge, outgoingTimeLeft]);
 
   // Show toast notification
-  const showToast = (message: string, type: "success" | "error" | "info") => {
+  const showToast = (message: string, type: ToastTypeType) => {
     setToast({ message, type });
 
     // Clear previous timer
@@ -435,7 +436,7 @@ function BattleLobby() {
                   Waiting for {outgoingChallenge.targetName} to respond...
                 </span>
               </div>
-              <Timer seconds={outgoingTimeLeft} variant="warning" size="lg" />
+              <Timer seconds={outgoingTimeLeft} variant={TimerVariant.Warning} size={ComponentSize.Lg} />
             </div>
           </div>
         )}
@@ -469,7 +470,7 @@ function BattleLobby() {
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <Avatar name={lobbyPlayer.displayName} size="md" />
+                      <Avatar name={lobbyPlayer.displayName} size={ComponentSize.Md} />
                       <div>
                         <p className="font-bold text-lg">
                           {lobbyPlayer.displayName}
@@ -534,7 +535,7 @@ function BattleLobby() {
               <Timer
                 seconds={incomingTimeLeft}
                 variant={incomingTimeLeft <= 3 ? "error" : "warning"}
-                size="lg"
+                size={ComponentSize.Lg}
               />
             </div>
 
@@ -545,7 +546,7 @@ function BattleLobby() {
             <div className="py-6 text-center">
               <Avatar
                 name={incomingChallenge.challengerName}
-                size="xl"
+                size={ComponentSize.Xl}
                 className="mb-4 mx-auto"
               />
               <p className="text-xl font-bold mb-2">
@@ -586,7 +587,7 @@ function BattleLobby() {
             className={`alert ${
               toast.type === "success"
                 ? "alert-success"
-                : toast.type === "error"
+                : toast.type === ToastType.Error
                   ? "alert-error"
                   : "alert-info"
             }`}

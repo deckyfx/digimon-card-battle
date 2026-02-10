@@ -75,7 +75,7 @@ export function loadCustomFonts(scene: Phaser.Scene): void {
 export async function waitForFonts(): Promise<void> {
   if ("fonts" in document) {
     try {
-      await (document as any).fonts.ready;
+      await document.fonts.ready;
     } catch (error) {
       console.warn("⚠️ [FontLoader] Font loading error:", error);
     }
