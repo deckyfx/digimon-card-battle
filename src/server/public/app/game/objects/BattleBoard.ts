@@ -173,7 +173,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
       this.gameData.opponent.cards.cards.length > 0
     ) {
       // Initialize decks with full CardData
-      this.playersCards.initializeCards(CardOwner.Me, this.gameData.me.cards.cards);
+      this.playersCards.initializeCards(
+        CardOwner.Me,
+        this.gameData.me.cards.cards,
+      );
       this.playersCards.initializeCards(
         CardOwner.Opponent,
         this.gameData.opponent.cards.cards,
@@ -319,7 +322,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
       // Determine display state based on position
       let displayState: CardDisplayStateType = CardDisplayState.Normal;
-      if (clientCard.position === CardPosition.Deck || clientCard.position === CardPosition.Trash) {
+      if (
+        clientCard.position === CardPosition.Deck ||
+        clientCard.position === CardPosition.Trash
+      ) {
         displayState = CardDisplayState.Pilled;
       } else if (isInDP(clientCard.position)) {
         displayState = CardDisplayState.Stocked;
@@ -564,7 +570,7 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Move a card from a specific source position to DP pile
    * Moves card to DP pile with animation
    * @param owner - CardOwner.Me or CardOwner.Opponent
-   * @param source - Source position to move from 
+   * @param source - Source position to move from
    */
   private moveToDPCard(owner: CardOwner, source: CardPosition): void {
     console.log(
@@ -871,7 +877,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private moveHandToSupport(owner: CardOwner, source: CardPosition): void {
     // Check if support is visible
     const supportVisible =
-      owner === CardOwner.Me ? this.playerSupportVisible : this.opponentSupportVisible;
+      owner === CardOwner.Me
+        ? this.playerSupportVisible
+        : this.opponentSupportVisible;
     if (!supportVisible) {
       return;
     }
@@ -925,7 +933,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private moveDeckToSupport(owner: CardOwner): void {
     // Check if support is visible
     const supportVisible =
-      owner === CardOwner.Me ? this.playerSupportVisible : this.opponentSupportVisible;
+      owner === CardOwner.Me
+        ? this.playerSupportVisible
+        : this.opponentSupportVisible;
     if (!supportVisible) {
       return;
     }
@@ -1170,7 +1180,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Get active card zone position (handles support slide offset and vertical centering)
     const activeArea =
-      owner === CardOwner.Me ? this.activeAreas!.me : this.activeAreas!.opponent;
+      owner === CardOwner.Me
+        ? this.activeAreas!.me
+        : this.activeAreas!.opponent;
     const activeZone = activeArea.getActiveCardZone(activeCards.length);
 
     const newPos = {
@@ -1264,7 +1276,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private moveActiveToTrash(owner: CardOwner): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
+    for (const pos of [
+      CardPosition.Active2,
+      CardPosition.Active1,
+      CardPosition.Active0,
+    ] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (card) {
         topActiveCard = card;
@@ -1404,7 +1420,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private updateActiveDigimonInfo(owner: CardOwner): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
+    for (const pos of [
+      CardPosition.Active2,
+      CardPosition.Active1,
+      CardPosition.Active0,
+    ] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (!card) {
         continue;
@@ -1414,7 +1434,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     }
 
     // Turn off HP display for ALL active cards first
-    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
+    for (const pos of [
+      CardPosition.Active2,
+      CardPosition.Active1,
+      CardPosition.Active0,
+    ] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (!card || !card.cardObject) {
         continue;
@@ -1424,7 +1448,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Get active area wrapper
     const activeArea =
-      owner === CardOwner.Me ? this.activeAreas?.me : this.activeAreas?.opponent;
+      owner === CardOwner.Me
+        ? this.activeAreas?.me
+        : this.activeAreas?.opponent;
 
     if (topActiveCard && activeArea) {
       // Update with top card's data (all caps)
@@ -1465,7 +1491,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     value: number,
   ): void {
     const activeArea =
-      owner === CardOwner.Me ? this.activeAreas?.me : this.activeAreas?.opponent;
+      owner === CardOwner.Me
+        ? this.activeAreas?.me
+        : this.activeAreas?.opponent;
     if (!activeArea) return;
 
     // Update with animation (500ms duration to match original behavior)
@@ -1496,7 +1524,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
   private setActiveHP(owner: CardOwner, hp: number): void {
     // Find top active card (check from highest to lowest: active-2 → active-1 → active-0)
     let topActiveCard: ClientCard | null = null;
-    for (const pos of [CardPosition.Active2, CardPosition.Active1, CardPosition.Active0] as CardPositionType[]) {
+    for (const pos of [
+      CardPosition.Active2,
+      CardPosition.Active1,
+      CardPosition.Active0,
+    ] as CardPositionType[]) {
       const card = this.playersCards.getCard(owner, pos);
       if (card) {
         topActiveCard = card;
@@ -1624,7 +1656,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update deck and trash counts with animated counting
     // Warning colors automatically applied for deck counts (yellow <= 10, red at 0)
     // Trash counts use faster animation (100ms) for snappier feedback
-    this.numberBoxes.me.deck.updateValue(this.playersCards.getDeckCount(CardOwner.Me));
+    this.numberBoxes.me.deck.updateValue(
+      this.playersCards.getDeckCount(CardOwner.Me),
+    );
     this.numberBoxes.me.trash.updateValue(
       this.playersCards.getTrashCount(CardOwner.Me),
       100, // Faster animation for trash counter
@@ -1725,7 +1759,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     duration: number = 400,
   ): void {
     const currentVisible =
-      owner === CardOwner.Me ? this.playerSupportVisible : this.opponentSupportVisible;
+      owner === CardOwner.Me
+        ? this.playerSupportVisible
+        : this.opponentSupportVisible;
 
     if (currentVisible === visible) {
       return;
@@ -1817,9 +1853,13 @@ export class BattleBoard extends Phaser.GameObjects.Container {
 
     // Animate active area UI elements using wrapper (handles all text and indicators)
     const activeArea =
-      owner === CardOwner.Me ? this.activeAreas?.me : this.activeAreas?.opponent;
+      owner === CardOwner.Me
+        ? this.activeAreas?.me
+        : this.activeAreas?.opponent;
     const visible =
-      owner === CardOwner.Me ? this.playerSupportVisible : this.opponentSupportVisible;
+      owner === CardOwner.Me
+        ? this.playerSupportVisible
+        : this.opponentSupportVisible;
 
     if (activeArea) {
       activeArea.setSupportVisible(visible, duration);
@@ -1971,8 +2011,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     this.isProcessingQueue = true;
     const event = this.animationQueue.shift()!;
 
+    const type = event.type;
     try {
-      switch (event.type) {
+      switch (type) {
         case "card_drawn":
           await this.animateCardDraw(event.data);
           break;
@@ -2018,10 +2059,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
           break;
 
         default:
-          console.warn(`Unknown animation type: ${(event as any).type}`);
+          console.warn(`Unknown animation type: ${type satisfies never}`);
       }
     } catch (error) {
-      console.error(`Error processing animation ${event.type}:`, error);
+      console.error(`Error processing animation ${type}:`, error);
     } finally {
       this.isProcessingQueue = false;
     }
@@ -2238,7 +2279,11 @@ export class BattleBoard extends Phaser.GameObjects.Container {
               // - Update position
               // - Call updateActiveDigimonInfo() which clears HP display
               // - Use transition() for smooth animation
-              this.moveActiveToHand(CardOwner.Me, currentActivePosition, handPosition);
+              this.moveActiveToHand(
+                CardOwner.Me,
+                currentActivePosition,
+                handPosition,
+              );
             }
 
             // Send decline response to server
@@ -2477,7 +2522,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Show digivolve option card selection UI
    * Called after player chooses "Yes" from the option prompt dialog
    */
-  private showDigivolveOptionSelection(data: DigivolveOptionPromptMessage): void {
+  private showDigivolveOptionSelection(
+    data: DigivolveOptionPromptMessage,
+  ): void {
     // Update bottom text
     this.textBoxes?.infoBottom.setTextAnimated("Select an Option Card");
 
@@ -2615,7 +2662,9 @@ export class BattleBoard extends Phaser.GameObjects.Container {
    * Show digivolve digimon selection UI
    * Called after player chooses "Yes" from the digivolve prompt dialog
    */
-  private showDigivolveDigimonSelection(data: SelectDigivolveDigimonPromptMessage): void {
+  private showDigivolveDigimonSelection(
+    data: SelectDigivolveDigimonPromptMessage,
+  ): void {
     // Update bottom text
     this.textBoxes?.infoBottom.setTextAnimated("Select Digivolve Digimon");
 
@@ -2777,9 +2826,10 @@ export class BattleBoard extends Phaser.GameObjects.Container {
     // Update turn indicator position
     if (this.turnIndicator && this.gameData) {
       const isMyTurn = data.newTurnPlayer === this.gameData.me.id;
-      this.switchTurn(isMyTurn ? CardOwner.Me : CardOwner.Opponent as CardOwner);
+      this.switchTurn(
+        isMyTurn ? CardOwner.Me : (CardOwner.Opponent as CardOwner),
+      );
     }
-
 
     // TODO: Draw cards animation will start here
   }

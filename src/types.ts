@@ -137,7 +137,7 @@ export const CardLevel = {
   C: "C",
   U: "U",
   A: "A",
-  None: "",
+  None: "none",
 } as const;
 
 /**
@@ -170,7 +170,7 @@ export const CardSpecialty = {
   Nature: "Nature",
   Darkness: "Darkness",
   Rare: "Rare",
-  None: "",
+  None: "none",
 } as const;
 
 /**

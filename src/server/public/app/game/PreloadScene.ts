@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { loadAllCardAssets } from "./loaders/cardAssets";
 import { loadAllBoardAssets } from "./loaders/boardAssets";
-import { loadAllFontAssets } from "./loaders/fontAssets";
+import { loadAllFontAssets, waitForFonts } from "./loaders/fontAssets";
 import { loadAllDialogAssets } from "./loaders/dialogAssets";
 import { loadAttackAssets } from "./loaders/attackAssets";
 import {
@@ -38,6 +38,7 @@ export class PreloadScene extends Phaser.Scene {
   private animationsLoaded = false;
   private cardDataLoaded = false;
   private gameDataLoaded = false;
+  private fontsLoaded = false;
 
   // Game data (shared between scenes via registry)
   private gameData: GameData | null = null;
@@ -52,6 +53,7 @@ export class PreloadScene extends Phaser.Scene {
     this.loadCardData();
     this.loadAnimations();
     this.loadAllGameAssets();
+    this.loadFonts();
   }
 
   /**
@@ -218,12 +220,33 @@ export class PreloadScene extends Phaser.Scene {
   }
 
   /**
+   * Load custom fonts and wait for them to be ready
+   */
+  private async loadFonts() {
+    try {
+      this.assetText.setText("Loading custom fonts...");
+
+      // Load custom fonts (creates @font-face rules)
+      loadAllFontAssets(this);
+
+      // Wait for fonts to be ready before proceeding
+      await waitForFonts();
+
+      this.fontsLoaded = true;
+
+      this.assetText.setText("Fonts loaded");
+    } catch (error) {
+      console.error("[PreloadScene] Failed to load fonts:", error);
+      this.assetText.setText("Failed to load fonts!");
+      this.assetText.setColor("#ff0000");
+      this.fontsLoaded = true; // Continue anyway (will use fallback fonts)
+    }
+  }
+
+  /**
    * Load all game assets using centralized loader functions
    */
   private loadAllGameAssets() {
-    // Load custom fonts (Audiowide, Exo2, Rajdhani)
-    loadAllFontAssets(this);
-
     // Load all card assets (images, badges, icons, frames)
     loadAllCardAssets(this);
 
@@ -296,7 +319,12 @@ export class PreloadScene extends Phaser.Scene {
    * Wait for all async loading to complete before proceeding
    */
   private waitForAnimations() {
-    if (this.animationsLoaded && this.cardDataLoaded && this.gameDataLoaded) {
+    if (
+      this.animationsLoaded &&
+      this.cardDataLoaded &&
+      this.gameDataLoaded &&
+      this.fontsLoaded
+    ) {
       this.startPreBattle();
     } else {
       // Check again in 100ms
