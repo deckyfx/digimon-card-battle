@@ -13,7 +13,7 @@ import CardInventory from "@react-app/pages/CardInventory";
 import ManageDecks from "@react-app/pages/ManageDecks";
 import ManagePartners from "@react-app/pages/ManagePartners";
 import ViewPartners from "@react-app/pages/ViewPartners";
-import Battle, { battleLoader } from "@react-app/pages/Battle";
+import BattleArena, { battleArenaLoader } from "@react-app/pages/BattleArena";
 import BattleLobby from "@react-app/pages/BattleLobby";
 
 /**
@@ -104,8 +104,8 @@ const router = createBrowserRouter([
       },
       {
         path: "battle",
-        element: <Battle />,
-        loader: battleLoader,
+        element: <BattleArena />,
+        loader: battleArenaLoader,
       },
       // Admin routes with guard
       {

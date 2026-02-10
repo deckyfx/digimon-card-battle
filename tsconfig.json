@@ -38,7 +38,8 @@
       "@serverTypes/*": ["src/server/types/*"],
       "@db/*": ["src/db/*"],
       "@dbstore/*": ["src/db/stores/*"],
-      "@constants/*": ["src/server/constants/*"]
+      "@constants/*": ["src/server/constants/*"],
+      "@game/*": ["src/server/game/*"],
     }
   },
   "exclude": ["legacy"]

@@ -2,6 +2,7 @@ import { use, useEffect } from "react";
 import { useAuthStore } from "@react-app/store/authStore";
 import { Eden } from "@react-app/lib/api";
 import type { AppError } from "@react-app/App";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Infer response type from Eden API
@@ -22,15 +23,11 @@ function createAuthError(message: string): AppError {
  * Returns a promise for React Suspense
  */
 async function fetchUserData(): Promise<MeResponse> {
-  const { data, error } = await Eden.api.me.get();
+  const [data, error] = await tryEdenApi(() => Eden.api.me.get());
 
   if (error) {
-    // Network or request error - likely authentication issue
-    throw createAuthError("Failed to fetch user data");
-  }
-
-  if (!data) {
-    throw createAuthError("No response data");
+    // Network or API error - likely authentication issue
+    throw createAuthError(error.message);
   }
 
   // Check if API returned success: false (authentication failed)

@@ -2,6 +2,16 @@ import { db } from "@db/index";
 import { playerCards, masterCards, playerDecks, deckCards } from "@db/schema";
 import { eq, and, count, like, or, asc, desc, sql } from "drizzle-orm";
 import type { PlayerCard, MasterCard } from "@db/schema";
+import {
+  SortDirection,
+  type SortDirection as SortDirectionType,
+  CardSortBy,
+  type CardSortBy as CardSortByType,
+  CardType,
+  type CardType as CardTypeType,
+  CardSpecialty,
+  type CardSpecialty as CardSpecialtyType,
+} from "@src/types";
 
 /**
  * Extended player card with deck usage information
@@ -240,8 +250,8 @@ export class PlayerCardStore {
       specialty?: string;
       type?: string;
       optionType?: string;
-      sortBy?: "number" | "name" | "type" | "specialty" | "level";
-      sortOrder?: "asc" | "desc";
+      sortBy?: CardSortByType;
+      sortOrder?: SortDirectionType;
     } = {},
   ): Promise<PaginatedPlayerCards> {
     const {
@@ -251,8 +261,8 @@ export class PlayerCardStore {
       specialty = "",
       type = "",
       optionType = "",
-      sortBy = "number",
-      sortOrder = "asc",
+      sortBy = CardSortBy.Number,
+      sortOrder = SortDirection.Asc,
     } = options;
 
     // Build all conditions first
@@ -263,20 +273,20 @@ export class PlayerCardStore {
     }
 
     if (specialty) {
-      conditions.push(eq(masterCards.specialty, specialty));
+      conditions.push(eq(masterCards.specialty, specialty as CardSpecialtyType));
     }
 
     if (type) {
-      conditions.push(eq(masterCards.type, type));
+      conditions.push(eq(masterCards.type, type as CardTypeType));
     }
 
     // Option type filter
     if (optionType && optionType !== "all") {
       if (optionType === "digivolve") {
-        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(eq(masterCards.type, CardType.Option));
         conditions.push(like(masterCards.name, "%digivolve%"));
       } else if (optionType === "regular") {
-        conditions.push(eq(masterCards.type, "option"));
+        conditions.push(eq(masterCards.type, CardType.Option));
         conditions.push(sql`${masterCards.name} NOT LIKE '%digivolve%'`);
       }
     }
@@ -284,22 +294,29 @@ export class PlayerCardStore {
     // Determine sort column with explicit mapping
     let orderColumn;
     switch (sortBy) {
-      case "number":
+      case CardSortBy.Number:
         orderColumn = masterCards.number;
         break;
-      case "type":
+      case CardSortBy.Type:
         orderColumn = masterCards.type;
         break;
-      case "specialty":
+      case CardSortBy.Specialty:
         orderColumn = masterCards.specialty;
         break;
-      case "level":
+      case CardSortBy.Level:
         orderColumn = masterCards.level;
         break;
-      case "name":
-      default:
+      case CardSortBy.Name:
         orderColumn = masterCards.name;
         break;
+      case CardSortBy.Hp:
+        orderColumn = masterCards.hp;
+        break;
+      case CardSortBy.Dpr:
+        orderColumn = masterCards.dpr;
+        break;
+      default:
+        throw new Error(`Invalid sort field: ${sortBy satisfies never}`);
     }
 
     // Build query with all conditions and sorting
@@ -308,7 +325,7 @@ export class PlayerCardStore {
       .from(playerCards)
       .innerJoin(masterCards, eq(playerCards.cardId, masterCards.number))
       .where(and(...conditions))
-      .orderBy(sortOrder === "asc" ? asc(orderColumn) : desc(orderColumn));
+      .orderBy(sortOrder === SortDirection.Asc ? asc(orderColumn) : desc(orderColumn));
     const total = allCards.length;
 
     // Apply pagination

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eden } from "@react-app/lib/api";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 function SignUp() {
   const [username, setUsername] = useState("");
@@ -10,23 +11,23 @@ function SignUp() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const { data, error } = await Eden.api.auth.signup.post({
-      username,
-      password,
-    });
+    const [data, error] = await tryEdenApi(() =>
+      Eden.api.auth.signup.post({
+        username,
+        password,
+      })
+    );
 
     if (error) {
-      alert("Signup failed");
+      alert(`Signup failed: ${error.message}`);
       return;
     }
 
-    console.log("Signup response:", data);
-
-    if (data?.success) {
+    if (data.success) {
       // Redirect to signin after successful signup using React Router
       navigate("/signin", { replace: true });
     } else {
-      alert(data?.message || "Signup failed");
+      alert(data.message || "Signup failed");
     }
   };
 

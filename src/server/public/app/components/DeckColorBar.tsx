@@ -3,6 +3,8 @@
  * Shows a horizontal bar with segments representing card specialty distribution
  */
 
+import { CardSpecialty, type CardSpecialty as CardSpecialtyType } from "@src/types";
+
 interface DeckColorBarProps {
   /**
    * Specialty distribution stats
@@ -28,20 +30,22 @@ interface DeckColorBarProps {
   className?: string;
 }
 
-const getSpecialtyColor = (specialty: string): string => {
-  switch (specialty.toLowerCase()) {
-    case "fire":
+const getSpecialtyColor = (specialty: CardSpecialtyType): string => {
+  switch (specialty) {
+    case CardSpecialty.Fire:
       return "#ef4444"; // red
-    case "ice":
+    case CardSpecialty.Ice:
       return "#06b6d4"; // cyan
-    case "nature":
+    case CardSpecialty.Nature:
       return "#22c55e"; // green
-    case "darkness":
+    case CardSpecialty.Darkness:
       return "#8b5cf6"; // purple
-    case "rare":
+    case CardSpecialty.Rare:
       return "#f59e0b"; // amber
-    default:
+    case CardSpecialty.None:
       return "#6b7280"; // gray
+    default:
+      throw new Error(`Invalid Card Specialty: ${specialty satisfies never}`);
   }
 };
 
@@ -52,45 +56,45 @@ export function DeckColorBar({
   className = "",
 }: DeckColorBarProps) {
   // Build color segments array
-  const segments: { specialty: string; count: number; color: string }[] = [];
+  const segments: { specialty: CardSpecialtyType; count: number; color: string }[] = [];
 
   if (stats.fireCount && stats.fireCount > 0) {
     segments.push({
-      specialty: "Fire",
+      specialty: CardSpecialty.Fire,
       count: stats.fireCount,
-      color: getSpecialtyColor("fire"),
+      color: getSpecialtyColor(CardSpecialty.Fire),
     });
   }
 
   if (stats.iceCount && stats.iceCount > 0) {
     segments.push({
-      specialty: "Ice",
+      specialty: CardSpecialty.Ice,
       count: stats.iceCount,
-      color: getSpecialtyColor("ice"),
+      color: getSpecialtyColor(CardSpecialty.Ice),
     });
   }
 
   if (stats.natureCount && stats.natureCount > 0) {
     segments.push({
-      specialty: "Nature",
+      specialty: CardSpecialty.Nature,
       count: stats.natureCount,
-      color: getSpecialtyColor("nature"),
+      color: getSpecialtyColor(CardSpecialty.Nature),
     });
   }
 
   if (stats.darknessCount && stats.darknessCount > 0) {
     segments.push({
-      specialty: "Darkness",
+      specialty: CardSpecialty.Darkness,
       count: stats.darknessCount,
-      color: getSpecialtyColor("darkness"),
+      color: getSpecialtyColor(CardSpecialty.Darkness),
     });
   }
 
   if (stats.rareCount && stats.rareCount > 0) {
     segments.push({
-      specialty: "Rare",
+      specialty: CardSpecialty.Rare,
       count: stats.rareCount,
-      color: getSpecialtyColor("rare"),
+      color: getSpecialtyColor(CardSpecialty.Rare),
     });
   }
 

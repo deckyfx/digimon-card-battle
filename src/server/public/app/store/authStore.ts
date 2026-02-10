@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { User, Player } from "@db/schema";
 import { Eden } from "@react-app/lib/api";
 import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Client-safe user type (excludes sensitive fields like password)
@@ -36,16 +37,14 @@ type AuthStore = AuthState & AuthActions;
  * Fetch user data from /api/me using Eden Treaty
  */
 async function fetchUserData(): Promise<{ user: ClientUser; player: Player | null }> {
-  const { data, error } = await Eden.api.me.get();
+  const [data, error] = await tryEdenApi(() => Eden.api.me.get());
 
-  if (error || !data || !data.success || !data.data) {
-    // Eden Treaty error handling: error can be validation error or fetch error
-    const errorMessage = error
-      ? error.value && typeof error.value === "object" && "message" in error.value
-        ? String(error.value.message)
-        : "Request failed"
-      : data?.message || "Not authenticated";
-    throw new Error(errorMessage);
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!data.success || !data.data) {
+    throw new Error(data.message || "Not authenticated");
   }
 
   return {

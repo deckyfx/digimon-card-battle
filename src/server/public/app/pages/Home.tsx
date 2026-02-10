@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useUser, usePlayer, useIsAdmin, useAuthStore } from "@react-app/store/authStore";
 import { ThemeSwitcher } from "../components/ThemeSwitcher";
 import { Eden } from "@react-app/lib/api";
-import { tryError } from "@utils/tryError";
+import { tryEdenApi } from "@utils/tryEdenApi";
 
 /**
  * Home page component
@@ -25,22 +25,22 @@ function Home() {
     if (!player) return;
 
     setSaving(true);
-    const [response, err] = await tryError(() =>
+    const [data, error] = await tryEdenApi(() =>
       Eden.api.players({ id: player.id }).put({ displayName }),
     );
     setSaving(false);
 
-    if (err || response?.error) {
-      alert("Failed to update display name");
+    if (error) {
+      alert(error.message);
       return;
     }
 
-    if (response?.data?.success && response?.data.data) {
+    if (data?.data) {
       // Update Zustand store with new player data
-      useAuthStore.getState().setAuth(user, response.data.data);
+      useAuthStore.getState().setAuth(user, data.data);
       setIsEditing(false);
     } else {
-      alert(response?.data?.message || "Failed to update display name");
+      alert("Failed to update display name");
     }
   };
 

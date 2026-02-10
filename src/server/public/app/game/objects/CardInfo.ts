@@ -1,0 +1,516 @@
+import Phaser from "phaser";
+import type { InBattleCardType } from "@game/InBattleCard";
+import { FONTS } from "../loaders/fontAssets";
+import { isDigivolveOptionCard } from "@src/system/PartnerConfig";
+import { CardType } from "@src/types";
+import { AttackType, CardPosition } from "@src/server/game/types";
+
+/**
+ * CardInfo - Card information display panel
+ *
+ * Features:
+ * - Displays detailed card information
+ * - Zone plotting for layout design
+ * - Relative coordinate system for nested objects
+ */
+/**
+ * CardInfo Zone Definitions
+ * All coordinates are relative to CardInfo position (0, 0 = top-left of CardInfo)
+ */
+export const CARDINFO_ZONES = {
+  CARD_IMAGE: {
+    x: 5,
+    y: 30,
+    width: 245,
+    height: 245,
+    color: 0x00ff00, // Green
+    label: "Card Image",
+  },
+  CARD_NAME: {
+    x: 264,
+    y: 5,
+    width: 479,
+    height: 46,
+    color: 0x3498db, // Blue
+    label: "Card Name",
+  },
+  CARD_TYPE: {
+    x: 763,
+    y: 5,
+    width: 48,
+    height: 45,
+    color: 0x9b59b6, // Purple
+    label: "Card Type",
+  },
+  CARD_LEVEL: {
+    x: 825,
+    y: 2,
+    width: 48,
+    height: 47,
+    color: 0xf39c12, // Orange
+    label: "Card Level",
+  },
+  CARD_ICON: {
+    x: 887,
+    y: 7,
+    width: 50,
+    height: 46,
+    color: 0xe74c3c, // Red
+    label: "Card Icon",
+  },
+  CARD_HP: {
+    x: 325,
+    y: 59,
+    width: 120,
+    height: 41,
+    color: 0x27ae60, // Emerald Green
+    label: "Card HP",
+  },
+  CARD_CIRCLE_ATTACK: {
+    x: 325,
+    y: 106,
+    width: 120,
+    height: 41,
+    color: 0x16a085, // Teal
+    label: "Circle Attack",
+  },
+  CARD_TRIANGLE_ATTACK: {
+    x: 325,
+    y: 153,
+    width: 120,
+    height: 41,
+    color: 0xe67e22, // Carrot Orange
+    label: "Triangle Attack",
+  },
+  CARD_CROSS_ATTACK: {
+    x: 325,
+    y: 200,
+    width: 120,
+    height: 41,
+    color: 0xc0392b, // Pomegranate Red
+    label: "Cross Attack",
+  },
+  CARD_X_EFFECT: {
+    x: 261,
+    y: 248,
+    width: 183,
+    height: 23,
+    color: 0x8e44ad, // Amethyst Purple
+    label: "X Effect",
+  },
+  CARD_DP_POINT: {
+    x: 474,
+    y: 94,
+    width: 55,
+    height: 39,
+    color: 0xf1c40f, // Sunflower Yellow
+    label: "DP Point",
+  },
+  CARD_DP_BONUS: {
+    x: 475,
+    y: 171,
+    width: 62,
+    height: 48,
+    color: 0xf39c12, // Orange
+    label: "DP Bonus",
+  },
+  CARD_SUPPORT_EFFECT: {
+    x: 553,
+    y: 63,
+    width: 434,
+    height: 187,
+    color: 0x2ecc71, // Emerald
+    label: "Support Effect",
+  },
+} as const;
+
+export class CardInfo extends Phaser.GameObjects.Container {
+  // Position constants
+  public static readonly TOP_POSITION = { x: 135, y: 50 };
+  public static readonly BOTTOM_POSITION = { x: 135, y: 390 };
+
+  // Dimensions (determined from loaded image)
+  private cardInfoWidth: number = 0;
+  private cardInfoHeight: number = 0;
+
+  // Background image
+  private backgroundImage?: Phaser.GameObjects.Image;
+
+  // Card data
+  private currentCardData?: InBattleCardType;
+
+  // Card data text/image objects
+  private cardDataTexts: Map<
+    string,
+    Phaser.GameObjects.Text | Phaser.GameObjects.Image
+  > = new Map();
+  private cardImage?: Phaser.GameObjects.Image;
+
+  /**
+   * Create CardInfo object
+   * @param scene - Phaser scene
+   * @param x - X position
+   * @param y - Y position
+   */
+  constructor(scene: Phaser.Scene, x: number, y: number) {
+    super(scene, x, y);
+
+    // Set depth to render above BattleBoard and all cards
+    this.setDepth(1000);
+
+    // Add to scene
+    scene.add.existing(this);
+
+    // Create background
+    this.createBackground();
+
+    // Start hidden by default
+    this.setVisible(false);
+  }
+
+  /**
+   * Create background
+   */
+  private createBackground(): void {
+    // Load background image
+    this.backgroundImage = this.scene.add.image(0, 0, "card-info");
+    this.backgroundImage.setOrigin(0, 0); // Top-left origin
+
+    // Scale to target width with proportional height
+    const targetWidth = 1000;
+    const originalWidth = this.backgroundImage.width;
+    const originalHeight = this.backgroundImage.height;
+    const scaleFactor = targetWidth / originalWidth;
+    const scaledHeight = originalHeight * scaleFactor;
+
+    // Apply scaling
+    this.backgroundImage.setDisplaySize(targetWidth, scaledHeight);
+
+    // Set dimensions for interactive area
+    this.cardInfoWidth = targetWidth;
+    this.cardInfoHeight = scaledHeight;
+
+    // Add to container
+    this.add(this.backgroundImage);
+  }
+
+  /**
+   * Set display mode (hidden, top, bottom)
+   * @param mode - Display mode
+   */
+  public setDisplayMode(mode: "hidden" | "top" | "bottom"): void {
+    if (mode === "hidden") {
+      this.setVisible(false);
+    } else {
+      this.setVisible(true);
+
+      if (mode === "top") {
+        this.setPosition(CardInfo.TOP_POSITION.x, CardInfo.TOP_POSITION.y);
+      } else if (mode === "bottom") {
+        this.setPosition(
+          CardInfo.BOTTOM_POSITION.x,
+          CardInfo.BOTTOM_POSITION.y,
+        );
+      }
+    }
+  }
+
+  /**
+   * Get CardInfo dimensions
+   */
+  public getDimensions(): { width: number; height: number } {
+    return {
+      width: this.cardInfoWidth,
+      height: this.cardInfoHeight,
+    };
+  }
+
+  /**
+   * Set card data and render it in zones
+   * @param cardData - Card data to display
+   * @param position - Optional display position (hidden, top, bottom)
+   */
+  public setCardData(
+    cardData: InBattleCardType,
+    position?: "hidden" | "top" | "bottom",
+  ): void {
+    this.currentCardData = cardData;
+    this.renderCardData();
+
+    // Set display position if provided
+    if (position !== undefined) {
+      this.setDisplayMode(position);
+    }
+  }
+
+  /**
+   * Render card data in zones
+   */
+  private renderCardData(): void {
+    // Clear existing card data
+    this.clearCardData();
+
+    if (!this.currentCardData) return;
+
+    const card = this.currentCardData;
+
+    // Render card image
+    const imageKey = `assets/cards/${card.number}.png`;
+    if (this.scene.textures.exists(imageKey)) {
+      const zone = CARDINFO_ZONES.CARD_IMAGE;
+      this.cardImage = this.scene.add.image(zone.x, zone.y, imageKey);
+      this.cardImage.setOrigin(0, 0);
+      this.cardImage.setDisplaySize(zone.width, zone.height);
+      this.add(this.cardImage);
+    } else {
+      console.warn(`⚠️ [CardInfo] Card image not found for key: ${imageKey}`);
+    }
+
+    // Render card name
+    const nameZone = CARDINFO_ZONES.CARD_NAME;
+    const nameText = this.scene.add.text(
+      nameZone.x + 5,
+      nameZone.y + 5,
+      card.name.toUpperCase(),
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.HEADING,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set("name", nameText);
+    this.add(nameText);
+
+    // Render card type (icon using Card.ts logic from line 1356-1360)
+    const typeZone = CARDINFO_ZONES.CARD_TYPE;
+
+    // Determine icon type based on card properties
+    const cardIcon = isDigivolveOptionCard(card.number)
+      ? "digivolve"
+      : card.type === CardType.Option
+        ? "option"
+        : card.specialty.toLowerCase();
+
+    const iconKey = `assets/icons/icon-${cardIcon}.svg`;
+
+    if (this.scene.textures.exists(iconKey)) {
+      const typeIcon = this.scene.add.image(
+        typeZone.x + typeZone.width / 2,
+        typeZone.y + typeZone.height / 2,
+        iconKey,
+      );
+      typeIcon.setDisplaySize(typeZone.width - 4, typeZone.height - 4);
+      this.cardDataTexts.set("typeIcon", typeIcon);
+      this.add(typeIcon);
+    } else {
+      const typeText = this.scene.add.text(
+        typeZone.x + 5,
+        typeZone.y + 5,
+        cardIcon.toUpperCase(),
+        {
+          fontSize: "16px",
+          fontFamily: FONTS.UI,
+          color: "#ffffff",
+        },
+      );
+      this.cardDataTexts.set("type", typeText);
+      this.add(typeText);
+    }
+
+    // Render card level (badge icon using Card.ts logic from line 1362-1367)
+    const levelZone = CARDINFO_ZONES.CARD_LEVEL;
+
+    // Determine rank based on card properties
+    const cardRank =
+      card.type === CardType.Option
+        ? "none" // Don't render badge for options
+        : card.isPartner
+          ? "rp"
+          : card.level.toLowerCase();
+
+    if (cardRank !== "none") {
+      const levelIconKey = `assets/icons/badge-${cardRank}.svg`;
+
+      if (this.scene.textures.exists(levelIconKey)) {
+        const levelIcon = this.scene.add.image(
+          levelZone.x + levelZone.width / 2,
+          levelZone.y + levelZone.height / 2,
+          levelIconKey,
+        );
+        levelIcon.setDisplaySize(levelZone.width - 4, levelZone.height - 4);
+        this.cardDataTexts.set("levelIcon", levelIcon);
+        this.add(levelIcon);
+      } else {
+        const levelText = this.scene.add.text(
+          levelZone.x + 5,
+          levelZone.y + 5,
+          cardRank.toUpperCase(),
+          {
+            fontSize: "22px",
+            fontFamily: FONTS.UI,
+            color: "#ffffff",
+          },
+        );
+        this.cardDataTexts.set("level", levelText);
+        this.add(levelText);
+      }
+    }
+
+    // Render card icon (specialty)
+    const iconZone = CARDINFO_ZONES.CARD_ICON;
+    const iconText = this.scene.add.text(
+      iconZone.x + 5,
+      iconZone.y + 5,
+      card.specialty.toUpperCase(),
+      {
+        fontSize: "22px",
+        fontFamily: FONTS.UI,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set("icon", iconText);
+    this.add(iconText);
+
+    // Render HP (just number)
+    const hpZone = CARDINFO_ZONES.CARD_HP;
+    const hpText = this.scene.add.text(hpZone.x + 5, hpZone.y, `${card.hp}`, {
+      fontSize: "40px",
+      fontFamily: FONTS.NUMBERS,
+      color: "#ffffff",
+    });
+    this.cardDataTexts.set("hp", hpText);
+    this.add(hpText);
+
+    // Render Circle Attack (just number)
+    const circleZone = CARDINFO_ZONES.CARD_CIRCLE_ATTACK;
+    const circleText = this.scene.add.text(
+      circleZone.x + 5,
+      circleZone.y,
+      `${card.cPow}`,
+      {
+        fontSize: "40px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set(AttackType.CIRCLE, circleText);
+    this.add(circleText);
+
+    // Render Triangle Attack (just number)
+    const triangleZone = CARDINFO_ZONES.CARD_TRIANGLE_ATTACK;
+    const triangleText = this.scene.add.text(
+      triangleZone.x + 5,
+      triangleZone.y,
+      `${card.tPow}`,
+      {
+        fontSize: "40px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set(AttackType.TRIANGLE, triangleText);
+    this.add(triangleText);
+
+    // Render Cross Attack (just number)
+    const crossZone = CARDINFO_ZONES.CARD_CROSS_ATTACK;
+    const crossText = this.scene.add.text(
+      crossZone.x + 5,
+      crossZone.y,
+      `${card.xPow}`,
+      {
+        fontSize: "40px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set(AttackType.CROSS, crossText);
+    this.add(crossText);
+
+    // Render X Effect
+    const xEffectZone = CARDINFO_ZONES.CARD_X_EFFECT;
+    const xEffectText = this.scene.add.text(
+      xEffectZone.x + 5,
+      xEffectZone.y + 3,
+      (card.xEffect || "NONE").toUpperCase(),
+      {
+        fontSize: "18px",
+        fontFamily: FONTS.UI,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set("xEffect", xEffectText);
+    this.add(xEffectText);
+
+    // Render DP Point (just number)
+    const dpPointZone = CARDINFO_ZONES.CARD_DP_POINT;
+    const dpPointText = this.scene.add.text(
+      dpPointZone.x + 10,
+      dpPointZone.y,
+      `${card.dpr}`,
+      {
+        fontSize: "40px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set("dpPoint", dpPointText);
+    this.add(dpPointText);
+
+    // Render DP Bonus (just number with +)
+    const dpBonusZone = CARDINFO_ZONES.CARD_DP_BONUS;
+    const dpBonusText = this.scene.add.text(
+      dpBonusZone.x + 10,
+      dpBonusZone.y + 5,
+      `${card.dpb}`,
+      {
+        fontSize: "40px",
+        fontFamily: FONTS.NUMBERS,
+        color: "#ffffff",
+      },
+    );
+    this.cardDataTexts.set("dpBonus", dpBonusText);
+    this.add(dpBonusText);
+
+    // Render Support Effect (larger font for spacious area)
+    const supportZone = CARDINFO_ZONES.CARD_SUPPORT_EFFECT;
+    const supportText = this.scene.add.text(
+      supportZone.x + 5,
+      supportZone.y + 5,
+      (card.support || "NONE").toUpperCase(),
+      {
+        fontSize: "28px",
+        fontFamily: FONTS.UI,
+        color: "#ffffff",
+        wordWrap: { width: supportZone.width - 10 },
+      },
+    );
+    this.cardDataTexts.set(CardPosition.Support, supportText);
+    this.add(supportText);
+  }
+
+  /**
+   * Clear card data rendering
+   */
+  private clearCardData(): void {
+    // Destroy all text/image objects (both Text and Image types)
+    this.cardDataTexts.forEach((gameObject) => gameObject.destroy());
+    this.cardDataTexts.clear();
+
+    // Destroy card image
+    if (this.cardImage) {
+      this.cardImage.destroy();
+      this.cardImage = undefined;
+    }
+  }
+
+  /**
+   * Cleanup
+   */
+  public override destroy(): void {
+    // Clear card data
+    this.clearCardData();
+
+    // Call parent destroy
+    super.destroy();
+  }
+}

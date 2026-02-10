@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 import { sql, relations } from "drizzle-orm";
+import { SortDeckBy, CardType, CardLevel, CardSpecialty } from "@src/types";
 
 /**
  * Users table
@@ -25,10 +26,16 @@ export const users = sqliteTable("users", {
  */
 export const masterCards = sqliteTable("master_cards", {
   number: text("number").primaryKey(),
-  type: text("type").notNull(), // "digimon" | "option"
+  type: text("type", {
+    enum: [CardType.Digimon, CardType.Option],
+  }).notNull(),
   name: text("name").notNull(),
-  level: text("level").notNull().default(""),
-  specialty: text("specialty").notNull().default(""),
+  level: text("level", {
+    enum: [CardLevel.R, CardLevel.C, CardLevel.U, CardLevel.A, CardLevel.None],
+  }).notNull().default(CardLevel.None),
+  specialty: text("specialty", {
+    enum: [CardSpecialty.Fire, CardSpecialty.Ice, CardSpecialty.Nature, CardSpecialty.Darkness, CardSpecialty.Rare, CardSpecialty.None],
+  }).notNull().default(CardSpecialty.None),
   hp: integer("hp").notNull().default(0),
   dpr: integer("dpr").notNull().default(0), // Digivolve Point Required
   dpb: integer("dpb").notNull().default(0), // Digivolve Point Bonus
@@ -162,7 +169,11 @@ export const playerDecks = sqliteTable("player_decks", {
   updatedAt: text("updated_at").notNull(),
   winCount: integer("win_count").notNull().default(0),
   loseCount: integer("lose_count").notNull().default(0),
-  sortMode: text("sort_mode").notNull().default("id"), // "id" | "rank" | "specialty" | "type"
+  sortMode: text("sort_mode", {
+    enum: [SortDeckBy.Id, SortDeckBy.Rank, SortDeckBy.Specialty, SortDeckBy.Type],
+  })
+    .notNull()
+    .default(SortDeckBy.Id),
 });
 
 /**
@@ -176,6 +187,31 @@ export const deckCards = sqliteTable("deck_cards", {
     .references(() => playerDecks.id, { onDelete: "cascade" }),
   cardId: text("card_id").notNull(),
   position: integer("position").notNull(),
+});
+
+/**
+ * Battle rooms table
+ * Tracks battle room creation, participants, and state
+ * Allows admin to create mock battles and players to join via room ID
+ *
+ * Convention: player1 = challenger (initiator), player2 = challenged (acceptor)
+ * Ready state is NOT persisted - tracked in memory via WebSocket/BattleManager
+ */
+export const battleRooms = sqliteTable("battle_rooms", {
+  id: text("id").primaryKey(), // nanoid
+  player1Id: text("player1_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  player2Id: text("player2_id")
+    .notNull()
+    .references(() => players.id, { onDelete: "cascade" }),
+  status: text("status").notNull().default("waiting"), // "waiting" | "in_progress" | "completed" | "cancelled"
+  createdAt: integer("created_at", { mode: "timestamp" })
+    .notNull()
+    .default(sql`(unixepoch())`),
+  startedAt: integer("started_at", { mode: "timestamp" }), // When both players connected
+  endedAt: integer("ended_at", { mode: "timestamp" }), // When battle finished
+  winnerId: text("winner_id").references(() => players.id), // null = no winner yet or draw
 });
 
 // Relations
@@ -229,6 +265,21 @@ export const deckCardsRelations = relations(deckCards, ({ one }) => ({
   }),
 }));
 
+export const battleRoomsRelations = relations(battleRooms, ({ one }) => ({
+  player1: one(players, {
+    fields: [battleRooms.player1Id],
+    references: [players.id],
+  }),
+  player2: one(players, {
+    fields: [battleRooms.player2Id],
+    references: [players.id],
+  }),
+  winner: one(players, {
+    fields: [battleRooms.winnerId],
+    references: [players.id],
+  }),
+}));
+
 // Type exports
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
@@ -244,3 +295,5 @@ export type PlayerDeck = typeof playerDecks.$inferSelect;
 export type NewPlayerDeck = typeof playerDecks.$inferInsert;
 export type DeckCard = typeof deckCards.$inferSelect;
 export type NewDeckCard = typeof deckCards.$inferInsert;
+export type BattleRoom = typeof battleRooms.$inferSelect;
+export type NewBattleRoom = typeof battleRooms.$inferInsert;
